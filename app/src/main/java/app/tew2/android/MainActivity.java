@@ -149,12 +149,37 @@ public class MainActivity extends Activity {
 
                     @Override
                     public void onComplete(FexCoreInstaller.Result fexResult) {
-                        runOnUiThread(() -> {
-                            runtimeInstalling = false;
-                            runtimeStatus.setText(result.message
-                                + "\nBox64: " + (result.box64LaunchTest ? "prueba de arranque superada" : "sin validar")
-                                + "\n" + fexResult.message
-                                + "\nWine/Proton y DXVK: pendientes de integración");
+                        runOnUiThread(() -> runtimeStatus.setText(result.message
+                            + "\nBox64: " + (result.box64LaunchTest ? "prueba de arranque superada" : "sin validar")
+                            + "\n" + fexResult.message
+                            + "\nPreparando Proton 11.0-3 ARM64EC…"));
+                        if (!fexResult.staged) {
+                            runOnUiThread(() -> {
+                                runtimeInstalling = false;
+                                runtimeStatus.setText(result.message
+                                    + "\nBox64: " + (result.box64LaunchTest ? "prueba de arranque superada" : "sin validar")
+                                    + "\n" + fexResult.message
+                                    + "\nProton: no preparado");
+                            });
+                            return;
+                        }
+                        ProtonInstaller.install(MainActivity.this, new ProtonInstaller.Callback() {
+                            @Override
+                            public void onProgress(String message) {
+                                runOnUiThread(() -> runtimeStatus.setText("Proton 11.0-3 ARM64EC: " + message));
+                            }
+
+                            @Override
+                            public void onComplete(ProtonInstaller.Result protonResult) {
+                                runOnUiThread(() -> {
+                                    runtimeInstalling = false;
+                                    runtimeStatus.setText(result.message
+                                        + "\nBox64: " + (result.box64LaunchTest ? "prueba de arranque superada" : "sin validar")
+                                        + "\n" + fexResult.message
+                                        + "\n" + protonResult.message
+                                        + "\nDXVK 2.6.1: pendiente de integración al prefijo");
+                                });
+                            }
                         });
                     }
                 });
