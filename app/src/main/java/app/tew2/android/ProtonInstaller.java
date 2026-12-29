@@ -70,7 +70,7 @@ public final class ProtonInstaller {
     }
 
     private static Result installBlocking(Context context, Callback callback) throws Exception {
-        File destination = new File(context.getFilesDir(), "installed_components/proton/" + VERSION);
+        File destination = new File(context.getFilesDir(), "imagefs_shared/proton/" + VERSION);
         File marker = new File(destination, ".tew2-proton-verified");
         if (marker.isFile() && new File(destination, "bin/wine").isFile()
                 && new File(destination, "lib").isDirectory()
