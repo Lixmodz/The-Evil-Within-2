@@ -89,6 +89,14 @@ jobs:
           grep -q 'Build.VERSION.SDK_INT < 28' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
           grep -q 'new File(imageRoot, "opt")' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
           grep -q 'Dedicated Winlator Proton 11.0-3 archive installer' docs/WINLATOR-INTEGRATION.md
+          test -f app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
+          grep -q 'imagefs.tar.zst.00' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
+          grep -q '94371840L, 94371840L, 28807435L' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
+          grep -q '217551115L' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
+          grep -q '6d2ef38912d3818d8d6deb7ced2fcd69fcd6618012e526ee6b770f313e9c40b5' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
+          grep -q 'ZstdCompressorInputStream' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
+          grep -q 'does NOT write .winlator/.img_version' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
+          grep -q 'Verified ImageFS base staging' docs/WINLATOR-INTEGRATION.md
           grep -q 'ImageFS version and native-engine preflight hardening' docs/XSERVER-MIGRATION-AUDIT.md
           grep -q 'Stronger container preflight' docs/XSERVER-MIGRATION-AUDIT.md
           echo "Pinned Winlator source, display activity, Vulkan build target and license notices are present."
