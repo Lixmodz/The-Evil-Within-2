@@ -125,7 +125,9 @@ jobs:
           grep -q 'new File(root, "opt/proton-11.0-3-arm64ec")' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
           grep -q 'basePrefixPack.isFile() && basePrefixPack.length() > 0' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
           grep -q 'tew2PrefixPack.isFile() && tew2PrefixPack.length() > 0' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
-          grep -q 'ImageFS glibc base ya está extraído' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
+          grep -q 'ImageFS glibc base verificado mediante su marcador y SHA-256 de origen' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
+          grep -q 'isRecognizedBaseStage(root, stagedMarker)' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
+          grep -q 'archive_sha256=' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
           grep -q 'Ya existe un ImageFS sin marcador de base reconocido' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
           grep -q 'ImageFS staging data-preservation guard' docs/WINLATOR-INTEGRATION.md
           grep -q 'Verified ImageFS base staging' docs/WINLATOR-INTEGRATION.md
