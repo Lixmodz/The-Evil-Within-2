@@ -319,3 +319,25 @@ The source has both interactive and silent entry points; both use the same core 
 - Preserve `home` and existing user data. Do not call upstream's destructive root-clearing routine on an unrecognized existing ImageFS; the TEW2 migration must retain its current fail-closed backup/data-preservation policy.
 
 This section is a source audit of the upstream installer sequence. It does not add that installer to the TEW2 APK, install any ImageFS component, or enable ContainerManager/JUGAR.
+
+
+## Pinned 5.0 resource and asset inventory
+
+The pinned upstream `arrays.xml` defines exactly one bundled Wine entry: `proton-11.0-7-arm64ec`. Its wrapper graphics-driver array contains `System` and `turnip27.0.0`. The TEW2 integration must preserve that upstream baseline and install the fixed Proton 11.0-3 profile as an additional, separately verified profile.
+
+Relevant tracked upstream assets at the pinned commit include:
+
+- `graphics_driver/opengl_zink.tzst` (17,499,538 bytes): bundled Zink/OpenGL payload consumed by `OpenGLDriverManager.ensureZinkFallback()`.
+- `graphics_driver/adrenotools-turnip27.0.0.tzst` (2,638,783 bytes): bundled Turnip driver consumed by `AdrenotoolsManager`.
+- `graphics_driver/wrapper.tzst` (679,087 bytes), `graphics_driver/extra_libs.tzst` (5,182,372 bytes), and `graphics_driver/gladio/` (license files, `libGL.so.1`, and source metadata).
+- `alsa.tzst` (733,182 bytes), `pulseaudio.tzst` (1,453,965 bytes), `input_dlls.tzst` (514,355 bytes), `layers.tzst` (4,447,187 bytes), and `container_pattern_common.tzst` (40,450,609 bytes).
+- Wine component payloads under `wincomponents/`, including Direct3D, DirectSound, DirectShow, XAudio, and VC runtime archives.
+- `fexcore/fexcore-2611.tzst` (1,326,084 bytes), `box64/box64-0.4.5.tzst` (3,557,029 bytes), and `wowbox64/wowbox64-0.4.2.tzst` (1,015,193 bytes).
+
+The full `imagefs.tar.zst` is not tracked in the source tree: upstream's Gradle `downloadImageFS` task downloads its three parts, verifies the total size and SHA-256, then stages it under `app/src/main/assets`. The Proton 11.0-7 archive is likewise fetched by the upstream Gradle `downloadProton` task to match `wine_entries`.
+
+### Important upstream manifest discrepancy
+
+The pinned upstream Gradle `downloadProton` task declares `proton-11.0-7-arm64ec.tar.zst` as 108,427,229 bytes with SHA-256 `c66a0cc66f9010576d9453c502d2e8e0d80c7d35766a9e6e46ed1baccbd59bb3`. The separate `ProtonPackageManager` registry declares the same identifier/archive family as 108,435,031 bytes with SHA-256 `c73d8280ddcae2818e7c8a8af5799ae32ec1d694e0ba11fb4f474c0121cda44a`. These are conflicting manifests and must not be mixed. The TEW2 migration should use the Gradle asset's exact verified bytes if reproducing the upstream `wine_entries` installation path, or keep the separately pinned Proton 11.0-3 package on its own independent size/hash contract. Do not silently substitute one manifest for the other.
+
+The tracked asset inventory and manifests were read from the pinned upstream commit. This is an audit only; the TEW2 APK still does not include the upstream asset manager/resource set, and no ImageFS version marker or playable container is enabled by this documentation change.
