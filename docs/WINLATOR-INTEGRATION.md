@@ -253,3 +253,9 @@ Therefore, an unmodified `ContainerManager` can silently resolve a requested 11.
 4. Add a regression test proving that a missing or unknown identifier fails closed instead of silently falling back to 11.0-7.
 
 Until this resolver is integrated and tested, do not create the TEW2 container and keep JUGAR disabled. This is a verified source-level mismatch, not a claim that Proton 11.0-3 itself is incompatible.
+
+## TEW2 fixed Proton profile resolver
+
+Added `WinlatorProtonProfile` as a fail-closed resolver for the TEW2 runtime. It does not ask Winlator's `WineInfo.fromIdentifier()` to resolve an arbitrary string and does not accept its default profile. It checks the one literal identifier `proton-11.0-3-arm64ec`, canonical containment under `imagefs/opt`, canonical containment of `bin/wine` under that package, and executable permission. `WinlatorContainerPreflight` now calls this resolver before any container work.
+
+This closes the app-side ambiguity at preflight, but it is not yet the engine integration: the pinned upstream `ProtonPackageManager` registry and `WineInfo` default remain 11.0-7, and the Winlator engine is not yet compiled into the TEW2 APK. The eventual ContainerManager adapter must pass the verified package path/profile explicitly and verify the resulting container config and shortcut use the same identifier. Until that adapter exists, container creation and JUGAR remain blocked.
