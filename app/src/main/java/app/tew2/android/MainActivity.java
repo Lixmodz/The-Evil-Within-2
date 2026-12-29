@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -31,6 +32,7 @@ public class MainActivity extends Activity {
     private TextView deviceStatus;
     private Uri gameFolder;
     private boolean validGameFolder = false;
+    private long lastButtonActionMs = 0L;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -75,22 +77,22 @@ public class MainActivity extends Activity {
         deviceStatus = addStatus(root, "Dispositivo: diagnóstico pendiente");
 
         Button diagnosticButton = addButton(root, "DIAGNÓSTICO DEL DISPOSITIVO");
-        diagnosticButton.setOnClickListener(v -> runDeviceDiagnostic());
+        diagnosticButton.setOnClickListener(v -> performButtonAction(() -> runDeviceDiagnostic()));
 
         Button importButton = addButton(root, "IMPORTAR CARPETA DEL JUEGO");
-        importButton.setOnClickListener(v -> chooseGameFolder());
+        importButton.setOnClickListener(v -> performButtonAction(() -> chooseGameFolder()));
 
         Button checkButton = addButton(root, "COMPROBAR ARCHIVOS");
-        checkButton.setOnClickListener(v -> validateGameFolder());
+        checkButton.setOnClickListener(v -> performButtonAction(() -> validateGameFolder()));
 
         Button prepareButton = addButton(root, "PREPARAR ENTORNO");
-        prepareButton.setOnClickListener(v -> {
+        prepareButton.setOnClickListener(v -> performButtonAction(() -> {
             if (!validGameFolder) {
                 runtimeStatus.setText("Preparación detenida: primero selecciona una carpeta válida del juego.");
             } else {
                 runtimeStatus.setText("Archivos reconocidos. El runtime Box64/Wine/DXVK aún debe integrarse; no se ha iniciado el juego.");
             }
-        });
+        }));
 
         Button playButton = addButton(root, "JUGAR");
         playButton.setEnabled(false);
@@ -160,21 +162,32 @@ public class MainActivity extends Activity {
         button.setText(text);
         button.setTextColor(Color.rgb(255, 214, 107));
         button.setAllCaps(false);
-        button.setTextSize(14);
+        button.setTextSize(13);
         button.setGravity(Gravity.CENTER);
-        button.setIncludeFontPadding(false);
-        button.setMinHeight(58);
-        button.setMinimumHeight(58);
+        button.setIncludeFontPadding(true);
+        button.setSingleLine(false);
+        button.setMaxLines(2);
+        button.setMinHeight(72);
+        button.setMinimumHeight(72);
+        button.setClickable(true);
+        button.setFocusable(true);
         button.setMinWidth(0);
-        button.setPadding(18, 12, 18, 12);
+        button.setPadding(16, 14, 16, 14);
         button.setBackground(createButtonBackground());
         button.setStateListAnimator(null);
         button.setElevation(2f);
 
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, 58);
-        params.setMargins(0, 7, 0, 7);
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, 9, 0, 9);
         root.addView(button, params);
         return button;
+    }
+
+    private void performButtonAction(Runnable action) {
+        long now = SystemClock.uptimeMillis();
+        if (now - lastButtonActionMs < 450L) return;
+        lastButtonActionMs = now;
+        action.run();
     }
 
     private GradientDrawable createButtonBackground() {
