@@ -31,6 +31,13 @@ public final class GameSettingsStore {
         } catch (NumberFormatException ignored) { }
         renderScalePercent = Math.max(50, Math.min(100, renderScalePercent));
         json.put("renderScalePercent", renderScalePercent);
+        String touchSensitivity = prefs.getString("touchCameraSensitivity", "100%");
+        int touchCameraSensitivityPercent = 100;
+        try {
+            touchCameraSensitivityPercent = Integer.parseInt(touchSensitivity.replace("%", "").trim());
+        } catch (NumberFormatException ignored) { }
+        touchCameraSensitivityPercent = Math.max(25, Math.min(300, touchCameraSensitivityPercent));
+        json.put("touchCameraSensitivityPercent", touchCameraSensitivityPercent);
         json.put("fpsLimit", prefs.getString("fps", "30 FPS"));
         json.put("vSync", "Activado".equals(prefs.getString("vsync", "Desactivado")));
         json.put("textureFiltering", prefs.getString("filter", "Bilineal"));
