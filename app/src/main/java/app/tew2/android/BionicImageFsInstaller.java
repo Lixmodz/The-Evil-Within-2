@@ -108,18 +108,32 @@ public final class BionicImageFsInstaller {
 
         File stagedMarker = new File(staging, ".tew2-bionic-imagefs-staged");
         try (FileOutputStream out = new FileOutputStream(stagedMarker)) {
-            out.write(("source=GameNative imagefs_bionic.txz\\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            out.write(("source=GameNative imagefs_bionic.txz\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
             out.flush();
             out.getFD().sync();
         }
-        deleteTree(root);
+        // Replace atomically: keep the previous image until the staged image is in place.
+        File backup = new File(context.getFilesDir(), "imagefs_bionic_previous");
+        deleteTree(backup);
+        boolean hadPrevious = root.exists();
+        if (hadPrevious && !root.renameTo(backup)) {
+            deleteTree(staging);
+            throw new Exception("No se pudo respaldar la ImageFS Bionic anterior.");
+        }
         if (!staging.renameTo(root)) {
+            if (hadPrevious && backup.exists() && !backup.renameTo(root)) {
+                throw new Exception("Falló la instalación y no se pudo restaurar la ImageFS anterior.");
+            }
             deleteTree(staging);
             throw new Exception("No se pudo mover ImageFS Bionic a su ubicación final.");
         }
+        if (!isBaseImageValid(root, marker)) {
+            deleteTree(root);
+            if (hadPrevious && backup.exists()) backup.renameTo(root);
+            throw new Exception("La comprobación final de ImageFS Bionic falló.");
+        }
+        deleteTree(backup);
         deleteTree(work);
-
-        if (!isBaseImageValid(root, marker)) throw new Exception("La comprobación final de ImageFS Bionic falló.");
         return new Result(true, "ImageFS Bionic base extraído correctamente. Aún faltan redirect/extras, enlaces de Proton, prefijo Wine y activación de FEX/DXVK.");
     }
 
@@ -219,8 +233,11 @@ public final class BionicImageFsInstaller {
     }
 
     private static void deleteTree(File file) {
-        if (file == null || !file.exists()) return;
-        if (file.isDirectory() && !android.system.OsConstants.S_ISLNK(mode(file))) {
+        if (file == null) return;
+        int fileMode = mode(file);
+        if (fileMode == 0) return;
+        if (android.system.OsConstants.S_ISDIR(fileMode)
+                && !android.system.OsConstants.S_ISLNK(fileMode)) {
             File[] children = file.listFiles();
             if (children != null) for (File child : children) deleteTree(child);
         }
