@@ -17,6 +17,8 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.Executors;
 
 /**
@@ -176,10 +178,22 @@ public final class BionicImageFsInstaller {
         }
     }
 
+    private static final class PendingSymlink {
+        final File output;
+        final String relativeTarget;
+        PendingSymlink(File output, String relativeTarget) {
+            this.output = output;
+            this.relativeTarget = relativeTarget;
+        }
+    }
+
     private static void extract(File archive, File destination) throws Exception {
         Path root = destination.getCanonicalFile().toPath();
         long totalBytes = 0;
         int entries = 0;
+        List<PendingSymlink> links = new ArrayList<>();
+        // Extract regular files first. Creating archive symlinks immediately could let a later
+        // TAR entry write through a symlinked parent before the archive has been validated.
         try (InputStream raw = new BufferedInputStream(new FileInputStream(archive));
              InputStream xz = new XZCompressorInputStream(raw);
              TarArchiveInputStream tar = new TarArchiveInputStream(xz)) {
@@ -198,6 +212,7 @@ public final class BionicImageFsInstaller {
                     if (!out.isDirectory() && !out.mkdirs() && !out.isDirectory()) throw new Exception("No se pudo crear un directorio de ImageFS.");
                     continue;
                 }
+                if (entry.isLink()) throw new Exception("La imagen contiene un hardlink no soportado; instalación detenida.");
                 File parent = out.getParentFile();
                 if (!parent.isDirectory() && !parent.mkdirs() && !parent.isDirectory()) throw new Exception("No se pudo crear un directorio padre.");
                 if (entry.isSymbolicLink()) {
@@ -207,10 +222,9 @@ public final class BionicImageFsInstaller {
                     else linkTarget = output.getParent().resolve(target).normalize();
                     if (!linkTarget.startsWith(root)) throw new Exception("Enlace simbólico fuera de ImageFS rechazado.");
                     String relative = output.getParent().relativize(linkTarget).toString();
-                    Os.symlink(relative, out.getAbsolutePath());
+                    links.add(new PendingSymlink(out, relative));
                     continue;
                 }
-                if (entry.isLink()) throw new Exception("La imagen contiene un hardlink no soportado; instalación detenida.");
                 if (!entry.isFile()) continue;
                 if (entry.getSize() < 0) throw new Exception("Tamaño de entrada TAR inválido.");
                 totalBytes += entry.getSize();
@@ -225,6 +239,15 @@ public final class BionicImageFsInstaller {
                 int mode = (int)(entry.getMode() & 0777);
                 if (mode != 0) Os.chmod(out.getAbsolutePath(), mode);
             }
+        }
+        for (PendingSymlink link : links) {
+            if (link.output.exists() || android.system.OsConstants.S_ISLNK(mode(link.output))) {
+                throw new Exception("La imagen contiene rutas duplicadas o colisionadas.");
+            }
+            File parent = link.output.getParentFile();
+            Path canonicalParent = parent.getCanonicalFile().toPath();
+            if (!canonicalParent.startsWith(root)) throw new Exception("Directorio padre de enlace fuera de ImageFS rechazado.");
+            Os.symlink(link.relativeTarget, link.output.getAbsolutePath());
         }
     }
 
