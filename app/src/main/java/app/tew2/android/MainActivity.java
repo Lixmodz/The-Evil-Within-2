@@ -1,6 +1,7 @@
 package app.tew2.android;
 
-import android.app.Activity;\nimport android.app.AlertDialog;
+import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.ActivityManager;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
