@@ -24,6 +24,13 @@ public final class GameSettingsStore {
         json.put("gameId", "the-evil-within-2");
         json.put("graphicsQuality", prefs.getString("quality", "Media"));
         json.put("resolution", prefs.getString("resolution", "720p"));
+        String renderScale = prefs.getString("renderScale", "100%");
+        int renderScalePercent = 100;
+        try {
+            renderScalePercent = Integer.parseInt(renderScale.replace("%", "").trim());
+        } catch (NumberFormatException ignored) { }
+        renderScalePercent = Math.max(50, Math.min(100, renderScalePercent));
+        json.put("renderScalePercent", renderScalePercent);
         json.put("fpsLimit", prefs.getString("fps", "30 FPS"));
         json.put("vSync", "Activado".equals(prefs.getString("vsync", "Desactivado")));
         json.put("textureFiltering", prefs.getString("filter", "Bilineal"));
