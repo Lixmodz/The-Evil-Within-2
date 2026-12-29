@@ -77,6 +77,10 @@ jobs:
           grep -q 'WinlatorContainerPreflight.inspect(app)' app/src/main/java/app/tew2/android/GameFolderInstaller.java
           grep -q 'ContainerManager y su perfil Proton 11.0-3 ARM64EC' app/src/main/java/app/tew2/android/GameFolderInstaller.java
           grep -q 'First container-contract implementation' docs/XSERVER-MIGRATION-AUDIT.md
+          grep -q 'proton-11.0-3-arm64ec' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
+          grep -q 'XServerDisplayActivity' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
+          grep -q 'libvulkan_renderer.so' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
+          grep -q 'Show real container preflight' docs/XSERVER-MIGRATION-AUDIT.md
           echo "Pinned Winlator source, display activity, Vulkan build target and license notices are present."
 
       - name: Set up Java
