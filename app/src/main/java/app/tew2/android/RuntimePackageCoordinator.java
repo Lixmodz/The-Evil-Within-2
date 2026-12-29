@@ -65,10 +65,12 @@ public final class RuntimePackageCoordinator {
                                             complete(callback, false, link.message + " Los paquetes descargados se conservan; falta resolver el enlace antes de continuar.");
                                             return;
                                         }
-                                        complete(callback, true,
+                                        progress(callback, "Enlace Proton listo. Comprobando si Android puede iniciar Wine mediante linker64…");
+                                        BionicWineProbe.Result probe = BionicWineProbe.run(context);
+                                        complete(callback, probe.passed,
                                             "Proton 11.0-3, FEXCore 2611 y DXVK 2.6.1 preparados. " +
-                                            imageFs.message + " " + link.message +
-                                            " Pendiente: instalar redirect/extras, crear el prefijo Wine, activar FEX/DXVK y validar el arranque.");
+                                            imageFs.message + " " + link.message + " " + probe.message +
+                                            " Esta prueba solo valida el inicio de Wine; todavía falta instalar los componentes Bionic autorizados, crear el prefijo, activar FEX/DXVK y probar el juego.");
                                     }
                                 });
                             }
