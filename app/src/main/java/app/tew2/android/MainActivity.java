@@ -44,6 +44,7 @@ public class MainActivity extends Activity {
         String saved = prefs.getString("game_folder", null);
         if (saved != null) gameFolder = Uri.parse(saved);
         buildShell();
+        try { GameSettingsStore.save(this); } catch (Exception ignored) { }
         showHome();
         if (gameFolder != null) validateGameFolder();
     }
@@ -153,6 +154,13 @@ public class MainActivity extends Activity {
                 String choice = choices[which];
                 getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(key, choice).apply();
                 value.setText(choice);
+                try {
+                    GameSettingsStore.save(this);
+                } catch (Exception error) {
+                    new AlertDialog.Builder(this)
+                        .setMessage("El ajuste se guardó, pero no se pudo actualizar el perfil interno: " + error.getMessage())
+                        .setPositiveButton("ACEPTAR", null).show();
+                }
             }).setNegativeButton("Cancelar", null).show());
         row.addView(value, new LinearLayout.LayoutParams(-2, 48));
         content.addView(row, matchWrap());
