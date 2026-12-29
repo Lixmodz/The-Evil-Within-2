@@ -45,6 +45,9 @@ jobs:
           grep -q 'extractContainerPatternFile' "$ENGINE/app/src/main/java/com/winlator/cmod/container/ContainerManager.java"
           grep -q 'MAIN_WINE_VERSION' "$ENGINE/app/src/main/java/com/winlator/cmod/core/WineInfo.java"
           git -C "$ENGINE" apply --check "$GITHUB_WORKSPACE/patches/winlator-tew2-proton-11.0-3.patch"
+          git -C "$ENGINE" apply "$GITHUB_WORKSPACE/patches/winlator-tew2-proton-11.0-3.patch"
+          grep -q 'TEW2 fixed runtime: bypass the upstream package registry/default' "$ENGINE/app/src/main/java/com/winlator/cmod/core/WineInfo.java"
+          grep -q 'canonicalProfile.toPath().startsWith(canonicalOpt.toPath())' "$ENGINE/app/src/main/java/com/winlator/cmod/core/WineInfo.java"
           grep -q 'proton-11.0-3-arm64ec' patches/winlator-tew2-proton-11.0-3.patch
           grep -q 'empty path' docs/WINLATOR-INTEGRATION.md
           grep -q 'DEFAULT_IDENTIFIER = "proton-11.0-7-arm64ec"' "$ENGINE/app/src/main/java/com/winlator/cmod/core/ProtonPackageManager.java"
