@@ -210,22 +210,43 @@ public class MainActivity extends Activity {
 
 
     private void startRuntimePreparation() {
-        if (!validGameFolder || runtimePreparationStarted) return;
+        if (!validGameFolder || runtimePreparationStarted || gameFolder == null) return;
         runtimePreparationStarted = true;
-        if (runtimeDetails != null) runtimeDetails.setText("Preparando runtime integrado…");
-        RuntimePackageCoordinator.prepare(this, new RuntimePackageCoordinator.Callback() {
+        if (runtimeDetails != null) runtimeDetails.setText("Preparando una copia local del juego para Wine…");
+        GameFolderInstaller.install(this, gameFolder, new GameFolderInstaller.Callback() {
             @Override public void onProgress(String message) {
                 runOnUiThread(() -> {
                     if (runtimeDetails != null) runtimeDetails.setText(message);
                 });
             }
 
-            @Override public void onComplete(boolean success, String message) {
+            @Override public void onComplete(boolean ready, String message, java.io.File gameDirectory) {
                 runOnUiThread(() -> {
-                    if (runtimeDetails != null) {
-                        runtimeDetails.setText((success ? "PAQUETES PREPARADOS\n" : "PREPARACIÓN INCOMPLETA\n") + message);
+                    if (!ready) {
+                        runtimePreparationStarted = false;
+                        if (runtimeDetails != null) runtimeDetails.setText("CARPETA NO PREPARADA\n" + message);
+                        new AlertDialog.Builder(MainActivity.this).setMessage(message)
+                                .setPositiveButton("ACEPTAR", null).show();
+                        return;
                     }
-                    // JUGAR remains disabled until Bionic, prefix activation and real launch are validated.
+                    if (runtimeDetails != null) runtimeDetails.setText(message + "\nPreparando Proton, FEXCore y DXVK…");
+                    RuntimePackageCoordinator.prepare(MainActivity.this, new RuntimePackageCoordinator.Callback() {
+                        @Override public void onProgress(String progress) {
+                            runOnUiThread(() -> {
+                                if (runtimeDetails != null) runtimeDetails.setText(progress);
+                            });
+                        }
+
+                        @Override public void onComplete(boolean success, String result) {
+                            runOnUiThread(() -> {
+                                if (runtimeDetails != null) {
+                                    runtimeDetails.setText((success ? "PAQUETES PREPARADOS\n" : "PREPARACIÓN INCOMPLETA\n")
+                                            + message + "\n" + result);
+                                }
+                                // JUGAR remains disabled until a complete Wine game launch is validated.
+                            });
+                        }
+                    });
                 });
             }
         });
