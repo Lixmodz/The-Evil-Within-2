@@ -40,8 +40,7 @@ public final class WinlatorContainerPreflight {
         File usrLib = new File(root, "usr/lib");
         File home = new File(root, "home");
         File activeHome = new File(home, "xuser");
-        File proton11_0_3 = new File(root, "opt/proton-11.0-3-arm64ec");
-        File protonWine = new File(proton11_0_3, "bin/wine");
+        WinlatorProtonProfile.Result protonProfile = WinlatorProtonProfile.inspect(root);
         File nativeDir = new File(context.getApplicationInfo().nativeLibraryDir);
         File nativeXServer = new File(nativeDir, "libwinlator.so");
         File nativeRenderer = new File(nativeDir, "libvulkan_renderer.so");
@@ -76,10 +75,10 @@ public final class WinlatorContainerPreflight {
 
         // Winlator-Ludashi 5.0 defaults to Proton 11.0-7. TEW2 is pinned to
         // 11.0-3, so never accept the engine default as an implicit fallback.
-        if (!proton11_0_3.isDirectory() || !protonWine.isFile()) {
+        if (!protonProfile.valid) {
             return blocked(root, activeHome,
-                    "Falta Proton 11.0-3 ARM64EC dentro de imagefs/opt/proton-11.0-3-arm64ec. "
-                    + "Winlator-Ludashi 5.0 usa 11.0-7 como predeterminado; no se aceptará ese fallback.");
+                    protonProfile.message + " Winlator-Ludashi 5.0 usa 11.0-7 como predeterminado; "
+                    + "no se aceptará ese fallback.");
         }
 
         // Verify that the real upstream display activity and Vulkan renderer
