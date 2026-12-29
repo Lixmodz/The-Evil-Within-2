@@ -67,9 +67,8 @@ public final class GameFolderInstaller {
                 }
                 destination = new File(games, "TheEvilWithin2");
                 File marker = new File(destination, ".tew2-game-copy-ready");
-                if (marker.isFile() && new File(destination, "TEW2.exe").isFile()
-                        && new File(destination, "base").isDirectory()) {
-                    callbackDone(callback, true, "La copia local del juego ya está preparada.", destination);
+                if (marker.isFile() && GameIdentityValidator.validate(destination).valid) {
+                    callbackDone(callback, true, "La copia local verificada de The Evil Within 2 (2017) ya está preparada.", destination);
                     return;
                 }
 
@@ -116,11 +115,10 @@ public final class GameFolderInstaller {
                     if (entry.size >= 0 && out.length() != entry.size) throw new Exception("La copia quedó incompleta: " + entry.relative);
                 }
 
-                if (!new File(staging, "TEW2.exe").isFile()
-                        || !new File(staging, "base").isDirectory()
-                        || !containsPkr(new File(staging, "base"))) {
+                GameIdentityValidator.Result copiedIdentity = GameIdentityValidator.validate(staging);
+                if (!copiedIdentity.valid) {
                     deleteTree(staging);
-                    throw new Exception("La copia no conserva TEW2.exe, base/ y los paquetes PKR requeridos.");
+                    throw new Exception("La copia no superó la validación exclusiva de The Evil Within 2: " + copiedIdentity.message);
                 }
                 try (FileOutputStream out = new FileOutputStream(new File(staging, ".tew2-game-copy-ready"))) {
                     out.write(("bytes=" + copied + "\n").getBytes(java.nio.charset.StandardCharsets.UTF_8));
