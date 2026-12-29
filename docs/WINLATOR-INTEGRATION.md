@@ -43,3 +43,18 @@ The existing runtime coordinator installs Proton 11.0-3 ARM64EC, DXVK 2.6.1, FEX
 - Do not bundle proprietary components such as `libredirect.so` without redistribution permission.
 - Keep upstream GPL-3.0 notices and publish corresponding modified source as required.
 - Keep the game identity check exclusive; a folder with another game's files must be rejected.
+
+
+## Newly verified build blockers (upstream tag 5.0)
+
+The upstream Gradle/native configuration was inspected directly:
+- Winlator's `app/build.gradle` applies the Android **application** plugin and declares namespace `com.winlator.cmod`; it is not configured as an Android library module.
+- Its manifest names `com.winlator.cmod.WinlatorApplication` and declares a large app-specific component graph. Adding only `XServerDisplayActivity.java` to this project would leave unresolved classes and manifest components.
+- Upstream pins NDK `29.0.14206865`; this launcher workflow currently provisions NDK `27.2.12479018`. A native integration must deliberately align the toolchain rather than silently compiling against a different NDK.
+- The CMake project builds OpenXR, Adreno tools, ZeroFG, X connector, EGL/Vulkan renderers, shader headers via `glslangValidator`, and additional JNI libraries. It is not satisfied by copying one CMake target declaration.
+- Upstream requires additional Java/Kotlin dependencies, native sources, generated/bundled assets, and a minimum SDK of 28. The current launcher has a lower minimum SDK and its own namespace/manifest/resources.
+- Upstream Gradle also has pre-build download tasks for ImageFS, Proton, component tools, and Freedreno. Those defaults must not override this project's pinned Proton 11.0-3 ARM64EC, DXVK 2.6.1 and FEXCore configuration.
+
+## Integration decision
+
+Do not include the upstream `:app` as a normal subproject or copy its display activity in isolation. The safe next implementation is a controlled migration of the required Winlator foundation into the TEW2 app, with a TEW2-only launch adapter and explicit dependency/resource/native-library inventory. Build it in isolated commits and keep the current launcher buildable at every stage. The generic Winlator launcher and multi-game selection must never become user-accessible.
