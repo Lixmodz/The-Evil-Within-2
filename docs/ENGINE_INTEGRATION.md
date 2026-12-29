@@ -77,3 +77,11 @@ The TEW2 control layout must use **direct finger-drag camera control**, not a ri
 - Verify on device that horizontal and vertical drags rotate the camera, diagonal drags work, multi-touch movement remains responsive, UI buttons still activate, and no cursor movement/teleport is visible in relative mode.
 
 The pinned Winlator-Ludashi source already contains touchpad/touchscreen input plumbing and relative-mouse dispatch in `widget/TouchpadView.java`, plus configurable virtual control elements in `inputcontrols/`. This is a source reference only: those classes are not yet compiled into the TEW2 APK. The dedicated TEW2 camera-drag zone and its touch arbitration still need to be implemented as part of the controlled input-layer migration. Do not mark touch controls complete or enable JUGAR based only on the upstream source existing.
+
+## TEW2 direct-touch camera adapter — first implementation stage
+
+TouchCameraInput is now a TEW2-owned input adapter. It consumes events only when attached to a dedicated camera-touch surface and emits relative (dx, dy) deltas through RelativeMouseSink; it never sends absolute pointer positions or cursor warps. It tracks the initiating pointer ID, waits for touch slop before camera motion, ignores additional pointers for camera tracking, retains fractional sensitivity deltas, and ends cleanly on pointer-up, cancel, or explicit focus/display cancellation.
+
+The launcher now exposes Sensibilidad táctil de cámara (50%, 75%, 100%, 125%, 150%, 200%; default 100%) and writes the clamped value as touchCameraSensitivityPercent in config/game-settings.json.
+
+**Integration boundary:** this commit creates and compiles the mapping adapter, but does not attach it to a running XServer surface or connect RelativeMouseSink to Winlator's WinHandler.mouseEvent(MouseEventFlags.MOVE, dx, dy, 0). The upstream XServer/input layer is still not part of the TEW2 APK. Therefore this is not yet live in-game; do not enable JUGAR. Next integration step is to place a transparent camera region above the game surface but below/around controls, wire the sink to Winlator relative mouse events, and verify simultaneous left-stick/button touches on device.
