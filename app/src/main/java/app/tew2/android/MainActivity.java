@@ -2,6 +2,8 @@ package app.tew2.android;
 
 import android.app.Activity;
 import android.app.ActivityManager;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.content.Intent;
@@ -156,10 +158,32 @@ public class MainActivity extends Activity {
     private Button addButton(LinearLayout root, String text) {
         Button button = new Button(this);
         button.setText(text);
-        button.setTextColor(0xFFFFD66B);
+        button.setTextColor(Color.rgb(255, 214, 107));
         button.setAllCaps(false);
-        root.addView(button, new LinearLayout.LayoutParams(-1, 58));
+        button.setTextSize(14);
+        button.setGravity(Gravity.CENTER);
+        button.setIncludeFontPadding(false);
+        button.setMinHeight(58);
+        button.setMinimumHeight(58);
+        button.setMinWidth(0);
+        button.setPadding(18, 12, 18, 12);
+        button.setBackground(createButtonBackground());
+        button.setStateListAnimator(null);
+        button.setElevation(2f);
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, 58);
+        params.setMargins(0, 7, 0, 7);
+        root.addView(button, params);
         return button;
+    }
+
+    private GradientDrawable createButtonBackground() {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setShape(GradientDrawable.RECTANGLE);
+        shape.setColor(Color.rgb(39, 35, 25));
+        shape.setCornerRadius(14f);
+        shape.setStroke(2, Color.rgb(204, 158, 58));
+        return shape;
     }
 
     private void chooseGameFolder() {
