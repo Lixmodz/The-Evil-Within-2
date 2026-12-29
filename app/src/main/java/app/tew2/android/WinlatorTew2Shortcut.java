@@ -76,7 +76,7 @@ public final class WinlatorTew2Shortcut {
                     + "Type=Application\n"
                     + "Name=The Evil Within 2\n"
                     + "Exec=wine \"" + EXEC_PATH + "\"\n"
-                    + "Path=" + EXEC_PATH.substring(0, EXEC_PATH.lastIndexOf('\\\\')) + "\n"
+                    + "Path=" + EXEC_PATH.substring(0, EXEC_PATH.lastIndexOf('\\')) + "\n"
                     + "Terminal=false\n"
                     + "StartupNotify=true\n"
                     + "\n[Extra Data]\n"
