@@ -212,38 +212,36 @@ public class MainActivity extends Activity {
     private void startRuntimePreparation() {
         if (!validGameFolder || runtimePreparationStarted || gameFolder == null) return;
         runtimePreparationStarted = true;
-        if (runtimeDetails != null) runtimeDetails.setText("Preparando una copia local del juego para Wine…");
-        GameFolderInstaller.install(this, gameFolder, new GameFolderInstaller.Callback() {
+        if (runtimeDetails != null) runtimeDetails.setText("Preparando Proton, FEXCore, DXVK e ImageFS Bionic…");
+        RuntimePackageCoordinator.prepare(this, new RuntimePackageCoordinator.Callback() {
             @Override public void onProgress(String message) {
                 runOnUiThread(() -> {
                     if (runtimeDetails != null) runtimeDetails.setText(message);
                 });
             }
 
-            @Override public void onComplete(boolean ready, String message, java.io.File gameDirectory) {
+            @Override public void onComplete(boolean success, String message) {
                 runOnUiThread(() -> {
-                    if (!ready) {
-                        runtimePreparationStarted = false;
-                        if (runtimeDetails != null) runtimeDetails.setText("CARPETA NO PREPARADA\n" + message);
-                        new AlertDialog.Builder(MainActivity.this).setMessage(message)
-                                .setPositiveButton("ACEPTAR", null).show();
-                        return;
-                    }
-                    if (runtimeDetails != null) runtimeDetails.setText(message + "\nPreparando Proton, FEXCore y DXVK…");
-                    RuntimePackageCoordinator.prepare(MainActivity.this, new RuntimePackageCoordinator.Callback() {
+                    if (runtimeDetails != null) runtimeDetails.setText(message + "\nPreparando copia local del juego…");
+                    GameFolderInstaller.install(MainActivity.this, gameFolder, new GameFolderInstaller.Callback() {
                         @Override public void onProgress(String progress) {
                             runOnUiThread(() -> {
                                 if (runtimeDetails != null) runtimeDetails.setText(progress);
                             });
                         }
 
-                        @Override public void onComplete(boolean success, String result) {
+                        @Override public void onComplete(boolean ready, String copyMessage, java.io.File gameDirectory) {
                             runOnUiThread(() -> {
                                 if (runtimeDetails != null) {
-                                    runtimeDetails.setText((success ? "PAQUETES PREPARADOS\n" : "PREPARACIÓN INCOMPLETA\n")
-                                            + message + "\n" + result);
+                                    runtimeDetails.setText((ready ? "CARPETA DEL JUEGO PREPARADA\n" : "PREPARACIÓN INCOMPLETA\n")
+                                            + message + "\n" + copyMessage
+                                            + "\nJUGAR sigue bloqueado hasta integrar y probar el lanzador completo.");
                                 }
-                                // JUGAR remains disabled until a complete Wine game launch is validated.
+                                if (!ready) {
+                                    runtimePreparationStarted = false;
+                                    new AlertDialog.Builder(MainActivity.this).setMessage(copyMessage)
+                                            .setPositiveButton("ACEPTAR", null).show();
+                                }
                             });
                         }
                     });
