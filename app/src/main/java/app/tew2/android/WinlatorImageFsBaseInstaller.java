@@ -88,9 +88,11 @@ public final class WinlatorImageFsBaseInstaller {
         File root = new File(context.getFilesDir(), "imagefs");
         File marker = new File(new File(root, ".winlator"), ".img_version");
         if (marker.isFile() && "26".equals(readFirstLine(marker).trim())
-                && new File(root, "usr/bin").isDirectory()
-                && new File(root, "usr/lib").isDirectory()) {
-            return new Result(true, true, "ImageFS Winlator versión 26 ya está instalado.", root);
+                && hasCompleteWinlatorBase(root)) {
+            return new Result(true, true, "ImageFS Winlator versión 26 y sus componentes base requeridos están instalados.", root);
+        }
+        if (marker.isFile() && "26".equals(readFirstLine(marker).trim())) {
+            throw new Exception("El marcador ImageFS 26 existe, pero faltan componentes base (Zink/OpenGL o Proton). No se declarará listo.");
         }
         if (marker.isFile()) {
             throw new Exception("Ya existe un ImageFS con versión distinta; no se reemplazará automáticamente.");
@@ -144,6 +146,27 @@ public final class WinlatorImageFsBaseInstaller {
         } finally {
             deleteTree(work);
         }
+    }
+
+    private static boolean hasCompleteWinlatorBase(File root) {
+        if (!new File(root, "usr/bin").isDirectory()
+                || !new File(root, "usr/lib").isDirectory()
+                || !new File(root, "etc").isDirectory()) return false;
+        File lib = new File(root, "usr/lib");
+        String[] zinkLibraries = {
+                "libGL.so", "libGL.so.1", "libGL.so.1.5.0",
+                "libglapi.so", "libglapi.so.0", "libglapi.so.0.0.0",
+                "libgallium-24.3.0.so"
+        };
+        for (String name : zinkLibraries) {
+            File file = new File(lib, name);
+            if (!file.isFile() || file.length() == 0) return false;
+        }
+        // Ludashi's bundled base Wine and this launcher’s fixed TEW2 Proton
+        // profile are both required; never accept the upstream 11.0-7 default
+        // as a substitute for the requested 11.0-3 runtime.
+        return new File(root, "opt/proton-11.0-7-arm64ec/bin/wine").isFile()
+                && new File(root, "opt/proton-11.0-3-arm64ec/bin/wine").isFile();
     }
 
     private static void downloadParts(File archive, Callback callback) throws Exception {
