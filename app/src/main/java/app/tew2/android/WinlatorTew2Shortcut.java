@@ -68,11 +68,15 @@ public final class WinlatorTew2Shortcut {
                 return fail("No se pudo resolver el escritorio del contenedor.");
             }
             File shortcut = new File(desktop, FILE_NAME);
+            File temporary = new File(desktop, FILE_NAME + ".tmp");
+            if (temporary.exists() && !temporary.delete()) {
+                return fail("No se pudo limpiar el archivo temporal del acceso directo.");
+            }
             String data = "[Desktop Entry]\n"
                     + "Type=Application\n"
                     + "Name=The Evil Within 2\n"
                     + "Exec=wine \"" + EXEC_PATH + "\"\n"
-                    + "Path=" + EXEC_PATH.substring(0, EXEC_PATH.lastIndexOf('\\')) + "\n"
+                    + "Path=" + EXEC_PATH.substring(0, EXEC_PATH.lastIndexOf('\\\\')) + "\n"
                     + "Terminal=false\n"
                     + "StartupNotify=true\n"
                     + "\n[Extra Data]\n"
