@@ -30,6 +30,13 @@ jobs:
           test -f "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
           grep -q 'com.winlator.cmod.XServerDisplayActivity' "$ENGINE/app/src/main/AndroidManifest.xml"
           grep -q 'add_library(vulkan_renderer SHARED' "$ENGINE/app/src/main/cpp/CMakeLists.txt"
+          grep -q 'getIntExtra("container_id"' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
+          grep -q 'getStringExtra("shortcut_path"' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
+          grep -q 'environment.startEnvironmentComponents()' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
+          grep -q 'new XServerComponent' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
+          grep -q 'new PulseAudioComponent' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
+          grep -q 'falls back to' docs/WINLATOR-INTEGRATION.md
+          grep -q 'single fixed shortcut' docs/WINLATOR-INTEGRATION.md
           echo "Pinned Winlator source, display activity, Vulkan build target and license notices are present."
 
       - name: Set up Java
