@@ -91,6 +91,12 @@ public final class GameFolderInstaller {
                         while ((n = in.read(buffer)) != -1) {
                             stream.write(buffer, 0, n);
                             copied += n;
+                            if ((copied & 0x0FFFFFFFL) < n) {
+                                StatFs currentSpace = new StatFs(app.getFilesDir().getAbsolutePath());
+                                if (currentSpace.getAvailableBytes() < EXTRA_SPACE) {
+                                    throw new Exception("Se agotó el margen de almacenamiento durante la copia; el original permanece intacto.");
+                                }
+                            }
                             if (callback != null) callback.onProgress("Copiando juego… " + formatBytes(copied) + " / " + formatBytes(totalBytes));
                         }
                         stream.getFD().sync();
