@@ -221,8 +221,33 @@ public final class ProtonInstaller {
         for (Link link : links) {
             File output = safeEntry(destination, root, link.path);
             File p = output.getParentFile();
-            if (!p.isDirectory() && !p.mkdirs() && !p.isDirectory()) throw new Exception("No se pudo crear el destino de un enlace Proton.");
+            ensureSafeLinkParent(destination, p);
+            if (output.exists()) throw new Exception("La ruta de un enlace Proton ya existe.");
             Os.symlink(link.target, output.getAbsolutePath());
+        }
+    }
+
+    /**
+     * Symlinks are created only after regular files, and their parent chain
+     * must remain real directories. This prevents an earlier archive link
+     * from redirecting a later link creation outside the extraction root.
+     */
+    private static void ensureSafeLinkParent(File destination, File parent) throws Exception {
+        String root = destination.getCanonicalPath();
+        String target = parent.getCanonicalPath();
+        if (!target.equals(root) && !target.startsWith(root + File.separator)) {
+            throw new Exception("El directorio padre del enlace Proton sale de la raíz.");
+        }
+        String relative = target.equals(root) ? "" : target.substring(root.length() + 1);
+        File current = destination;
+        if (!relative.isEmpty()) {
+            for (String segment : relative.split("/")) {
+                current = new File(current, segment);
+                android.system.StructStat stat = Os.lstat(current.getAbsolutePath());
+                if (!OsConstants.S_ISDIR(stat.st_mode) || OsConstants.S_ISLNK(stat.st_mode)) {
+                    throw new Exception("El enlace Proton tiene un directorio padre no válido.");
+                }
+            }
         }
     }
 
