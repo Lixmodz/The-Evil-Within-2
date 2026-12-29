@@ -1,6 +1,7 @@
 package app.tew2.android;
 
 import android.content.Context;
+import android.os.Build;
 import android.system.Os;
 
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
@@ -59,6 +60,9 @@ public final class WinlatorProtonInstaller {
             File staging = null;
             File backup = null;
             try {
+                if (Build.VERSION.SDK_INT < 28) {
+                    throw new Exception("Este Proton ARM64EC requiere Android 9 (API 28) o posterior.");
+                }
                 File imageRoot = new File(app.getFilesDir(), "imagefs");
                 File marker = new File(new File(imageRoot, ".winlator"), ".img_version");
                 File usrBin = new File(imageRoot, "usr/bin");
