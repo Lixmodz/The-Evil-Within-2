@@ -126,7 +126,7 @@ public final class WinlatorTew2Shortcut {
             String text = new String(java.nio.file.Files.readAllBytes(actualShortcut.toPath()),
                     StandardCharsets.UTF_8);
             String expectedExec = "Exec=wine \"" + EXEC_PATH + "\"";
-                    + "\n[Extra Data]\n"
+            String expectedId = "[Extra Data]\ncontainer_id=" + containerId;
             if (!text.contains(expectedExec) || !text.contains(expectedId)
                     || text.contains("wfm.exe") || text.contains("steam://")
                     || text.contains("http://") || text.contains("https://")) {
