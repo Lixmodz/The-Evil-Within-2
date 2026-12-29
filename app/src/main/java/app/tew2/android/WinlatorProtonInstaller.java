@@ -108,6 +108,10 @@ public final class WinlatorProtonInstaller {
                 if (!stagedWine.isFile()) {
                     throw new Exception("El paquete no contiene bin/wine; se canceló la instalación.");
                 }
+                File stagedPrefixPack = new File(staging, "prefixPack.txz");
+                if (!stagedPrefixPack.isFile() || stagedPrefixPack.length() <= 0) {
+                    throw new Exception("El paquete no contiene prefixPack.txz; ContainerManager no podrá crear el contenedor.");
+                }
 
                 if (target.exists() && !target.renameTo(backup)) {
                     throw new Exception("No se pudo guardar la instalación anterior de Proton.");
