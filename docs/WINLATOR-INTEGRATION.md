@@ -186,3 +186,17 @@ The pinned engine's container factory and shortcut parser impose these additiona
 - The XServer activity's shortcut Intent must refer to that exact desktop file and the container's actual ID. The app must not construct the shortcut from an untrusted path or accept a second game shortcut.
 
 The current TEW2 implementation still writes its prefix and game to the old real `home/xuser` path; it does not yet satisfy this contract. The next implementation step must refactor the game copy and prefix preparation to target the single container root created by Winlator, rather than attempting to adapt the old paths with a symlink alone.
+
+
+## Resolution scaling option — staged, not yet active in-game
+
+The launcher settings now expose a fixed render-scale preference (60%, 70%, 80%, 90%, 100%; default 100%) and persist it as `renderScalePercent` in `filesDir/config/game-settings.json`. This is currently a saved preference only. It does **not** yet change TEW2's internal render resolution or the XServer surface, because the Winlator renderer/display path is not integrated in this app.
+
+Do not describe the percentage as functional or promise an FPS gain until the renderer adapter consumes this field and a real game session verifies:
+- render dimensions are computed from the active output dimensions and selected percentage;
+- the game image is scaled back to the display surface without stretching the aspect ratio;
+- UI/text remains legible where the game renders it separately;
+- changing the percentage applies at a defined safe point (preferably before launch/restart until live resize is proven);
+- 100% reproduces the unscaled baseline and 80% actually reduces the internal render dimensions.
+
+No undocumented TEW2 config variable is assumed. The PC configuration file is known, but a supported render-scale variable for this game has not been verified. Do not write speculative config keys.
