@@ -75,8 +75,8 @@ public final class WinlatorTew2Shortcut {
                     + "Path=" + EXEC_PATH.substring(0, EXEC_PATH.lastIndexOf('\\')) + "\n"
                     + "Terminal=false\n"
                     + "StartupNotify=true\n"
-                    + "\\n[Extra Data]\\n"
-                    + "container_id=" + containerId + "\\n";
+                    + "\n[Extra Data]\n"
+                    + "container_id=" + containerId + "\n";
             try (FileOutputStream output = new FileOutputStream(temporary)) {
                 output.write(data.getBytes(StandardCharsets.UTF_8));
                 output.getFD().sync();
@@ -126,7 +126,7 @@ public final class WinlatorTew2Shortcut {
             String text = new String(java.nio.file.Files.readAllBytes(actualShortcut.toPath()),
                     StandardCharsets.UTF_8);
             String expectedExec = "Exec=wine \"" + EXEC_PATH + "\"";
-            String expectedId = "[Extra Data]\\ncontainer_id=" + containerId;
+                    + "\n[Extra Data]\n"
             if (!text.contains(expectedExec) || !text.contains(expectedId)
                     || text.contains("wfm.exe") || text.contains("steam://")
                     || text.contains("http://") || text.contains("https://")) {
