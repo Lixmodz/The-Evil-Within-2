@@ -292,3 +292,30 @@ Decision:
 - Keep the existing TEW2-only container and fixed-executable constraints. No generic Winlator home screen, storefront, game picker or user-defined shortcuts are to be exposed.
 
 This is a source/configuration review only. No 5.1 engine code has been merged into TEW2, no runtime was replaced, and no gameplay capability is claimed.
+
+
+## Exact upstream ImageFS completion sequence — audited directly
+
+A direct read of the pinned 5.0 `ImageFsInstaller` confirms the version-26 marker is written only after this ordered sequence succeeds:
+
+1. Clear the previous system-image contents while deliberately preserving the user's `home` directory and selected installed Wine package directories under `opt`.
+2. Extract the full bundled `imagefs.tar.zst` into the canonical ImageFS root.
+3. Install the Zink/OpenGL fallback through `OpenGLDriverManager.ensureZinkFallback(context, imageFs.getLibDir())`.
+4. Extract every Wine archive named by the engine's `R.array.wine_entries` resource into `opt/<identifier>`.
+5. Extract bundled graphics-driver assets listed by `R.array.wrapper_graphics_driver_version_entries` through `AdrenotoolsManager`.
+6. Run the optional Goldberg component installer (not a prerequisite for TEW2 game identity, but part of upstream's normal installation routine).
+7. Create the ImageFS version marker using `ImageFs.createImgVersionFile(LATEST_VERSION)`, where the pinned version is 26.
+8. Create the SDL2 compatibility symlink and reset stored container image-version metadata.
+
+The source has both interactive and silent entry points; both use the same core ordering and create the marker only after full image extraction, OpenGL fallback, Wine archives, and driver assets report success. The base-only TEW2 staging installer does not implement these upstream asset/resource managers and must not write the marker.
+
+### Consequences for the next migration commit
+
+- The existing TEW2 three-part Zstandard archive is the full root filesystem archive, but extracting it alone is not equivalent to the upstream silent installer.
+- The current TEW2 Proton 11.0-3 installer is a separate profile installation. It does not replace the upstream Wine resource set and does not register itself in `ProtonPackageManager`.
+- The engine's default Proton 11.0-7 package is installed from its own `wine_entries` assets. Keep the TEW2 11.0-3 package as an additional fixed profile and apply the dedicated resolver patch; do not relabel 11.0-7 as 11.0-3.
+- Zink fallback and driver installation depend on upstream Java classes, resources, asset payloads and native support. Copying only their manager classes without their resource arrays and assets cannot complete installation.
+- Before implementing the migration, inventory the exact `wine_entries` and graphics-driver resource arrays plus the referenced asset files at the pinned commit. Then port the smallest complete installer dependency set and test every required file before writing version 26.
+- Preserve `home` and existing user data. Do not call upstream's destructive root-clearing routine on an unrecognized existing ImageFS; the TEW2 migration must retain its current fail-closed backup/data-preservation policy.
+
+This section is a source audit of the upstream installer sequence. It does not add that installer to the TEW2 APK, install any ImageFS component, or enable ContainerManager/JUGAR.
