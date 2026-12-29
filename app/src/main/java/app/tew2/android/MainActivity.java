@@ -188,6 +188,7 @@ public class MainActivity extends Activity {
             startRuntimePreparation();
         } else {
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove("game_folder").apply();
+            gameFolder = null;
             updateFolder(root.getName(), "JUEGO RECHAZADO. Esta app solo acepta The Evil Within 2 (2017). " + identity.message);
             if (runtimeDetails != null) runtimeDetails.setText("Selecciona únicamente la carpeta original de The Evil Within 2 (2017).");
         }
@@ -207,13 +208,6 @@ public class MainActivity extends Activity {
 
             @Override public void onComplete(boolean success, String message) {
                 runOnUiThread(() -> {
-                    if (!success) {
-                        runtimePreparationStarted = false;
-                        if (runtimeDetails != null) runtimeDetails.setText("RUNTIME NO PREPARADO\n" + message + "\nNo se copiará el juego ni se habilitará JUGAR.");
-                        new AlertDialog.Builder(MainActivity.this).setMessage(message)
-                                .setPositiveButton("ACEPTAR", null).show();
-                        return;
-                    }
                     if (runtimeDetails != null) runtimeDetails.setText(message + "\nPreparando copia local del juego…");
                     GameFolderInstaller.install(MainActivity.this, gameFolder, new GameFolderInstaller.Callback() {
                         @Override public void onProgress(String progress) {
