@@ -58,3 +58,24 @@ The upstream Gradle/native configuration was inspected directly:
 ## Integration decision
 
 Do not include the upstream `:app` as a normal subproject or copy its display activity in isolation. The safe next implementation is a controlled migration of the required Winlator foundation into the TEW2 app, with a TEW2-only launch adapter and explicit dependency/resource/native-library inventory. Build it in isolated commits and keep the current launcher buildable at every stage. The generic Winlator launcher and multi-game selection must never become user-accessible.
+
+
+## Confirmed Winlator launch contract (source audit, tag 5.0)
+
+The display activity's launch path was traced through the pinned source, not inferred from its class name:
+
+1. `XServerDisplayActivity.onCreate()` reads `container_id` and `shortcut_path` from its Intent, resolves the container through `ContainerManager`, activates that container, and creates a `Shortcut` when a shortcut path is supplied.
+2. The activity configures the guest command as `wine explorer /desktop=shell,<screen-size> <start-command>`.
+3. `getWineStartCommand()` uses `shortcut.path` to form the executable's working directory and filename. If no shortcut is provided, it falls back to `"wfm.exe"` (the file manager), not the requested game.
+4. The activity creates `XEnvironment`, adds shared-memory and X server components, optionally adds PulseAudio or ALSA, adds `GuestProgramLauncherComponent`, and calls `startEnvironmentComponents()`.
+5. The guest launcher starts the configured Wine command; the activity's window listener closes the loading UI when an application window is presented.
+
+### TEW2-only integration requirements derived from that contract
+
+- A plain Intent to `XServerDisplayActivity` with only a path to `TEW2.exe` is insufficient. The upstream activity expects a valid Winlator container and a shortcut record/file.
+- The TEW2 app must create or adapt a single fixed container profile and a single fixed shortcut for the validated installed game. It must not expose container creation, generic shortcuts, desktop browsing, or other executable selection to the user.
+- The shortcut target must resolve to the installed copy of `TEW2.exe`; its working directory must be the same game root so `base/`, `patch/`, and `virtualtextures/` resolve correctly.
+- Startup must explicitly verify that the display server and chosen audio backend have started before reporting launch readiness. Merely calling `startEnvironmentComponents()` is not proof that a game window has appeared or that audio is audible.
+- The existing TEW2 app currently has none of the Winlator activity/container/shortcut graph compiled into it. This is a source-level launch contract for the migration, not an implemented launch feature.
+
+Do not enable the TEW2 JUGAR button based on a container record, successful Wine version probe, or process PID alone. A real TEW2 application window plus working input and audio on the target device remain required acceptance checks.
