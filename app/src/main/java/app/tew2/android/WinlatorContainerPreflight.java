@@ -4,7 +4,9 @@ import android.content.Context;
 import android.system.Os;
 import android.system.OsConstants;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileReader;
 
 /**
  * Read-only gate for the pinned Winlator-Ludashi ImageFs/ContainerManager contract.
@@ -40,7 +42,10 @@ public final class WinlatorContainerPreflight {
         File activeHome = new File(home, "xuser");
         File proton11_0_3 = new File(root, "opt/proton-11.0-3-arm64ec");
         File protonWine = new File(proton11_0_3, "bin/wine");
-        File nativeRenderer = new File(context.getApplicationInfo().nativeLibraryDir, "libvulkan_renderer.so");
+        File nativeDir = new File(context.getApplicationInfo().nativeLibraryDir);
+        File nativeXServer = new File(nativeDir, "libwinlator.so");
+        File nativeRenderer = new File(nativeDir, "libvulkan_renderer.so");
+        File nativeInput = new File(nativeDir, "libfakeinput.so");
         File bionicRoot = new File(files, "imagefs_bionic");
 
         if (bionicRoot.isDirectory() && !root.isDirectory()) {
@@ -52,6 +57,17 @@ public final class WinlatorContainerPreflight {
             return blocked(root, activeHome,
                     "Falta el ImageFS Winlator completo en files/imagefs (incluido "
                     + ".winlator/.img_version). No se escribirá un marcador inventado.");
+        }
+        // This app is pinned to Winlator-Ludashi 5.0, whose ImageFS contract
+        // is version 26. Presence of a marker alone is not proof of compatibility.
+        try (BufferedReader reader = new BufferedReader(new FileReader(version))) {
+            String marker = reader.readLine();
+            if (!"26".equals(marker == null ? "" : marker.trim())) {
+                return blocked(root, activeHome,
+                        "La versión ImageFS no coincide con Winlator-Ludashi 5.0 (se requiere 26).");
+            }
+        } catch (Exception invalidMarker) {
+            return blocked(root, activeHome, "No se pudo leer el marcador de versión real de ImageFS.");
         }
         if (!home.isDirectory()) {
             return blocked(root, activeHome,
@@ -71,13 +87,14 @@ public final class WinlatorContainerPreflight {
         try {
             Class.forName("com.winlator.cmod.XServerDisplayActivity", false,
                     context.getClassLoader());
-        } catch (ClassNotFoundException missing) {
+        } catch (ClassNotFoundException | LinkageError missing) {
             return blocked(root, activeHome,
                     "Falta XServerDisplayActivity compilada dentro del APK TEW2.");
         }
-        if (!nativeRenderer.isFile()) {
+        if (!nativeXServer.isFile() || !nativeRenderer.isFile() || !nativeInput.isFile()) {
             return blocked(root, activeHome,
-                    "Falta libvulkan_renderer.so en el APK TEW2; el renderer upstream aún no está integrado.");
+                    "Faltan bibliotecas nativas del motor Winlator (libwinlator.so, "
+                    + "libvulkan_renderer.so o libfakeinput.so). No se considera integrado XServer/Vulkan/entrada.");
         }
 
         int mode;
