@@ -178,33 +178,18 @@ public class MainActivity extends Activity {
         if (gameFolder == null) return;
         DocumentFile root = DocumentFile.fromTreeUri(this, gameFolder);
         if (root == null || !root.isDirectory()) {
-            updateFolder("No se puede abrir la carpeta", "Vuelve a seleccionar la carpeta principal del juego.");
+            updateFolder("No se puede abrir la carpeta", "Selecciona la carpeta principal de The Evil Within 2 (2017).");
             return;
         }
-        DocumentFile exe = root.findFile("TEW2.exe");
-        DocumentFile baseDir = root.findFile("base");
-        boolean hasExe = exe != null && exe.isFile();
-        boolean hasBase = baseDir != null && baseDir.isDirectory();
-        boolean hasPkr = false;
-        if (hasBase) {
-            for (DocumentFile file : baseDir.listFiles()) {
-                String name = file.getName();
-                if (file.isFile() && name != null && name.toLowerCase().endsWith(".pkr")) {
-                    hasPkr = true;
-                    break;
-                }
-            }
-        }
-        if (hasExe && hasBase && hasPkr) {
+        GameIdentityValidator.Result identity = GameIdentityValidator.validate(root);
+        if (identity.valid) {
             validGameFolder = true;
-            updateFolder(root.getName(), "Carpeta reconocida: TEW2.exe, base/ y paquetes PKR.");
+            updateFolder(root.getName(), "The Evil Within 2 (2017) reconocido. Juego exclusivo; no se aceptan otros títulos.");
             startRuntimePreparation();
         } else {
-            String missing = "Falta:";
-            if (!hasExe) missing += " TEW2.exe";
-            if (!hasBase) missing += " carpeta base/";
-            if (hasBase && !hasPkr) missing += " archivos .pkr";
-            updateFolder(root.getName(), "Estructura incompleta. " + missing);
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove("game_folder").apply();
+            updateFolder(root.getName(), "JUEGO RECHAZADO. Esta app solo acepta The Evil Within 2 (2017). " + identity.message);
+            if (runtimeDetails != null) runtimeDetails.setText("Selecciona únicamente la carpeta original de The Evil Within 2 (2017).");
         }
     }
 
@@ -222,6 +207,13 @@ public class MainActivity extends Activity {
 
             @Override public void onComplete(boolean success, String message) {
                 runOnUiThread(() -> {
+                    if (!success) {
+                        runtimePreparationStarted = false;
+                        if (runtimeDetails != null) runtimeDetails.setText("RUNTIME NO PREPARADO\n" + message + "\nNo se copiará el juego ni se habilitará JUGAR.");
+                        new AlertDialog.Builder(MainActivity.this).setMessage(message)
+                                .setPositiveButton("ACEPTAR", null).show();
+                        return;
+                    }
                     if (runtimeDetails != null) runtimeDetails.setText(message + "\nPreparando copia local del juego…");
                     GameFolderInstaller.install(MainActivity.this, gameFolder, new GameFolderInstaller.Callback() {
                         @Override public void onProgress(String progress) {
