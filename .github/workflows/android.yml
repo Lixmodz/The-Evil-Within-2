@@ -37,10 +37,10 @@ jobs:
           grep -q 'new PulseAudioComponent' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
           grep -q 'falls back to' docs/WINLATOR-INTEGRATION.md
           grep -q 'single fixed shortcut' docs/WINLATOR-INTEGRATION.md
-          grep -q 'getRootDir(), "home"' "$ENGINE/app/src/main/java/com/winlator/cmod/container/ContainerManager.java"
+          grep -q 'new File(rootDir, "home")' "$ENGINE/app/src/main/java/com/winlator/cmod/container/ContainerManager.java"
           grep -q 'getConfigFile()' "$ENGINE/app/src/main/java/com/winlator/cmod/container/Container.java"
           grep -q 'getDesktopDir()' "$ENGINE/app/src/main/java/com/winlator/cmod/container/Container.java"
-          grep -q 'new Shortcut(container, new File(shortcutPath))' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
+          grep -q 'shortcut = new Shortcut(container, new File(shortcutPath))' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
           grep -q 'private Container createContainer(JSONObject data, ContentsManager contentsManager)' "$ENGINE/app/src/main/java/com/winlator/cmod/container/ContainerManager.java"
           grep -q 'ContainerManager creation method is private' docs/WINLATOR-INTEGRATION.md
           grep -q 'idempotency tests' docs/WINLATOR-INTEGRATION.md
