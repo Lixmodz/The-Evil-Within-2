@@ -11,6 +11,7 @@ import java.io.FileInputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.Locale;
 
 /**
  * Links the already staged Proton package into the isolated Bionic ImageFS.
@@ -50,7 +51,7 @@ public final class BionicProtonLinker {
 
             File proton = new File(shared, folder).getCanonicalFile();
             if (!proton.toPath().startsWith(shared.toPath()) || !new File(proton, ".tew2-proton-verified").isFile()
-                    || !new File(proton, "profile.json").isFile() || !new File(proton, "bin/wine").isFile()) {
+                    || !new File(proton, "profile.json").isFile()) {
                 return new Result(false, "La instalación Proton no superó las comprobaciones previas.");
             }
 
@@ -60,11 +61,27 @@ public final class BionicProtonLinker {
             }
             String versionName = profile.optString("versionName", "");
             if (!"Proton".equalsIgnoreCase(profile.optString("type", ""))
-                    || !versionName.toLowerCase(java.util.Locale.ROOT).contains("11.0-3")
-                    || !versionName.toLowerCase(java.util.Locale.ROOT).contains("arm64ec")) {
+                    || !versionName.toLowerCase(Locale.ROOT).contains("11.0-3")
+                    || !versionName.toLowerCase(Locale.ROOT).contains("arm64ec")) {
                 return new Result(false, "El perfil no corresponde a Proton 11.0-3 ARM64EC.");
             }
-            if (!versionName.toLowerCase(java.util.Locale.ROOT).startsWith("proton")) versionName = "proton-" + versionName;
+
+            JSONObject config = profile.optJSONObject("proton");
+            if (config == null) config = profile.optJSONObject("wine");
+            if (config == null) return new Result(false, "El perfil no declara las rutas de Wine/Proton.");
+            String binPath = config.optString("binPath", "");
+            String libPath = config.optString("libPath", "");
+            String prefixPack = config.optString("prefixPack", "");
+            if (!safeRelativePath(binPath) || !safeRelativePath(libPath) || !safeRelativePath(prefixPack)) {
+                return new Result(false, "Las rutas declaradas por profile.json no son válidas.");
+            }
+            if (!new File(proton, binPath + "/wine").isFile()
+                    || !new File(proton, libPath).isDirectory()
+                    || !new File(proton, prefixPack).isFile()) {
+                return new Result(false, "Faltan Wine, las bibliotecas o el paquete de prefijo en las rutas declaradas por profile.json.");
+            }
+
+            if (!versionName.toLowerCase(Locale.ROOT).startsWith("proton")) versionName = "proton-" + versionName;
             if (!versionName.matches("[A-Za-z0-9._-]{1,160}")) {
                 return new Result(false, "El nombre de versión Proton no es seguro.");
             }
@@ -94,6 +111,12 @@ public final class BionicProtonLinker {
         } catch (Exception e) {
             return new Result(false, "No se pudo enlazar Proton en Bionic: " + e.getClass().getSimpleName() + ": " + String.valueOf(e.getMessage()));
         }
+    }
+
+    private static boolean safeRelativePath(String value) {
+        return value != null && !value.isEmpty() && !value.startsWith("/")
+                && !value.contains("..") && value.indexOf('\\\\') < 0
+                && value.matches("[A-Za-z0-9._/-]{1,240}");
     }
 
     private static int mode(File file) {
