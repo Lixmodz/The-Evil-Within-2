@@ -63,7 +63,7 @@ public final class DxvkInstaller {
         File destination = new File(context.getFilesDir(), "installed_components/dxvk/" + VERSION);
         File d3d11 = new File(destination, "x64/d3d11.dll");
         File dxgi = new File(destination, "x64/dxgi.dll");
-        File marker = new File(destination, ".tew2-dxvk-verified");
+        File marker = new File(destination, ".tew2-dxvk-staged");
         if (d3d11.isFile() && dxgi.isFile() && marker.isFile()) {
             return new Result(true, "DXVK " + VERSION + " ya está preparado y verificado. Falta conectarlo al prefijo Wine.");
         }
@@ -83,7 +83,7 @@ public final class DxvkInstaller {
         if (!x64.mkdirs() && !x64.isDirectory()) throw new Exception("No se pudo crear la carpeta x64.");
         Set<String> extracted = new HashSet<>();
         long extractedBytes = 0;
-        report(callback, "DXVK verificado. Extrayendo bibliotecas x64…");
+        report(callback, "Paquete DXVK con tamaño esperado. Extrayendo bibliotecas x64…");
         try (InputStream raw = new BufferedInputStream(new FileInputStream(archive));
              InputStream gzip = new GzipCompressorInputStream(raw);
              TarArchiveInputStream tar = new TarArchiveInputStream(gzip)) {
@@ -133,12 +133,12 @@ public final class DxvkInstaller {
             if (backup.exists()) backup.renameTo(destination);
             throw new Exception("No se pudo guardar DXVK.");
         }
-        try (FileOutputStream out = new FileOutputStream(new File(destination, ".tew2-dxvk-verified"))) {
+        try (FileOutputStream out = new FileOutputStream(new File(destination, ".tew2-dxvk-staged"))) {
             out.write((VERSION + "\nsha256=" + actual + "\n").getBytes(StandardCharsets.UTF_8));
         }
         deleteTree(backup);
         deleteTree(work);
-        return new Result(true, "DXVK " + VERSION + " verificado y preparado (" + extracted.size() + " DLL x64). Aún falta instalarlo en el prefijo Bionic/Wine.");
+        return new Result(true, "DXVK " + VERSION + " preparado (" + extracted.size() + " DLL x64). Aún falta instalarlo en el prefijo Bionic/Wine.");
     }
 
     private static void download(File destination, Callback callback) throws Exception {
