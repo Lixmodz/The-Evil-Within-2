@@ -139,3 +139,36 @@ There is also a validity distinction: upstream `ImageFs.isValid()` checks for `.
 5. Add automated tests for root canonicalization, existing-path collision refusal, symlink target validation, and image-version metadata. Until those checks pass, do not create a container and keep JUGAR disabled.
 
 This is a source-level compatibility finding, not a completed path migration. The current Bionic installer and Proton linker remain unchanged until the canonical-root and image-version contracts are settled.
+
+
+## Follow-up: ImageFS metadata and HOME layout are also incompatible
+
+The pinned Winlator-Ludashi 5.0 source confirms:
+
+- Its `ImageFs.find(Context)` hardcodes `filesDir/imagefs`.
+- Its `ImageFs.isValid()` requires `.winlator/.img_version`.
+- Its own `ImageFsInstaller.LATEST_VERSION` is 26 and creates that marker only after its system-image installation sequence succeeds.
+- The TEW2 Bionic installer currently extracts only the GameNative `imagefs_bionic.txz` base and writes `.tew2-bionic-imagefs-staged`. It does not install the engine's remaining guest components or create a verified Winlator image-version marker.
+- GameNative's newer installer uses version 31 only after its complete image install sequence, including its redirect and extras guest libraries. That version cannot honestly be copied into this base-only installation.
+
+Therefore neither 26 nor 31 may be written as a shortcut marker by TEW2. The app must not claim that the base-only image is a fully initialized Winlator ImageFS.
+
+The HOME paths also differ:
+
+- TEW2 currently places the game at `imagefs_bionic/home/xuser/games/TheEvilWithin2` and creates the Wine prefix at `imagefs_bionic/home/xuser/.wine`.
+- Winlator's `ContainerManager` stores each container in `home/xuser-<id>` and activates one by making `home/xuser` a symlink to that container.
+- A fixed Winlator container therefore expects its prefix and container-specific HOME under `home/xuser-<id>`, not an independent real `home/xuser/.wine` that the manager may replace with its active-container symlink.
+
+### Revised integration gate
+
+Do not create a Winlator container or launch its display activity until all of the following are resolved together:
+
+1. One canonical root is used by the TEW2 installer and the pinned Winlator `ImageFs.find(Context)`.
+2. The complete Bionic guest image has the required engine-compatible components, not just `usr/bin`, `usr/lib`, and `etc`.
+3. Image-version metadata is produced by a verified compatible image-install procedure; no hand-written or guessed marker.
+4. The single TEW2 container is created through Winlator's own `ContainerManager` and prefix/container-pattern workflow.
+5. The game directory and prefix are placed under the container's actual HOME without being overwritten when `home/xuser` is activated as a symlink.
+6. Proton 11.0-3 ARM64EC resolves to the verified TEW2 package, and the launch environment is built from that exact container.
+7. A real XServer, Vulkan renderer, input path, and audio backend are started and verified before enabling JUGAR.
+
+This supersedes any earlier suggestion that changing only the root directory or creating a marker would complete the integration. The source-level investigation is complete enough to identify the blockers; runtime integration is not yet complete.
