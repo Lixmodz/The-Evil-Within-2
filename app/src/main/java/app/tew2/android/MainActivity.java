@@ -122,11 +122,35 @@ public class MainActivity extends Activity {
 
             @Override
             public void onComplete(RuntimeBootstrap.Result result) {
-                runOnUiThread(() -> {
-                    runtimeInstalling = false;
-                    runtimeStatus.setText(result.message
-                        + "\nBox64: " + (result.box64LaunchTest ? "prueba de arranque superada" : "sin validar")
-                        + "\nWine y DXVK: todavía pendientes de integración y prueba");
+                if (!result.installed) {
+                    runOnUiThread(() -> {
+                        runtimeInstalling = false;
+                        runtimeStatus.setText(result.message
+                            + "\nBox64: sin validar"
+                            + "\nFEXCore: no descargado porque el runtime base falló"
+                            + "\nWine y DXVK: pendientes");
+                    });
+                    return;
+                }
+                runOnUiThread(() -> runtimeStatus.setText(result.message
+                    + "\nBox64: " + (result.box64LaunchTest ? "prueba de arranque superada" : "sin validar")
+                    + "\nPreparando paquete FEXCore…"));
+                FexCoreInstaller.install(MainActivity.this, new FexCoreInstaller.Callback() {
+                    @Override
+                    public void onProgress(String message) {
+                        runOnUiThread(() -> runtimeStatus.setText(message));
+                    }
+
+                    @Override
+                    public void onComplete(FexCoreInstaller.Result fexResult) {
+                        runOnUiThread(() -> {
+                            runtimeInstalling = false;
+                            runtimeStatus.setText(result.message
+                                + "\nBox64: " + (result.box64LaunchTest ? "prueba de arranque superada" : "sin validar")
+                                + "\n" + fexResult.message
+                                + "\nWine/Proton y DXVK: pendientes de integración");
+                        });
+                    }
                 });
             }
         });
