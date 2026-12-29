@@ -65,6 +65,9 @@ jobs:
           grep -q 'Sensibilidad táctil de cámara' app/src/main/java/app/tew2/android/MainActivity.java
           grep -q 'touchCameraSensitivityPercent' app/src/main/java/app/tew2/android/GameSettingsStore.java
           grep -q 'onRelativeMove(int deltaX, int deltaY)' app/src/main/java/app/tew2/android/TouchCameraInput.java
+          test -f app/src/main/java/app/tew2/android/CameraTouchView.java
+          grep -q 'cameraInput.onTouchEvent(event)' app/src/main/java/app/tew2/android/CameraTouchView.java
+          grep -q 'cameraInput.cancel()' app/src/main/java/app/tew2/android/CameraTouchView.java
           grep -q 'findPointerIndex(activePointerId)' app/src/main/java/app/tew2/android/TouchCameraInput.java
           grep -q 'ACTION_CANCEL' app/src/main/java/app/tew2/android/TouchCameraInput.java
           echo "Pinned Winlator source, display activity, Vulkan build target and license notices are present."
