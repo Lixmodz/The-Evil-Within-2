@@ -4,9 +4,7 @@ import android.content.Context;
 
 /**
  * Stages the pinned runtime packages in a deterministic order.
- * A successful package download or Wine --version probe is NOT a ready game.
- * The callback's success flag stays false until prefix setup, component
- * activation and a real game launch have been implemented and validated.
+ * Package staging and Wine diagnostics are not equivalent to a working game.
  */
 public final class RuntimePackageCoordinator {
     public interface Callback {
@@ -27,7 +25,7 @@ public final class RuntimePackageCoordinator {
                     complete(callback, false, proton.message);
                     return;
                 }
-                progress(callback, "Proton preparado. Continuando con FEXCore…");
+                progress(callback, "Proton preparado. Instalando FEXCore…");
                 FexCoreInstaller.install(context, new FexCoreInstaller.Callback() {
                     @Override public void onProgress(String message) {
                         progress(callback, message);
@@ -38,7 +36,7 @@ public final class RuntimePackageCoordinator {
                             complete(callback, false, fex.message);
                             return;
                         }
-                        progress(callback, "FEXCore preparado. Continuando con DXVK…");
+                        progress(callback, "FEXCore preparado. Instalando DXVK…");
                         DxvkInstaller.install(context, new DxvkInstaller.Callback() {
                             @Override public void onProgress(String message) {
                                 progress(callback, message);
@@ -49,7 +47,7 @@ public final class RuntimePackageCoordinator {
                                     complete(callback, false, dxvk.message);
                                     return;
                                 }
-                                progress(callback, "Paquetes preparados. Descargando e instalando ImageFS Bionic aislado…");
+                                progress(callback, "Instalando ImageFS Bionic aislado…");
                                 BionicImageFsInstaller.install(context, new BionicImageFsInstaller.Callback() {
                                     @Override public void onProgress(String message) {
                                         progress(callback, message);
@@ -60,21 +58,33 @@ public final class RuntimePackageCoordinator {
                                             complete(callback, false, imageFs.message);
                                             return;
                                         }
-                                        progress(callback, "ImageFS Bionic preparada. Enlazando Proton dentro de opt/…");
+                                        progress(callback, "Enlazando Proton dentro de Bionic…");
                                         BionicProtonLinker.Result link = BionicProtonLinker.link(context);
                                         if (!link.linked) {
-                                            complete(callback, false, link.message + " Los paquetes descargados se conservan; falta resolver el enlace antes de continuar.");
+                                            complete(callback, false, link.message);
                                             return;
                                         }
-                                        progress(callback, "Enlace Proton listo. Comprobando si Android puede iniciar Wine mediante linker64…");
+
+                                        progress(callback, "Creando prefijo Wine e instalando FEXCore y DXVK…");
+                                        BionicPrefixInstaller.Result prefix = BionicPrefixInstaller.install(context);
+                                        if (!prefix.activated) {
+                                            complete(callback, false, prefix.message
+                                                    + " Los paquetes se conservan; JUGAR sigue bloqueado.");
+                                            return;
+                                        }
+
+                                        progress(callback, "Prefijo y DLL activados. Ejecutando diagnóstico Wine…");
                                         BionicWineProbe.Result probe = BionicWineProbe.run(context);
-                                        String status = probe.passed
-                                                ? "PRUEBA WINE SUPERADA (solo diagnóstico). "
-                                                : "PRUEBA WINE FALLIDA. ";
+                                        String diagnostic = probe.passed
+                                                ? "La prueba wine --version respondió correctamente. "
+                                                : "La prueba wine --version falló. ";
                                         complete(callback, false,
-                                            status + "Proton 11.0-3, FEXCore 2611 y DXVK 2.6.1 están descargados/preparados. " +
-                                            imageFs.message + " " + link.message + " " + probe.message +
-                                            " La preparación del juego NO está terminada: faltan los componentes Bionic autorizados, crear e inicializar el prefijo, activar FEX/DXVK y validar el arranque real de The Evil Within 2. JUGAR debe permanecer deshabilitado.");
+                                                "Runtime Bionic preparado parcialmente. "
+                                                + imageFs.message + " " + link.message + " "
+                                                + prefix.message + " " + diagnostic + probe.message
+                                                + " Aún falta el lanzador completo, la integración de pantalla/entrada/audio, "
+                                                + la ruta de acceso al juego y una prueba real de The Evil Within 2. "
+                                                + "JUGAR permanece deshabilitado.");
                                     }
                                 });
                             }
