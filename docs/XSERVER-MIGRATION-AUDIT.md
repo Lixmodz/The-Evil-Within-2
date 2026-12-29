@@ -1,0 +1,72 @@
+# TEW2 — XServer migration audit
+
+Date: 2026-12-29
+
+## Scope
+
+This is a source-level audit of the pinned Winlator-Ludashi 5.0 submodule at commit
+`ed625d37439038d26e2edd43e2fee7b9c0b98004`. It does not claim runtime integration.
+
+## Findings
+
+- TEW2 `:app` is currently the only Gradle module. Its `settings.gradle` includes
+  only `:app`; the Winlator submodule is checked out for reference and static
+  checks, not compiled into the APK.
+- The upstream XServer display activity is not a standalone Activity that can be
+  copied safely. It coordinates a real ContainerManager, ContentsManager,
+  XEnvironment, XServerComponent, renderer view, PulseAudio/ALSA, input controls,
+  and a fixed shortcut.
+- Upstream `XServer` owns a `WinHandler`, but `WinHandler` itself depends on
+  `XServerDisplayActivity`, Android input services, preferences, controller
+  profiles, and the input-controls subsystem. Importing just these two classes
+  would leave unresolved and uninitialized runtime dependencies.
+- Upstream `VulkanXServerView` and `XServerRendererView` are part of the
+  upstream native renderer and Surface lifecycle. TEW2's existing
+  `native_vulkan.cpp` is not a replacement for that renderer.
+- Upstream `ContainerManager` resolves its root through `ImageFs.find(context)`,
+  creates `home/xuser-<id>`, and activates a container through the `home/xuser`
+  symlink. TEW2's current staged Bionic root and user-home layout must be migrated
+  before the display activity can safely use them.
+
+## Required migration sequence
+
+1. Select and install one canonical guest ImageFS root using the upstream ImageFs
+   contract. Do not write a guessed `.winlator/.img_version` marker.
+2. Install/verify the complete guest runtime and metadata expected by the pinned
+   Winlator-Ludashi version. Keep the TEW2 Proton 11.0-3 ARM64EC selection explicit;
+   do not fall back silently to another Proton build.
+3. Create exactly one TEW2 container through the real ContainerManager API and
+   verify its generated config, prefix, active-user symlink, and runtime paths.
+4. Copy the already validated TEW2 game into that container's real home directory.
+   Generate one internal fixed shortcut for the validated `TEW2.exe`; do not expose
+   a generic executable or multi-game picker.
+5. Migrate the upstream XServer display, XServerComponent, Vulkan renderer,
+   JNI/native libraries, and required CMake/NDK build graph as a coordinated unit.
+6. Start the environment through the real XServer display lifecycle, then verify
+   rendered frames and guest process status.
+7. Add the PulseAudio/ALSA Android sink and test guest audio.
+8. Attach the TEW2 CameraTouchView to the real display surface and connect its
+   relative-delta sink to the initialized XServer/WinHandler. Preserve independent
+   left movement and action-button multi-touch.
+9. Enable JUGAR only after device testing confirms game launch, rendering, audio,
+   and input on the target Android device.
+
+## Explicit non-goals
+
+- Do not create placeholder container JSON, fake ImageFS version markers, or a
+  fabricated DISPLAY-ready state.
+- Do not call a Wine version probe a game launch test.
+- Do not add support for other games or allow user-selected executable paths.
+- Do not claim the camera adapter or overlay is live in-game before it is attached
+  to the real XServer display and tested.
+
+## Current result
+
+The audit confirms that the next implementation unit is not a small Java bridge:
+it is the coordinated Winlator guest/container and XServer/native-renderer
+migration. The current TEW2 APK still does not contain a working XServer display
+path, so gameplay testing is not yet available and JUGAR must remain disabled.
+
+Winlator-Ludashi is GPL-3.0. Any copied or modified source must retain applicable
+notices and satisfy the corresponding-source obligations. Do not bundle proprietary
+components without redistribution permission.
