@@ -32,6 +32,7 @@ public class MainActivity extends Activity {
     private TextView deviceStatus;
     private Uri gameFolder;
     private boolean validGameFolder = false;
+    private boolean runtimeInstalling = false;
     private long lastButtonActionMs = 0L;
 
     @Override
@@ -86,13 +87,7 @@ public class MainActivity extends Activity {
         checkButton.setOnClickListener(v -> performButtonAction(() -> validateGameFolder()));
 
         Button prepareButton = addButton(root, "PREPARAR ENTORNO");
-        prepareButton.setOnClickListener(v -> performButtonAction(() -> {
-            if (!validGameFolder) {
-                runtimeStatus.setText("Preparación detenida: primero selecciona una carpeta válida del juego.");
-            } else {
-                runtimeStatus.setText("Archivos reconocidos. El runtime Box64/Wine/DXVK aún debe integrarse; no se ha iniciado el juego.");
-            }
-        }));
+        prepareButton.setOnClickListener(v -> performButtonAction(() -> prepareRuntime()));
 
         Button playButton = addButton(root, "JUGAR");
         playButton.setEnabled(false);
@@ -112,6 +107,29 @@ public class MainActivity extends Activity {
 
         runDeviceDiagnostic();
         if (gameFolder != null) validateGameFolder();
+    }
+
+
+    private void prepareRuntime() {
+        if (runtimeInstalling) return;
+        runtimeInstalling = true;
+        runtimeStatus.setText("Preparando runtime: comprobando almacenamiento y descargando componentes oficiales…");
+        RuntimeBootstrap.install(this, new RuntimeBootstrap.Listener() {
+            @Override
+            public void onProgress(String message) {
+                runOnUiThread(() -> runtimeStatus.setText(message));
+            }
+
+            @Override
+            public void onComplete(RuntimeBootstrap.Result result) {
+                runOnUiThread(() -> {
+                    runtimeInstalling = false;
+                    runtimeStatus.setText(result.message
+                        + "\nBox64: " + (result.box64LaunchTest ? "prueba de arranque superada" : "sin validar")
+                        + "\nWine y DXVK: todavía pendientes de integración y prueba");
+                });
+            }
+        });
     }
 
     private void runDeviceDiagnostic() {
