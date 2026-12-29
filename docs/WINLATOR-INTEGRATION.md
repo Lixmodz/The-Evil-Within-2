@@ -233,3 +233,23 @@ TEW2 now contains `WinlatorImageFsBaseInstaller`, which downloads the three pinn
 
 **This is only the base ImageFS layer.** It intentionally writes `.tew2-winlator-imagefs-base-staged`, not `.winlator/.img_version`. The upstream installer also installs the OpenGL fallback, Wine package assets, graphics-driver assets and supporting components before it writes version 26. Until those required steps and native libraries are migrated and verified, `WinlatorContainerPreflight` must continue to block container creation and JUGAR. The current Bionic ImageFS remains separate and is not reused as glibc.
 The installer now also refuses to report an existing version-26 marker as complete unless the upstream Zink/OpenGL fallback library set and both the upstream Proton 11.0-7 base package and TEW2's fixed Proton 11.0-3 ARM64EC package are present. This is a consistency check only; it does not install missing components or create the marker.
+
+## Proton 11.0-3 registration mismatch — newly verified blocker
+
+A direct read of the pinned engine sources found that placing the TEW2 Proton archive under `imagefs/opt/proton-11.0-3-arm64ec` is not sufficient to make the container use it:
+
+- `ProtonPackageManager.PACKAGES` registers Proton 11.0-7 ARM64EC and older packages, but does not register `proton-11.0-3-arm64ec`.
+- `ProtonPackageManager.isInstalled(context, identifier)` only accepts identifiers present in that package registry and checks their corresponding `opt/<identifier>` directory.
+- `WineInfo.fromIdentifier(...)` first recognizes the engine's main profile, then checks the bundled `wine_entries` and package manager. If the requested identifier is not recognized, its final fallback constructs the engine's main Wine profile.
+- In this pinned revision, `WineInfo.MAIN_WINE_VERSION` and `ProtonPackageManager.DEFAULT_IDENTIFIER` both point to `proton-11.0-7-arm64ec`; the bundled resource list also includes 11.0-7, not 11.0-3.
+
+Therefore, an unmodified `ContainerManager` can silently resolve a requested 11.0-3 identifier to the default 11.0-7 profile even when the 11.0-3 files exist. The current TEW2 WCP installer does not patch the engine registry, and the engine is not yet compiled into the TEW2 APK.
+
+### Required fix before container creation
+
+1. Add an explicit TEW2-only Wine profile registration/resolver for `proton-11.0-3-arm64ec`, or maintain a small documented patch to the pinned engine's `ProtonPackageManager` and `WineInfo`.
+2. Verify the returned `WineInfo.identifier()` is exactly `proton-11.0-3-arm64ec`, its canonical `path` equals the hash-verified TEW2 package directory, and its `bin/wine` is executable.
+3. Ensure the container's config stores that exact identifier and that prefix/container-pattern extraction uses the same package.
+4. Add a regression test proving that a missing or unknown identifier fails closed instead of silently falling back to 11.0-7.
+
+Until this resolver is integrated and tested, do not create the TEW2 container and keep JUGAR disabled. This is a verified source-level mismatch, not a claim that Proton 11.0-3 itself is incompatible.
