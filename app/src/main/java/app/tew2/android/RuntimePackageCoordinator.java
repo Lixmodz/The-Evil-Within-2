@@ -1,0 +1,69 @@
+package app.tew2.android;
+
+import android.content.Context;
+
+/**
+ * Stages the pinned runtime packages in a deterministic order.
+ * This is package preparation only: Bionic imagefs setup, Wine prefix creation,
+ * DLL activation and an actual game launch are deliberately separate steps.
+ */
+public final class RuntimePackageCoordinator {
+    public interface Callback {
+        void onProgress(String message);
+        void onComplete(boolean success, String message);
+    }
+
+    private RuntimePackageCoordinator() {}
+
+    public static void prepare(Context context, Callback callback) {
+        ProtonInstaller.install(context, new ProtonInstaller.Callback() {
+            @Override public void onProgress(String message) {
+                progress(callback, message);
+            }
+
+            @Override public void onComplete(ProtonInstaller.Result proton) {
+                if (!proton.staged) {
+                    complete(callback, false, proton.message);
+                    return;
+                }
+                progress(callback, "Proton preparado. Continuando con FEXCore…");
+                FexCoreInstaller.install(context, new FexCoreInstaller.Callback() {
+                    @Override public void onProgress(String message) {
+                        progress(callback, message);
+                    }
+
+                    @Override public void onComplete(FexCoreInstaller.Result fex) {
+                        if (!fex.staged) {
+                            complete(callback, false, fex.message);
+                            return;
+                        }
+                        progress(callback, "FEXCore preparado. Continuando con DXVK…");
+                        DxvkInstaller.install(context, new DxvkInstaller.Callback() {
+                            @Override public void onProgress(String message) {
+                                progress(callback, message);
+                            }
+
+                            @Override public void onComplete(DxvkInstaller.Result dxvk) {
+                                if (!dxvk.staged) {
+                                    complete(callback, false, dxvk.message);
+                                    return;
+                                }
+                                complete(callback, true,
+                                    "Paquetes descargados y verificados: Proton 11.0-3 ARM64EC, FEXCore 2611 y DXVK 2.6.1. " +
+                                    "Pendiente: instalar Bionic imagefs, crear el prefijo Wine, activar FEX/DXVK y validar el arranque.");
+                            }
+                        });
+                    }
+                });
+            }
+        });
+    }
+
+    private static void progress(Callback callback, String message) {
+        if (callback != null) callback.onProgress(message);
+    }
+
+    private static void complete(Callback callback, boolean success, String message) {
+        if (callback != null) callback.onComplete(success, message);
+    }
+}
