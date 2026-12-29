@@ -1,8 +1,7 @@
 diff --git a/app/src/main/java/com/winlator/cmod/core/WineInfo.java b/app/src/main/java/com/winlator/cmod/core/WineInfo.java
-index 0000000..0000000 100644
 --- a/app/src/main/java/com/winlator/cmod/core/WineInfo.java
 +++ b/app/src/main/java/com/winlator/cmod/core/WineInfo.java
-@@ -111,6 +111,20 @@ public class WineInfo implements Parcelable {
+@@ -111,4 +111,23 @@ public class WineInfo implements Parcelable {
  
          Log.d("WineInfo", "Creating WineInfo from identifier " + identifier);
  
@@ -27,5 +26,3 @@ index 0000000..0000000 100644
 +        }
 +
          if (identifier.equals(MAIN_WINE_VERSION.identifier())) return new WineInfo(MAIN_WINE_VERSION.type, MAIN_WINE_VERSION.version, MAIN_WINE_VERSION.subversion, MAIN_WINE_VERSION.arch, imageFs.getRootDir().getPath() + "/opt/" + MAIN_WINE_VERSION.identifier());
- 
-         ContentProfile wineProfile = contentsManager.getProfileByEntryName(identifier);
