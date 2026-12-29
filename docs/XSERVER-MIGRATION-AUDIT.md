@@ -115,3 +115,14 @@ inside the APK. This prevents a container from being staged against the
 upstream 11.0-7 default or an APK that still lacks the actual display/renderer.
 These checks are intentionally read-only; they do not create a container or
 claim that the runtime is ready.
+## ImageFS version and native-engine preflight hardening
+
+The read-only preflight now checks the `.winlator/.img_version` contents against
+the pinned Winlator-Ludashi 5.0 contract (`26`), not merely marker-file presence.
+It also requires all three core native libraries in the APK:
+`libwinlator.so` (XServer/native connector), `libvulkan_renderer.so` (Vulkan
+renderer), and `libfakeinput.so` (input bridge), alongside the compiled
+`XServerDisplayActivity` class and the pinned Proton 11.0-3 binary.
+A marker with another version, a missing JNI library, or an absent Activity
+keeps game staging blocked. These checks do not install the upstream runtime;
+they only prevent partial or mismatched packages from being treated as ready.
