@@ -115,7 +115,7 @@ public final class BionicProtonLinker {
 
     private static boolean safeRelativePath(String value) {
         return value != null && !value.isEmpty() && !value.startsWith("/")
-                && !value.contains("..") && value.indexOf('\\\\') < 0
+                && !value.contains("..") && value.indexOf('\\') < 0
                 && value.matches("[A-Za-z0-9._/-]{1,240}");
     }
 
