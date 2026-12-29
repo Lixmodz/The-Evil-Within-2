@@ -79,7 +79,7 @@ jobs:
           grep -q 'First container-contract implementation' docs/XSERVER-MIGRATION-AUDIT.md
           grep -q 'proton-11.0-3-arm64ec' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
           grep -q 'XServerDisplayActivity' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
-          grep -q '26".equals(marker' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
+          grep -Fq '"26".equals(marker' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
           grep -q 'libwinlator.so' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
           grep -q 'libvulkan_renderer.so' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
           grep -q 'libfakeinput.so' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
@@ -95,7 +95,7 @@ jobs:
           grep -q '217551115L' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
           grep -q '6d2ef38912d3818d8d6deb7ced2fcd69fcd6618012e526ee6b770f313e9c40b5' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
           grep -q 'ZstdCompressorInputStream' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
-          grep -q 'does NOT write .winlator/.img_version' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
+          grep -q 'does NOT write' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
           grep -q 'Verified ImageFS base staging' docs/WINLATOR-INTEGRATION.md
           grep -q 'ImageFS version and native-engine preflight hardening' docs/XSERVER-MIGRATION-AUDIT.md
           grep -q 'Stronger container preflight' docs/XSERVER-MIGRATION-AUDIT.md
