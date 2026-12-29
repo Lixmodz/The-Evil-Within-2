@@ -1,6 +1,6 @@
 package app.tew2.android;
 
-import android.app.Activity;
+import android.app.Activity;\nimport android.app.AlertDialog;
 import android.app.ActivityManager;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -28,7 +28,7 @@ public class MainActivity extends Activity {
     private static final String PREFS = "tew2_settings";
     private TextView folderStatus;
     private TextView structureStatus;
-    private TextView runtimeStatus;
+    private TextView runtimeStatus;\n    private TextView driverStatus;
     private TextView deviceStatus;
     private Uri gameFolder;
     private boolean validGameFolder = false;
@@ -74,7 +74,7 @@ public class MainActivity extends Activity {
         folderStatus = addStatus(root, "Carpeta del juego: " +
             (gameFolder == null ? "No seleccionada" : "Guardada; comprobando..."));
         structureStatus = addStatus(root, "Estructura: pendiente de comprobar");
-        runtimeStatus = addStatus(root, "Entorno: runtime todavía no integrado");
+        runtimeStatus = addStatus(root, "Entorno: runtime todavía no integrado");\n        driverStatus = addStatus(root, "Driver Vulkan: controlador del sistema (Turnip no instalado)");
         deviceStatus = addStatus(root, "Dispositivo: diagnóstico pendiente");
 
         Button diagnosticButton = addButton(root, "DIAGNÓSTICO DEL DISPOSITIVO");
@@ -87,14 +87,14 @@ public class MainActivity extends Activity {
         checkButton.setOnClickListener(v -> performButtonAction(() -> validateGameFolder()));
 
         Button prepareButton = addButton(root, "PREPARAR ENTORNO");
-        prepareButton.setOnClickListener(v -> performButtonAction(() -> prepareRuntime()));
+        prepareButton.setOnClickListener(v -> performButtonAction(() -> prepareRuntime()));\n\n        Button driverButton = addButton(root, "DRIVER VULKAN");\n        driverButton.setOnClickListener(v -> performButtonAction(() -> showDriverOptions()));
 
         Button playButton = addButton(root, "JUGAR");
         playButton.setEnabled(false);
         playButton.setAlpha(0.45f);
 
         TextView note = new TextView(this);
-        note.setText("Esta versión comprueba la estructura de archivos. Todavía no incluye Box64, Wine ni DXVK; JUGAR seguirá bloqueado hasta integrar y probar el runtime.");
+        note.setText("Turnip V32 puede instalarse y validarse, pero no se marcará como activo hasta conectar AdrenoTools al cargador Vulkan. JUGAR seguirá bloqueado hasta integrar y probar el runtime completo.");
         note.setTextColor(0xFF9A9A9A);
         note.setTextSize(12);
         note.setGravity(Gravity.CENTER);
@@ -154,6 +154,38 @@ public class MainActivity extends Activity {
                 });
             }
         });
+    }
+
+
+    private void showDriverOptions() {
+        String[] options = {"Controlador del sistema", "Descargar Turnip V32 (Adreno 830)"};
+        new AlertDialog.Builder(this)
+            .setTitle("DRIVER VULKAN")
+            .setItems(options, (dialog, which) -> {
+                if (which == 0) {
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                        .putString("vulkan_driver", "system").apply();
+                    driverStatus.setText("Driver Vulkan: Sistema seleccionado. Se usará el controlador Adreno 830 de Android.");
+                } else {
+                    driverStatus.setText("Driver Vulkan: descargando y verificando Turnip V32…");
+                    DriverPackageInstaller.installTurnipV32(this, new DriverPackageInstaller.Callback() {
+                        @Override public void onProgress(String message) {
+                            runOnUiThread(() -> driverStatus.setText("Driver Vulkan: " + message));
+                        }
+                        @Override public void onComplete(boolean success, String message) {
+                            runOnUiThread(() -> {
+                                if (success) {
+                                    getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                                        .putString("vulkan_driver", "turnip-v32-pending").apply();
+                                }
+                                driverStatus.setText("Driver Vulkan: " + message);
+                            });
+                        }
+                    });
+                }
+            })
+            .setNegativeButton("Cerrar", null)
+            .show();
     }
 
     private void runDeviceDiagnostic() {
