@@ -1,7 +1,7 @@
 diff --git a/app/src/main/java/com/winlator/cmod/core/WineInfo.java b/app/src/main/java/com/winlator/cmod/core/WineInfo.java
 --- a/app/src/main/java/com/winlator/cmod/core/WineInfo.java
 +++ b/app/src/main/java/com/winlator/cmod/core/WineInfo.java
-@@ -111,4 +111,23 @@ public class WineInfo implements Parcelable {
+@@ -111,4 +111,22 @@ public class WineInfo implements Parcelable {
  
          Log.d("WineInfo", "Creating WineInfo from identifier " + identifier);
  
