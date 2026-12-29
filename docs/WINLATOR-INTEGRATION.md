@@ -172,3 +172,17 @@ Do not create a Winlator container or launch its display activity until all of t
 7. A real XServer, Vulkan renderer, input path, and audio backend are started and verified before enabling JUGAR.
 
 This supersedes any earlier suggestion that changing only the root directory or creating a marker would complete the integration. The source-level investigation is complete enough to identify the blockers; runtime integration is not yet complete.
+
+
+## Fixed TEW2 container and shortcut contract (verified against pinned source)
+
+The pinned engine's container factory and shortcut parser impose these additional constraints:
+
+- `ContainerManager.createContainerAsync(data, contentsManager, callback)` allocates the next `home/xuser-<id>`, loads the supplied JSON, sets its Wine version, and calls `extractContainerPatternFile`. That method resolves the selected Wine profile through `WineInfo.fromIdentifier`, extracts the version-specific container pattern when present, otherwise falls back to the exact Proton package's `prefixPack.txz`, then extracts the architecture-specific common DLLs.
+- The TEW2 integration must pass the exact identifier `proton-11.0-3-arm64ec`; it must verify the returned `WineInfo.path` resolves to the same canonical, hash-verified Proton package already staged for TEW2. It must not silently accept the engine's default Proton 11.0-7.
+- The resulting container root is `home/xuser-<id>`. Its prefix and game files must live below that root. The engine's active `home/xuser` is only an alias to the selected container and can be replaced during activation.
+- `Container.getDesktopDir()` resolves to `.wine/drive_c/users/xuser/Desktop` inside that container. The engine's `Shortcut` parser reads the desktop entry's `Name` and `Exec`, derives its executable path from the `Exec` line, and obtains the container ID from the fixed desktop-file metadata.
+- The TEW2 launcher must create exactly one internal desktop entry with a fixed basename, fixed TEW2 display name, fixed working directory, and an `Exec` command targeting the validated installed `TEW2.exe`. It must validate the canonical executable path immediately before launch. No user-selected executable, shortcut import, game picker, or alternate title is permitted.
+- The XServer activity's shortcut Intent must refer to that exact desktop file and the container's actual ID. The app must not construct the shortcut from an untrusted path or accept a second game shortcut.
+
+The current TEW2 implementation still writes its prefix and game to the old real `home/xuser` path; it does not yet satisfy this contract. The next implementation step must refactor the game copy and prefix preparation to target the single container root created by Winlator, rather than attempting to adapt the old paths with a symlink alone.
