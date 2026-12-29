@@ -83,6 +83,12 @@ jobs:
           grep -q 'libwinlator.so' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
           grep -q 'libvulkan_renderer.so' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
           grep -q 'libfakeinput.so' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
+          grep -q 'proton-wine-11.0-3-arm64ec.wcp.xz' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
+          grep -q '107011560L' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
+          grep -q 'd272b48f69951fae7d7eaca02606216718ac826f7fcf298391b47aa6ee3f1cbc' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
+          grep -q 'Build.VERSION.SDK_INT < 28' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
+          grep -q 'new File(imageRoot, "opt")' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
+          grep -q 'Dedicated Winlator Proton 11.0-3 archive installer' docs/WINLATOR-INTEGRATION.md
           grep -q 'ImageFS version and native-engine preflight hardening' docs/XSERVER-MIGRATION-AUDIT.md
           grep -q 'Stronger container preflight' docs/XSERVER-MIGRATION-AUDIT.md
           echo "Pinned Winlator source, display activity, Vulkan build target and license notices are present."
