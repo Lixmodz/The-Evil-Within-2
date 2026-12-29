@@ -117,3 +117,25 @@ Required adapter behavior:
 - Ensure prefix extraction and common DLL extraction use that resolved profile. Fail closed if the result points to Proton 11.0-7, another version, or an unexpected path.
 
 This is a default-selection mismatch, not proof that Proton 11.0-3 is unusable with Winlator. The explicit identifier plus the verified `/opt` link provides the intended integration route, but the TEW2 container adapter and runtime verification are not implemented yet. Keep DXVK 2.6.1 and FEXCore 2611 pinned as well.
+
+
+## Newly verified ImageFS root-path incompatibility
+
+A direct source comparison found another integration blocker that must be resolved before constructing a Winlator container:
+
+- In the pinned Winlator source, `ImageFs.find(Context)` always returns `new File(context.getFilesDir(), "imagefs")`.
+- `ContainerManager` derives its container home from that returned root and therefore expects `filesDir/imagefs/home/xuser-<id>`.
+- The current TEW2 installer instead stages the GameNative Bionic base at `filesDir/imagefs_bionic`; Proton is linked below `imagefs_bionic/opt`, and the copied game is placed below `imagefs_bionic/home/xuser/games`.
+- Consequently, the current paths are internally consistent for the TEW2 staging code but are invisible to an unmodified Winlator `ImageFs.find(context)` and its `ContainerManager`.
+
+There is also a validity distinction: upstream `ImageFs.isValid()` checks for `.winlator/.img_version`, while the TEW2 base installer currently validates its own `.tew2-bionic-imagefs-staged` marker and Bionic directories. The TEW2 marker is not a substitute for Winlator's image-version marker. Do not invent an image version or create a marker with a guessed value.
+
+### Required resolution before container creation
+
+1. Choose one canonical ImageFS root for both TEW2 runtime staging and the pinned Winlator engine. Do not maintain two independent copies of the Bionic root.
+2. Resolve the upstream `ImageFs.find(Context)` root mapping explicitly. A filesystem alias is acceptable only after checking that `filesDir/imagefs` does not already contain a different RootFS, that the alias resolves to the exact TEW2 Bionic root, and that every Winlator component follows the alias safely.
+3. Determine whether the supplied GameNative Bionic archive contains a valid Winlator `.winlator/.img_version` and compatible image metadata. If it does not, use the supported upstream image initialization/migration path or adapt the required engine classes; never write a guessed version number.
+4. Verify that `ContainerManager`, `ImageFs.find(context)`, Proton lookup, prefix extraction, and the installed game all resolve beneath the same canonical root.
+5. Add automated tests for root canonicalization, existing-path collision refusal, symlink target validation, and image-version metadata. Until those checks pass, do not create a container and keep JUGAR disabled.
+
+This is a source-level compatibility finding, not a completed path migration. The current Bionic installer and Proton linker remain unchanged until the canonical-root and image-version contracts are settled.
