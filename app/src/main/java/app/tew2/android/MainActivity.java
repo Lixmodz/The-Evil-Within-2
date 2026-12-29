@@ -135,10 +135,11 @@ public class MainActivity extends Activity {
         addHeading("Configuración");
         addSetting("Calidad gráfica", "quality", new String[]{"Baja", "Media", "Alta", "Personalizada"}, "Media");
         addSetting("Resolución", "resolution", new String[]{"540p", "720p", "900p", "1080p"}, "720p");
+        addSetting("Escalador de resolución", "renderScale", new String[]{"60%", "70%", "80%", "90%", "100%"}, "100%");
         addSetting("Límite de FPS", "fps", new String[]{"30 FPS", "45 FPS", "60 FPS", "Sin límite"}, "30 FPS");
         addSetting("V-Sync", "vsync", new String[]{"Desactivado", "Activado"}, "Desactivado");
         addSetting("Filtrado de texturas", "filter", new String[]{"Bilineal", "Anisotrópico 4x", "Anisotrópico 8x", "Anisotrópico 16x"}, "Bilineal");
-        TextView note = text("Los ajustes se guardan en el dispositivo. Se aplicarán al juego cuando el sistema de ejecución y los controles gráficos estén conectados.", 12, 0xFFAAAAAA, false);
+        TextView note = text("Los ajustes se guardan en el dispositivo. El escalador guarda el porcentaje elegido, pero todavía no modifica los píxeles renderizados: falta conectarlo al motor gráfico de Winlator y validar el resultado dentro del juego.", 12, 0xFFAAAAAA, false);
         note.setPadding(8, 16, 8, 10);
         content.addView(note, matchWrap());
     }
