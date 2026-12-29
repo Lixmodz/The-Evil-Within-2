@@ -98,6 +98,25 @@ public final class WinlatorImageFsBaseInstaller {
             throw new Exception("Ya existe un ImageFS con versión distinta; no se reemplazará automáticamente.");
         }
 
+        // A previous successful base-only staging is reusable. More importantly,
+        // never replace an unrelated/non-empty ImageFS: it may contain a user's
+        // container HOME, prefixes or game data even when its version marker is absent.
+        File stagedMarker = new File(root, ".tew2-winlator-imagefs-base-staged");
+        if (stagedMarker.isFile()
+                && new File(root, "usr/bin").isDirectory()
+                && new File(root, "usr/lib").isDirectory()
+                && new File(root, "etc").isDirectory()) {
+            return new Result(true, false,
+                    "ImageFS glibc base ya está extraído. Se conserva sin sobrescribir; todavía falta la instalación completa de Winlator.",
+                    root);
+        }
+        if (root.exists()) {
+            File[] existing = root.listFiles();
+            if (existing == null || existing.length > 0) {
+                throw new Exception("Ya existe un ImageFS sin marcador de base reconocido. Se conserva intacto para evitar borrar contenedores, prefijos o datos del usuario.");
+            }
+        }
+
         StatFs stat = new StatFs(context.getFilesDir().getAbsolutePath());
         if (stat.getAvailableBytes() < MIN_FREE_BYTES) {
             throw new Exception("Se requieren al menos 3 GB libres para descargar y extraer el ImageFS base.");
