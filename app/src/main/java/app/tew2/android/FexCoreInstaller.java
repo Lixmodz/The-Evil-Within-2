@@ -24,7 +24,7 @@ import java.util.concurrent.Executors;
 
 public final class FexCoreInstaller {
     private static final String VERSION = "2611-ae495b971";
-    private static final String URL_WCP = "https://github.com/merkezekre2026/fexcore-wcp/releases/download/fex-nightly-2611-ae495b971/FEXCore-2611-ae495b971.wcp";
+    private static final String URL_WCP = "https://github.com/Lixmodz/The-Evil-Within-2/releases/download/runtime-v1/FEXCore-2611-ae495b971.wcp";
     private static final String SHA256 = "fecfa1e86341185a91d6830371fcbc9f512a40b0fff7f3d8ed1ff0d4d55485e1";
     private static final String[] DLLS = {"libarm64ecfex.dll", "libwow64fex.dll"};
 
