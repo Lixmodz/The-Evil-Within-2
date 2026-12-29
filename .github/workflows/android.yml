@@ -124,6 +124,13 @@ jobs:
           grep -q 'Verified ImageFS base staging' docs/WINLATOR-INTEGRATION.md
           grep -q 'ImageFS version and native-engine preflight hardening' docs/XSERVER-MIGRATION-AUDIT.md
           grep -q 'Stronger container preflight' docs/XSERVER-MIGRATION-AUDIT.md
+          test -f app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
+          grep -q 'RELATIVE_GAME_PATH = "games/TheEvilWithin2"' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
+          grep -q 'Exec=wine' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
+          grep -q 'container_id:' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
+          grep -q 'GameIdentityValidator.validate(suppliedGame)' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
+          grep -q 'expectedShortcut' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
+          grep -q 'wfm.exe' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
           echo "Pinned Winlator source, display activity, Vulkan build target and license notices are present."
 
       - name: Set up Java
