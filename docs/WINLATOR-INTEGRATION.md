@@ -234,6 +234,18 @@ TEW2 now contains `WinlatorImageFsBaseInstaller`, which downloads the three pinn
 **This is only the base ImageFS layer.** It intentionally writes `.tew2-winlator-imagefs-base-staged`, not `.winlator/.img_version`. The upstream installer also installs the OpenGL fallback, Wine package assets, graphics-driver assets and supporting components before it writes version 26. Until those required steps and native libraries are migrated and verified, `WinlatorContainerPreflight` must continue to block container creation and JUGAR. The current Bionic ImageFS remains separate and is not reused as glibc.
 The installer now also refuses to report an existing version-26 marker as complete unless the upstream Zink/OpenGL fallback library set and both the upstream Proton 11.0-7 base package and TEW2's fixed Proton 11.0-3 ARM64EC package are present. This is a consistency check only; it does not install missing components or create the marker.
 
+## ImageFS staging data-preservation guard
+
+The base ImageFS installer now refuses to replace any existing non-empty
+`files/imagefs` directory unless it is the recognized base-only staging
+created by this installer. This protects a pre-existing Winlator installation,
+container HOME, Wine prefixes, and game data when the upstream image-version
+marker is absent or incomplete. A previously staged base with its own staging
+marker and the expected glibc directory layout is reused without downloading
+or replacing it. This remains a base-only state: it does not enable
+ContainerManager or JUGAR. An unrecognized ImageFS must be backed up or
+migrated deliberately; the launcher will not erase it automatically.
+
 ## Proton 11.0-3 registration mismatch — newly verified blocker
 
 A direct read of the pinned engine sources found that placing the TEW2 Proton archive under `imagefs/opt/proton-11.0-3-arm64ec` is not sufficient to make the container use it:
