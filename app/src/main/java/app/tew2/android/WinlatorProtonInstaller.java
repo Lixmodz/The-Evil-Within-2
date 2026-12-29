@@ -191,44 +191,84 @@ public final class WinlatorProtonInstaller {
     }
 
     private static void extractXzTar(File archive, File destination) throws Exception {
-        String canonicalRoot = destination.getCanonicalPath();
-        String prefix = canonicalRoot.endsWith(File.separator) ? canonicalRoot : canonicalRoot + File.separator;
+        java.nio.file.Path root = destination.toPath().toAbsolutePath().normalize();
+        java.util.List<String[]> symlinks = new java.util.ArrayList<>();
+        // Extract regular files and directories first. Creating symlinks during
+        // this pass would let a later TAR entry write through a link outside staging.
         try (InputStream raw = new BufferedInputStream(new FileInputStream(archive));
              XZCompressorInputStream xz = new XZCompressorInputStream(raw);
              TarArchiveInputStream tar = new TarArchiveInputStream(xz)) {
             TarArchiveEntry entry;
             while ((entry = tar.getNextTarEntry()) != null) {
-                if (!tar.canReadEntryData(entry)) continue;
-                File output = new File(destination, entry.getName());
-                String canonical = output.getCanonicalPath();
-                if (!canonical.equals(canonicalRoot) && !canonical.startsWith(prefix)) {
+                if (!tar.canReadEntryData(entry)) {
+                    if (entry.isLink()) throw new Exception("No se permiten hard links en el paquete Proton.");
+                    continue;
+                }
+                java.nio.file.Path relative = java.nio.file.Paths.get(entry.getName()).normalize();
+                if (relative.isAbsolute() || relative.getNameCount() == 0
+                        || relative.startsWith("..")) {
+                    throw new Exception("Ruta TAR inválida bloqueada: " + entry.getName());
+                }
+                java.nio.file.Path target = root.resolve(relative).normalize();
+                if (!target.startsWith(root) || target.equals(root)) {
                     throw new Exception("Entrada TAR fuera del destino bloqueada: " + entry.getName());
+                }
+                File output = target.toFile();
+                if (entry.isSymbolicLink()) {
+                    java.nio.file.Path linkTarget = java.nio.file.Paths.get(entry.getLinkName());
+                    if (linkTarget.isAbsolute()
+                            || !target.getParent().resolve(linkTarget).normalize().startsWith(root)) {
+                        throw new Exception("Enlace simbólico TAR fuera del destino bloqueado: " + entry.getName());
+                    }
+                    symlinks.add(new String[]{relative.toString(), entry.getLinkName()});
+                    continue;
+                }
+                if (entry.isLink() || (!entry.isDirectory() && !entry.isFile())) {
+                    throw new Exception("Tipo de entrada TAR no permitido: " + entry.getName());
+                }
+                File parent = output.getParentFile();
+                if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
+                    throw new Exception("No se pudo crear una carpeta de Proton.");
                 }
                 if (entry.isDirectory()) {
                     if (!output.isDirectory() && !output.mkdirs()) {
                         throw new Exception("No se pudo crear un directorio de Proton.");
                     }
                 } else {
-                    File parent = output.getParentFile();
-                    if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
-                        throw new Exception("No se pudo crear una carpeta de Proton.");
+                    if (java.nio.file.Files.isSymbolicLink(output.toPath())) {
+                        throw new Exception("Se detectó un enlace inesperado dentro del staging.");
                     }
-                    if (entry.isSymbolicLink()) {
-                        if (output.exists() || java.nio.file.Files.isSymbolicLink(output.toPath())) output.delete();
-                        Os.symlink(entry.getLinkName(), output.getAbsolutePath());
-                    } else {
-                        try (FileOutputStream file = new FileOutputStream(output);
-                             BufferedOutputStream out = new BufferedOutputStream(file)) {
-                            byte[] buffer = new byte[65536];
-                            int count;
-                            while ((count = tar.read(buffer)) != -1) out.write(buffer, 0, count);
-                            out.flush();
-                            file.getFD().sync();
-                        }
-                        try { Os.chmod(output.getAbsolutePath(), 0771); } catch (Exception ignored) {}
+                    try (FileOutputStream file = new FileOutputStream(output);
+                         BufferedOutputStream out = new BufferedOutputStream(file)) {
+                        byte[] buffer = new byte[65536];
+                        int count;
+                        while ((count = tar.read(buffer)) != -1) out.write(buffer, 0, count);
+                        out.flush();
+                        file.getFD().sync();
                     }
+                    try { Os.chmod(output.getAbsolutePath(), 0771); } catch (Exception ignored) {}
                 }
             }
+        }
+
+        // Materialize symlinks only after all regular data has been written,
+        // so no subsequent archive entry can traverse them during extraction.
+        for (String[] link : symlinks) {
+            java.nio.file.Path relative = java.nio.file.Paths.get(link[0]).normalize();
+            java.nio.file.Path output = root.resolve(relative).normalize();
+            java.nio.file.Path linkTarget = java.nio.file.Paths.get(link[1]);
+            java.nio.file.Path resolved = output.getParent().resolve(linkTarget).normalize();
+            if (linkTarget.isAbsolute() || !output.startsWith(root) || !resolved.startsWith(root)) {
+                throw new Exception("Enlace simbólico TAR fuera del destino bloqueado: " + link[0]);
+            }
+            File parent = output.getParent().toFile();
+            if (!parent.isDirectory() || java.nio.file.Files.isSymbolicLink(parent.toPath())) {
+                throw new Exception("Directorio padre inválido para enlace Proton: " + link[0]);
+            }
+            if (java.nio.file.Files.exists(output, java.nio.file.LinkOption.NOFOLLOW_LINKS)) {
+                throw new Exception("Colisión de ruta al crear enlace Proton: " + link[0]);
+            }
+            Os.symlink(link[1], output.toString());
         }
     }
 
