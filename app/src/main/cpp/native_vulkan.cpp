@@ -2,13 +2,25 @@
 #include <vulkan/vulkan.h>
 #include <sstream>
 #include <vector>
+#include <cstring>
+
+static bool hasDeviceExtension(VkPhysicalDevice device, const char* name) {
+    uint32_t count = 0;
+    if (vkEnumerateDeviceExtensionProperties(device, nullptr, &count, nullptr) != VK_SUCCESS) return false;
+    std::vector<VkExtensionProperties> extensions(count);
+    if (vkEnumerateDeviceExtensionProperties(device, nullptr, &count, extensions.data()) != VK_SUCCESS) return false;
+    for (const auto& extension : extensions) {
+        if (std::strcmp(extension.extensionName, name) == 0) return true;
+    }
+    return false;
+}
 
 extern "C" JNIEXPORT jstring JNICALL
 Java_app_tew2_android_MainActivity_getVulkanReport(JNIEnv* env, jclass) {
     VkApplicationInfo app{};
     app.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
     app.pApplicationName = "TEW2 Android Diagnostics";
-    app.apiVersion = VK_API_VERSION_1_0;
+    app.apiVersion = VK_API_VERSION_1_1;
 
     VkInstanceCreateInfo create{};
     create.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
@@ -39,16 +51,40 @@ Java_app_tew2_android_MainActivity_getVulkanReport(JNIEnv* env, jclass) {
     std::ostringstream report;
     report << "Vulkan nativo: disponible; dispositivos: " << count;
     for (uint32_t i = 0; i < count; ++i) {
-        VkPhysicalDeviceProperties p{};
-        vkGetPhysicalDeviceProperties(devices[i], &p);
-        report << "\nGPU " << (i + 1) << ": " << p.deviceName;
-        report << "\nVendor ID: 0x" << std::hex << p.vendorID;
-        report << "\nDevice ID: 0x" << p.deviceID << std::dec;
-        report << "\nAPI Vulkan: " << VK_VERSION_MAJOR(p.apiVersion)
+        VkPhysicalDeviceProperties2 properties2{};
+        properties2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
+
+        VkPhysicalDeviceDriverProperties driver{};
+        driver.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES;
+
+        VkPhysicalDeviceProperties basic{};
+        vkGetPhysicalDeviceProperties(devices[i], &basic);
+        const bool supportsDriverProperties =
+            VK_VERSION_MAJOR(basic.apiVersion) > 1 ||
+            (VK_VERSION_MAJOR(basic.apiVersion) == 1 && VK_VERSION_MINOR(basic.apiVersion) >= 2) ||
+            hasDeviceExtension(devices[i], VK_KHR_DRIVER_PROPERTIES_EXTENSION_NAME);
+
+        if (supportsDriverProperties) {
+            properties2.pNext = &driver;
+        }
+        vkGetPhysicalDeviceProperties2(devices[i], &properties2);
+        const VkPhysicalDeviceProperties& p = properties2.properties;
+
+        report << "\\nGPU " << (i + 1) << ": " << p.deviceName;
+        report << "\\nVendor ID: 0x" << std::hex << p.vendorID;
+        report << "\\nDevice ID: 0x" << p.deviceID << std::dec;
+        report << "\\nAPI Vulkan: " << VK_VERSION_MAJOR(p.apiVersion)
                << "." << VK_VERSION_MINOR(p.apiVersion)
                << "." << VK_VERSION_PATCH(p.apiVersion);
-        report << "\nDriver version (código): " << p.driverVersion;
-        report << "\nTipo: ";
+        report << "\\nDriver version (código): " << p.driverVersion;
+        if (supportsDriverProperties) {
+            report << "\\nControlador: " << driver.driverName;
+            report << "\\nInformación del controlador: " << driver.driverInfo;
+            report << "\\nDriver ID: " << static_cast<int>(driver.driverID);
+        } else {
+            report << "\\nControlador: propiedades detalladas no disponibles";
+        }
+        report << "\\nTipo: ";
         switch (p.deviceType) {
             case VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU: report << "GPU integrada"; break;
             case VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU: report << "GPU dedicada"; break;
