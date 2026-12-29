@@ -1,6 +1,9 @@
 package app.tew2.android;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
@@ -20,6 +23,7 @@ public class MainActivity extends Activity {
     private TextView folderStatus;
     private TextView structureStatus;
     private TextView runtimeStatus;
+    private TextView deviceStatus;
     private Uri gameFolder;
     private boolean validGameFolder = false;
 
@@ -63,6 +67,10 @@ public class MainActivity extends Activity {
             (gameFolder == null ? "No seleccionada" : "Guardada; comprobando..."));
         structureStatus = addStatus(root, "Estructura: pendiente de comprobar");
         runtimeStatus = addStatus(root, "Entorno: runtime todavía no integrado");
+        deviceStatus = addStatus(root, "Dispositivo: diagnóstico pendiente");
+
+        Button diagnosticButton = addButton(root, "DIAGNÓSTICO DEL DISPOSITIVO");
+        diagnosticButton.setOnClickListener(v -> runDeviceDiagnostic());
 
         Button importButton = addButton(root, "IMPORTAR CARPETA DEL JUEGO");
         importButton.setOnClickListener(v -> chooseGameFolder());
@@ -95,7 +103,36 @@ public class MainActivity extends Activity {
         scroll.addView(root);
         setContentView(scroll);
 
+        runDeviceDiagnostic();
         if (gameFolder != null) validateGameFolder();
+    }
+
+    private void runDeviceDiagnostic() {
+        String[] abis = Build.SUPPORTED_ABIS;
+        StringBuilder abiText = new StringBuilder();
+        if (abis != null) {
+            for (int i = 0; i < abis.length; i++) {
+                if (i > 0) abiText.append(", ");
+                abiText.append(abis[i]);
+            }
+        }
+
+        ActivityManager manager = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
+        ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
+        if (manager != null) manager.getMemoryInfo(memory);
+        long totalRamGb = memory.totalMem / (1024L * 1024L * 1024L);
+
+        PackageManager pm = getPackageManager();
+        boolean vulkanLevel = pm.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL);
+        boolean vulkanVersion = pm.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION);
+
+        String report = "Android: " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")"
+            + "\\nABI: " + abiText
+            + "\\nRAM detectada: " + totalRamGb + " GB"
+            + "\\nVulkan declarado por Android: " + ((vulkanLevel || vulkanVersion) ? "Sí" : "No detectado")
+            + "\\nGPU/driver exacto: requiere prueba nativa Vulkan"
+            + "\\nBox64/Wine/DXVK: todavía no integrados";
+        deviceStatus.setText(report);
     }
 
     private TextView addStatus(LinearLayout root, String text) {
