@@ -70,12 +70,18 @@ public final class ProtonInstaller {
     }
 
     private static Result installBlocking(Context context, Callback callback) throws Exception {
-        File destination = new File(context.getFilesDir(), "imagefs_shared/proton/" + VERSION);
-        File marker = new File(destination, ".tew2-proton-verified");
-        if (marker.isFile() && new File(destination, "bin/wine").isFile()
-                && new File(destination, "lib").isDirectory()
-                && new File(destination, "prefixPack.txz").isFile()) {
-            return new Result(true, "Proton " + VERSION + " ya está descargado y verificado.");
+        File sharedProton = new File(context.getFilesDir(), "imagefs_shared/proton");
+        File installedRecord = new File(sharedProton, ".tew2-proton-installed");
+        if (installedRecord.isFile()) {
+            try (InputStream in = new FileInputStream(installedRecord)) {
+                String folder = new String(readLimited(in, 1024), StandardCharsets.UTF_8).trim();
+                File existing = new File(sharedProton, folder);
+                File marker = new File(existing, ".tew2-proton-verified");
+                if (folder.matches("[A-Za-z0-9._-]{1,160}") && marker.isFile()
+                        && new File(existing, "profile.json").isFile()) {
+                    return new Result(true, "Proton " + VERSION + " ya está instalado en imagefs_shared/proton.");
+                }
+            } catch (Exception ignored) { }
         }
 
         StatFs stat = new StatFs(context.getFilesDir().getAbsolutePath());
@@ -108,26 +114,33 @@ public final class ProtonInstaller {
         }
         if (!"Proton".equalsIgnoreCase(profile.optString("type", ""))) throw new Exception("El perfil no corresponde a Proton.");
         String versionName = profile.optString("versionName", "");
-        if (!versionName.contains("11.0-3") || !versionName.toLowerCase(Locale.US).contains("arm64ec")) {
-            throw new Exception("La versión o arquitectura declarada en profile.json no coincide.");
+        int versionCode = profile.optInt("versionCode", -1);
+        if (!versionName.toLowerCase(Locale.US).contains("11.0-3") || !versionName.toLowerCase(Locale.US).contains("arm64ec")
+                || versionCode < 0) {
+            throw new Exception("La versión, arquitectura o código declarados en profile.json no coinciden.");
         }
+        if (!versionName.toLowerCase(Locale.US).startsWith("proton")) versionName = "proton-" + versionName;
         JSONObject config = profile.optJSONObject("proton");
         if (config == null) config = profile.optJSONObject("wine");
         if (config == null) throw new Exception("El perfil no declara las rutas de Wine/Proton.");
-        String binPath = config.optString("binPath", "bin");
-        String libPath = config.optString("libPath", "lib");
-        String prefixPack = config.optString("prefixPack", "prefixPack.txz");
-        if (!"bin".equals(binPath) || !"lib".equals(libPath) || !"prefixPack.txz".equals(prefixPack)) {
-            throw new Exception("Las rutas internas del paquete no son las esperadas.");
+        String binPath = config.optString("binPath", "");
+        String libPath = config.optString("libPath", "");
+        String prefixPack = config.optString("prefixPack", "");
+        if (!safeRelativePath(binPath) || !safeRelativePath(libPath) || !safeRelativePath(prefixPack)) {
+            throw new Exception("Las rutas declaradas por profile.json no son válidas.");
         }
-        if (!new File(staging, "bin/wine").isFile() || !new File(staging, "lib").isDirectory()
-                || !new File(staging, "prefixPack.txz").isFile()) {
-            throw new Exception("Faltan bin/wine, lib/ o prefixPack.txz dentro del paquete.");
+        if (!new File(staging, binPath + "/wine").isFile() || !new File(staging, libPath).isDirectory()
+                || !new File(staging, prefixPack).isFile()) {
+            throw new Exception("Faltan los archivos indicados por profile.json (Wine, bibliotecas o prefix pack).");
         }
+        org.json.JSONArray files = profile.optJSONArray("files");
+        if (files == null || files.length() == 0) throw new Exception("El perfil no contiene la lista de archivos requerida por ContentsManager.");
 
-        File parent = destination.getParentFile();
-        if (!parent.isDirectory() && !parent.mkdirs() && !parent.isDirectory()) throw new Exception("No se pudo crear el almacén Proton.");
-        File old = new File(parent, VERSION + ".old");
+        File parent = sharedProton;
+        String installFolder = versionName + "-" + versionCode;
+        if (!installFolder.matches("[A-Za-z0-9._-]{1,160}")) throw new Exception("Nombre de instalación Proton no válido.");
+        File destination = new File(parent, installFolder);
+        File old = new File(parent, installFolder + ".old");
         deleteRecursively(old);
         if (destination.exists() && !destination.renameTo(old)) throw new Exception("No se pudo respaldar la versión anterior de Proton.");
         if (!staging.renameTo(destination)) {
@@ -137,10 +150,13 @@ public final class ProtonInstaller {
         try (FileOutputStream out = new FileOutputStream(new File(destination, ".tew2-proton-verified"))) {
             out.write((VERSION + "\nsha256=" + SHA256 + "\n").getBytes(StandardCharsets.UTF_8));
         }
+        try (FileOutputStream out = new FileOutputStream(installedRecord)) {
+            out.write(installFolder.getBytes(StandardCharsets.UTF_8));
+        }
         deleteRecursively(old);
         deleteRecursively(work);
 
-        return new Result(true, "Proton " + VERSION + " descargado, SHA-256 verificado y extraído. El paquete incluye prefixPack.txz; falta conectarlo al entorno Bionic/Wine antes de poder ejecutar el juego.");
+        return new Result(true, "Proton " + VERSION + " descargado, verificado y guardado en imagefs_shared/proton/" + installFolder + ". El prefijo aún debe inicializarse dentro de Bionic.");
     }
 
     private static void download(File destination, Callback callback) throws Exception {
@@ -222,6 +238,11 @@ public final class ProtonInstaller {
         Path base = link.getParentFile().getCanonicalFile().toPath();
         Path resolved = base.resolve(target).normalize();
         if (!resolved.startsWith(new File(root).getCanonicalFile().toPath())) throw new Exception("Enlace simbólico fuera del paquete Proton.");
+    }
+
+    private static boolean safeRelativePath(String value) {
+        if (value == null || value.isEmpty() || value.startsWith("/") || value.contains("..") || value.indexOf('\\') >= 0) return false;
+        return value.matches("[A-Za-z0-9._/-]{1,240}");
     }
 
     private static byte[] readLimited(InputStream in, int max) throws Exception {
