@@ -19,6 +19,10 @@ jobs:
         run: |
           set -euo pipefail
           ENGINE="engine/winlator-ludashi"
+          test -f docs/WINLATOR-INTEGRATION.md
+          grep -q "not yet compiled into the TEW2 APK" docs/WINLATOR-INTEGRATION.md
+          grep -q "GameIdentityValidator.validate(root)" app/src/main/java/app/tew2/android/MainActivity.java
+          grep -q "play.setEnabled(false)" app/src/main/java/app/tew2/android/MainActivity.java
           test -f "$ENGINE/LICENSE"
           test -f "$ENGINE/THIRD_PARTY_NOTICES.txt"
           test -f "$ENGINE/app/src/main/AndroidManifest.xml"
