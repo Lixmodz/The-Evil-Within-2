@@ -10,8 +10,8 @@ android {
         applicationId 'app.tew2.android'
         minSdk 26
         targetSdk 28
-        versionCode 6
-        versionName '0.4.1'
+        versionCode 7
+        versionName '0.5.0'
     }
 
     externalNativeBuild {
@@ -24,4 +24,6 @@ android {
 
 dependencies {
     implementation 'androidx.documentfile:documentfile:1.0.1'
+    implementation 'com.github.luben:zstd-jni:1.5.6-10@aar'
+    implementation 'org.apache.commons:commons-compress:1.28.0'
 }
