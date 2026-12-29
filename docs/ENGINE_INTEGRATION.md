@@ -85,3 +85,8 @@ TouchCameraInput is now a TEW2-owned input adapter. It consumes events only when
 The launcher now exposes Sensibilidad táctil de cámara (50%, 75%, 100%, 125%, 150%, 200%; default 100%) and writes the clamped value as touchCameraSensitivityPercent in config/game-settings.json.
 
 **Integration boundary:** this commit creates and compiles the mapping adapter, but does not attach it to a running XServer surface or connect RelativeMouseSink to Winlator's WinHandler.mouseEvent(MouseEventFlags.MOVE, dx, dy, 0). The upstream XServer/input layer is still not part of the TEW2 APK. Therefore this is not yet live in-game; do not enable JUGAR. Next integration step is to place a transparent camera region above the game surface but below/around controls, wire the sink to Winlator relative mouse events, and verify simultaneous left-stick/button touches on device.
+
+
+## TEW2 camera overlay view — surface adapter stage
+
+Added `CameraTouchView`, a transparent Android View that owns `TouchCameraInput`, forwards touch events to its relative-delta sink, exposes live sensitivity updates, and cancels the active gesture when detached from the window. The intended host must layer this view over only the unobstructed camera area, below action controls and outside the left movement-stick bounds. This view is deliberately not inserted into MainActivity: MainActivity is only the launcher screen and there is not yet an XServer display Activity/Surface in the TEW2 APK to host the overlay. Likewise, the sink is not yet backed by Winlator's live `XServer.getWinHandler().mouseEvent(MouseEventFlags.MOVE, dx, dy, 0)`; that requires the XServer/WinHandler runtime migration. This stage is a real reusable overlay component, not a claim of working in-game camera control.
