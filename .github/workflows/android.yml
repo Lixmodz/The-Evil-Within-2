@@ -14,6 +14,20 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Verify pinned Winlator engine sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          ENGINE="engine/winlator-ludashi"
+          test -f "$ENGINE/LICENSE"
+          test -f "$ENGINE/THIRD_PARTY_NOTICES.txt"
+          test -f "$ENGINE/app/src/main/AndroidManifest.xml"
+          test -f "$ENGINE/app/src/main/cpp/CMakeLists.txt"
+          test -f "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
+          grep -q 'com.winlator.cmod.XServerDisplayActivity' "$ENGINE/app/src/main/AndroidManifest.xml"
+          grep -q 'add_library(vulkan_renderer SHARED' "$ENGINE/app/src/main/cpp/CMakeLists.txt"
+          echo "Pinned Winlator source, display activity, Vulkan build target and license notices are present."
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
