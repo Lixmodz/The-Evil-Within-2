@@ -331,6 +331,12 @@ public final class BionicPrefixInstaller {
         config.put("HODLL", "libwow64fex.dll");
         config.put("WINEDLLOVERRIDES", "d3d8,d3d9,d3d10core,d3d11,dxgi=n,b");
         config.put("libredirectIncluded", false);
+        File gameDirectory = new File(files, "imagefs_bionic/home/xuser/games/TheEvilWithin2");
+        if (new File(gameDirectory, ".tew2-game-copy-ready").isFile()
+                && new File(gameDirectory, "TEW2.exe").isFile()) {
+            config.put("gameDirectory", gameDirectory.getAbsolutePath());
+            config.put("gameExecutable", new File(gameDirectory, "TEW2.exe").getAbsolutePath());
+        }
         File output = new File(files, "runtime-config-bionic.json");
         try (FileOutputStream out = new FileOutputStream(output)) {
             out.write(config.toString(2).getBytes(StandardCharsets.UTF_8));
