@@ -87,3 +87,31 @@ prevents the current Bionic staging layout from being mistaken for a runnable
 Winlator container.
 
 This is a guardrail and contract-verification stage, not container creation.
+
+## Newly verified runtime blockers
+
+- The pinned Winlator-Ludashi 5.0 source declares `WineInfo.MAIN_WINE_VERSION` as
+  `proton-11.0-7-arm64ec`, and its upstream ImageFS asset workflow downloads
+  Proton 11.0-7 ARM64EC. TEW2's required Proton 11.0-3 is therefore not the
+  engine default and must be installed at the exact `imagefs/opt/` path and
+  resolved explicitly by `WineInfo`/`ProtonPackageManager`.
+- Upstream `ProtonPackageManager.isInstalled()` checks for a non-empty package
+  directory below `imagefs/opt/`. TEW2 currently stages its Proton WCP under
+  `imagefs_shared/proton` and links it into the separate Bionic image. That is
+  not sufficient for the upstream ContainerManager's Wine profile lookup.
+- Upstream `ContainerManager.createContainer()` calls its internal
+  `extractContainerPatternFile()` before saving the container. A directory and
+  a `.container` JSON file written by TEW2 would not replace that extraction.
+- The upstream app build also owns the ImageFS archive, Wine resources,
+  ContentsManager profiles, Java dependencies, manifest components, JNI and
+  native renderer targets. TEW2 currently compiles only its own `:app` module.
+
+## Stronger container preflight
+
+`WinlatorContainerPreflight` now additionally requires the pinned Proton
+11.0-3 ARM64EC binary under the canonical Winlator ImageFS, the compiled
+`com.winlator.cmod.XServerDisplayActivity` class, and `libvulkan_renderer.so`
+inside the APK. This prevents a container from being staged against the
+upstream 11.0-7 default or an APK that still lacks the actual display/renderer.
+These checks are intentionally read-only; they do not create a container or
+claim that the runtime is ready.
