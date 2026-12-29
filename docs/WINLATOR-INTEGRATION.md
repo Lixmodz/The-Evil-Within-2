@@ -200,3 +200,22 @@ Do not describe the percentage as functional or promise an FPS gain until the re
 - 100% reproduces the unscaled baseline and 80% actually reduces the internal render dimensions.
 
 No undocumented TEW2 config variable is assumed. The PC configuration file is known, but a supported render-scale variable for this game has not been verified. Do not write speculative config keys.
+
+## Dedicated Winlator Proton 11.0-3 archive installer
+
+`WinlatorProtonInstaller` is separate from the existing Bionic `.wcp` installer.
+It consumes the Winlator/CMOD-compatible XZ TAR asset from the verified
+`GameNative/proton-wine` release `proton-11.0-3-20261221`:
+
+- Asset: `proton-wine-11.0-3-arm64ec.wcp.xz`
+- Size: `107011560` bytes
+- SHA-256: `d272b48f69951fae7d7eaca02606216718ac826f7fcf298391b47aa6ee3f1cbc`
+- Destination: `files/imagefs/opt/proton-11.0-3-arm64ec`
+
+The installer requires the real Winlator ImageFS marker version 26 and Android
+API 28+, downloads to a temporary file, verifies exact size and SHA-256,
+extracts XZ/TAR entries with canonical-path containment checks, verifies
+`bin/wine`, and swaps the staged directory into place with rollback. It does
+not write ImageFS markers or create a container. It is deliberately not wired
+into the Bionic runtime coordinator because that Bionic image is not the
+Winlator glibc ImageFS.
