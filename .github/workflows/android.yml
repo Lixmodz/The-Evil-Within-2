@@ -79,7 +79,11 @@ jobs:
           grep -q 'First container-contract implementation' docs/XSERVER-MIGRATION-AUDIT.md
           grep -q 'proton-11.0-3-arm64ec' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
           grep -q 'XServerDisplayActivity' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
+          grep -q 'ImageFS.*version 26' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
+          grep -q 'libwinlator.so' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
           grep -q 'libvulkan_renderer.so' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
+          grep -q 'libfakeinput.so' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
+          grep -q 'ImageFS version and native-engine preflight hardening' docs/XSERVER-MIGRATION-AUDIT.md
           grep -q 'Stronger container preflight' docs/XSERVER-MIGRATION-AUDIT.md
           echo "Pinned Winlator source, display activity, Vulkan build target and license notices are present."
 
