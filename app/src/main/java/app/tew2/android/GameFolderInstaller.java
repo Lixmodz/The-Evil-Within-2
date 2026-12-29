@@ -8,6 +8,9 @@ import androidx.documentfile.provider.DocumentFile;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FileInputStream;
+import java.nio.charset.StandardCharsets;
+import org.json.JSONObject;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,7 +51,12 @@ public final class GameFolderInstaller {
             try {
                 DocumentFile root = DocumentFile.fromTreeUri(app, treeUri);
                 if (root == null || !root.isDirectory()) throw new Exception("No se puede abrir la carpeta seleccionada.");
-                File image = new File(app.getFilesDir(), "imagefs_bionic/home/xuser");
+                File imageRoot = new File(app.getFilesDir(), "imagefs_bionic");
+                if (!new File(imageRoot, ".tew2-bionic-imagefs-staged").isFile()
+                        || !new File(imageRoot, "usr/bin").isDirectory()) {
+                    throw new Exception("Primero debe instalarse ImageFS Bionic; no se creó ninguna carpeta dentro de ella.");
+                }
+                File image = new File(imageRoot, "home/xuser");
                 File games = new File(image, "games");
                 if (!games.isDirectory() && !games.mkdirs() && !games.isDirectory()) {
                     throw new Exception("No se pudo crear HOME/games dentro de Bionic.");
@@ -122,6 +130,7 @@ public final class GameFolderInstaller {
                     throw new Exception("No se pudo activar la copia local del juego.");
                 }
                 deleteTree(backup);
+                updateRuntimeConfig(app.getFilesDir(), destination);
                 callbackDone(callback, true, "Juego copiado a HOME/games/TheEvilWithin2. El original no se modificó.", destination);
             } catch (Exception e) {
                 callbackDone(callback, false, "No se pudo preparar la carpeta del juego: "
@@ -163,6 +172,29 @@ public final class GameFolderInstaller {
             if (file.isFile() && file.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".pkr")) return true;
         }
         return false;
+    }
+
+    private static void updateRuntimeConfig(File files, File gameDirectory) throws Exception {
+        File configFile = new File(files, "runtime-config-bionic.json");
+        JSONObject config = new JSONObject();
+        if (configFile.isFile()) {
+            try (FileInputStream in = new FileInputStream(configFile)) {
+                byte[] bytes = new byte[(int) Math.min(configFile.length(), 128 * 1024)];
+                int count = in.read(bytes);
+                if (count > 0) config = new JSONObject(new String(bytes, 0, count, StandardCharsets.UTF_8));
+            }
+        }
+        config.put("gameDirectory", gameDirectory.getAbsolutePath());
+        config.put("gameExecutable", new File(gameDirectory, "TEW2.exe").getAbsolutePath());
+        File temp = new File(files, "runtime-config-bionic.json.new");
+        try (FileOutputStream out = new FileOutputStream(temp)) {
+            out.write(config.toString(2).getBytes(StandardCharsets.UTF_8));
+            out.getFD().sync();
+        }
+        if (!temp.renameTo(configFile)) {
+            temp.delete();
+            throw new Exception("No se pudo guardar la ruta de juego en la configuración Bionic.");
+        }
     }
 
     private static void callbackDone(Callback callback, boolean ready, String message, File directory) {
