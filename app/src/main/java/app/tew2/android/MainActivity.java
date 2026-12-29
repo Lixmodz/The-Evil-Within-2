@@ -29,7 +29,8 @@ public class MainActivity extends Activity {
     private static final String PREFS = "tew2_settings";
     private TextView folderStatus;
     private TextView structureStatus;
-    private TextView runtimeStatus;\n    private TextView driverStatus;
+    private TextView runtimeStatus;
+    private TextView driverStatus;
     private TextView deviceStatus;
     private Uri gameFolder;
     private boolean validGameFolder = false;
@@ -75,7 +76,8 @@ public class MainActivity extends Activity {
         folderStatus = addStatus(root, "Carpeta del juego: " +
             (gameFolder == null ? "No seleccionada" : "Guardada; comprobando..."));
         structureStatus = addStatus(root, "Estructura: pendiente de comprobar");
-        runtimeStatus = addStatus(root, "Entorno: runtime todavía no integrado");\n        driverStatus = addStatus(root, "Driver Vulkan: controlador del sistema (Turnip no instalado)");
+        runtimeStatus = addStatus(root, "Entorno: runtime todavía no integrado");
+        driverStatus = addStatus(root, "Driver Vulkan: controlador del sistema (Turnip no instalado)");
         deviceStatus = addStatus(root, "Dispositivo: diagnóstico pendiente");
 
         Button diagnosticButton = addButton(root, "DIAGNÓSTICO DEL DISPOSITIVO");
@@ -88,7 +90,10 @@ public class MainActivity extends Activity {
         checkButton.setOnClickListener(v -> performButtonAction(() -> validateGameFolder()));
 
         Button prepareButton = addButton(root, "PREPARAR ENTORNO");
-        prepareButton.setOnClickListener(v -> performButtonAction(() -> prepareRuntime()));\n\n        Button driverButton = addButton(root, "DRIVER VULKAN");\n        driverButton.setOnClickListener(v -> performButtonAction(() -> showDriverOptions()));
+        prepareButton.setOnClickListener(v -> performButtonAction(() -> prepareRuntime()));
+
+        Button driverButton = addButton(root, "DRIVER VULKAN");
+        driverButton.setOnClickListener(v -> performButtonAction(() -> showDriverOptions()));
 
         Button playButton = addButton(root, "JUGAR");
         playButton.setEnabled(false);
