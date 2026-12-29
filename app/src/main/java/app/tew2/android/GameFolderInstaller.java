@@ -51,6 +51,10 @@ public final class GameFolderInstaller {
             try {
                 DocumentFile root = DocumentFile.fromTreeUri(app, treeUri);
                 if (root == null || !root.isDirectory()) throw new Exception("No se puede abrir la carpeta seleccionada.");
+                GameIdentityValidator.Result identity = GameIdentityValidator.validate(root);
+                if (!identity.valid) {
+                    throw new Exception("Juego rechazado. Esta app solo permite The Evil Within 2 (2017): " + identity.message);
+                }
                 File imageRoot = new File(app.getFilesDir(), "imagefs_bionic");
                 if (!new File(imageRoot, ".tew2-bionic-imagefs-staged").isFile()
                         || !new File(imageRoot, "usr/bin").isDirectory()) {
