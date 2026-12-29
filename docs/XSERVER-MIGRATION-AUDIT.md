@@ -70,3 +70,20 @@ path, so gameplay testing is not yet available and JUGAR must remain disabled.
 Winlator-Ludashi is GPL-3.0. Any copied or modified source must retain applicable
 notices and satisfy the corresponding-source obligations. Do not bundle proprietary
 components without redistribution permission.
+
+
+## First container-contract implementation
+
+Added `WinlatorContainerPreflight` as a read-only check for the exact upstream
+contract: `files/imagefs`, the real `.winlator/.img_version` marker, guest
+`usr/bin` and `usr/lib`, and the active `home/xuser` symlink. It rejects the
+isolated `imagefs_bionic` root as a substitute and never creates markers,
+directories, containers, or symlinks.
+
+`GameFolderInstaller` now fails closed before copying the game. Even if the
+ImageFS/HOME preflight passes, it still waits for the real TEW2 ContainerManager
+factory and explicit Proton 11.0-3 ARM64EC profile wiring. This intentionally
+prevents the current Bionic staging layout from being mistaken for a runnable
+Winlator container.
+
+This is a guardrail and contract-verification stage, not container creation.
