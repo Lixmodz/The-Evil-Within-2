@@ -79,3 +79,26 @@ The display activity's launch path was traced through the pinned source, not inf
 - The existing TEW2 app currently has none of the Winlator activity/container/shortcut graph compiled into it. This is a source-level launch contract for the migration, not an implemented launch feature.
 
 Do not enable the TEW2 JUGAR button based on a container record, successful Wine version probe, or process PID alone. A real TEW2 application window plus working input and audio on the target device remain required acceptance checks.
+
+
+## Container and fixed-shortcut data model (verified against pinned source)
+
+The next adapter must respect the actual Winlator persistence model:
+
+- `ContainerManager` locates its home directory below `ImageFs.find(context).getRootDir()/home`, loads directories named `xuser-<id>`, and reads each container's `.container` JSON file. The current ID allocator chooses the next free positive integer.
+- A container's desktop directory is `.wine/drive_c/users/xuser/Desktop/` below that container root. The shortcut manager discovers `.desktop` files there.
+- `Shortcut(Container, File)` parses the desktop entry's `Exec` and `Name` fields. Its `path` is derived from the executable command; the display activity later uses this path to build the Wine start command.
+- `Shortcut.saveData()` preserves the desktop-entry section, writes optional `[Extra Data]`, and preserves a `container_id:<id>` metadata line when one exists. The display activity can also receive `container_id` and `shortcut_path` as Intent extras.
+- `ContainerManager.createContainerAsync()` delegates to a private `createContainer()` routine. That routine does more than make a directory: it resolves the selected Wine profile through `ContentsManager`, extracts the container pattern/prefix, saves the container config, and registers it in memory. A manually created empty `xuser-1` directory plus a JSON file is therefore not a valid substitute.
+
+### Adapter implementation constraints
+
+1. Do not hand-write a fake container folder or shortcut and assume it is launchable. The adapter must use the upstream creation/extraction lifecycle, or port an equivalent lifecycle with explicit tests for every required file and setting.
+2. The upstream `ContainerManager` creation method is private and requires a `ContentsManager`; this TEW2 app does not currently compile either class. The migration must first include the compatible contents/profile/imagefs foundation or implement a narrowly scoped TEW2 container factory that reproduces the required extraction and initialization semantics.
+3. The fixed desktop entry must point only to the installed `TEW2.exe`, use the installed game directory as its working directory, and live only in the one TEW2 container's desktop directory. Reject a missing, stale, out-of-root, or non-TEW2 target immediately before launch.
+4. Construct the launch Intent internally with the resolved container ID, exact shortcut file path, and fixed shortcut name. Never accept those values from user input or expose a generic shortcut picker.
+5. Add idempotency tests: repeated preparation must reuse the same valid TEW2 container/shortcut rather than create duplicates; corrupted or partial state must fail closed and offer repair.
+6. The container profile's Wine identifier must resolve to the already-installed pinned Proton 11.0-3 ARM64EC. Do not let Winlator's default profile/download logic silently substitute another Proton build or generic Wine.
+7. Add CI tests for container metadata, desktop-entry target containment, fixed executable enforcement, and rejection of any shortcut whose canonical target is not the validated TEW2 installation.
+
+This audit establishes the upstream storage/launch contract only. It does not mean the TEW2 container factory or shortcut adapter has been implemented.
