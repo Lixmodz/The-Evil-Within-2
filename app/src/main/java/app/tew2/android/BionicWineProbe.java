@@ -99,34 +99,12 @@ public final class BionicWineProbe {
 
             File linker = new File("/system/bin/linker64");
             if (!linker.isFile()) return new Result(false, "No se encontró /system/bin/linker64.");
-            File temp = new File(image, "usr/tmp");
-            if (!temp.isDirectory() && !temp.mkdirs() && !temp.isDirectory()) {
-                return new Result(false, "No se pudo crear usr/tmp en Bionic.");
-            }
-
-            String libraryPath = libs.getAbsolutePath()
-                    + ":" + new File(image, "usr/lib").getCanonicalPath()
-                    + ":" + new File(image, "usr/lib64").getCanonicalPath()
-                    + ":/system/lib64";
-
             ProcessBuilder builder = new ProcessBuilder(
                     linker.getAbsolutePath(), wine.getAbsolutePath(), "--version");
             builder.redirectErrorStream(true);
             java.util.Map<String, String> env = builder.environment();
-            env.put("HOME", home.getAbsolutePath());
-            env.put("USER", "xuser");
-            env.put("TMPDIR", temp.getAbsolutePath());
-            env.put("WINEPREFIX", prefix.getAbsolutePath());
-            env.put("PATH", new File(image, "usr/bin").getAbsolutePath()
-                    + ":" + new File(proton, binPath).getAbsolutePath()
-                    + ":/system/bin");
-            env.put("LD_LIBRARY_PATH", libraryPath);
-            env.put("HODLL64", "libarm64ecfex.dll");
-            env.put("HODLL", "libwow64fex.dll");
-            env.put("WINEDLLOVERRIDES", "d3d8,d3d9,d3d10core,d3d11,dxgi=n,b");
-            env.put("PREFIX", new File(image, "usr").getAbsolutePath());
-            env.put("WINE_NO_DUPLICATE_EXPLORER", "1");
-            env.put("WINEDEBUG", "-all");
+            env.putAll(BionicRuntimeEnvironment.build(
+                    image, home, prefix, wine.getParentFile(), libs, false));
 
             process = builder.start();
             final Process captured = process;
