@@ -3,7 +3,6 @@ package app.tew2.android;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Locale;
 
 /**
  * Creates and validates the one permitted Winlator desktop shortcut.
@@ -14,7 +13,7 @@ import java.util.Locale;
 public final class WinlatorTew2Shortcut {
     public static final String FILE_NAME = "The Evil Within 2.desktop";
     private static final String RELATIVE_GAME_PATH = "games/TheEvilWithin2";
-    private static final String EXEC_PATH = "Z:\\\\home\\\\xuser\\\\games\\\\TheEvilWithin2\\\\TEW2.exe";
+    private static final String EXEC_PATH = "Z:\\home\\xuser\\games\\TheEvilWithin2\\TEW2.exe";
 
     public static final class Result {
         public final boolean valid;
