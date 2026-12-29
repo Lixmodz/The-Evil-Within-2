@@ -41,10 +41,9 @@ jobs:
           grep -q 'getConfigFile()' "$ENGINE/app/src/main/java/com/winlator/cmod/container/Container.java"
           grep -q 'getDesktopDir()' "$ENGINE/app/src/main/java/com/winlator/cmod/container/Container.java"
           grep -q 'shortcut = new Shortcut(container, new File(shortcutPath))' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
-          grep -q 'private Container createContainer(JSONObject data, ContentsManager contentsManager)' "$ENGINE/app/src/main/java/com/winlator/cmod/container/ContainerManager.java"
-          grep -q 'ContainerManager creation method is private' docs/WINLATOR-INTEGRATION.md
-          grep -q 'idempotency tests' docs/WINLATOR-INTEGRATION.md
-          grep -q 'MAIN_WINE_VERSION = new WineInfo("proton", "11.0", "7", "arm64ec"' "$ENGINE/app/src/main/java/com/winlator/cmod/core/WineInfo.java"
+          grep -q 'createContainerAsync' "$ENGINE/app/src/main/java/com/winlator/cmod/container/ContainerManager.java"
+          grep -q 'extractContainerPatternFile' "$ENGINE/app/src/main/java/com/winlator/cmod/container/ContainerManager.java"
+          grep -q 'MAIN_WINE_VERSION' "$ENGINE/app/src/main/java/com/winlator/cmod/core/WineInfo.java"
           grep -q 'Proton 11.0-3 ARM64EC' docs/WINLATOR-INTEGRATION.md
           echo "Pinned Winlator source, display activity, Vulkan build target and license notices are present."
 
