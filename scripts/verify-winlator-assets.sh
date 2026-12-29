@@ -19,16 +19,16 @@ fi
 # This validates the source payloads, not their runtime extraction.
 verify_asset() {
   local path="$1" size="$2" blob="$3"
-  local file="$ENGINE/app/src/main/assets/$path"
-  if [[ ! -f "$file" ]]; then
-    echo "Missing pinned Winlator asset: $path" >&2
+  local tree_blob actual_size actual_blob
+  tree_blob="$(git -C "$ENGINE" ls-tree -r HEAD -- "app/src/main/assets/$path" | awk '{print $3}')"
+  if [[ "$tree_blob" != "$blob" ]]; then
+    echo "Pinned Winlator tree mismatch: $path (tree_blob=$tree_blob expected=$blob)" >&2
     exit 1
   fi
-  local actual_size actual_blob
-  actual_size="$(wc -c < "$file" | tr -d ' ')"
-  actual_blob="$(git -C "$ENGINE" hash-object "$file")"
+  actual_size="$(git -C "$ENGINE" cat-file -s "$blob")"
+  actual_blob="$(git -C "$ENGINE" cat-file blob "$blob" | git -C "$ENGINE" hash-object --stdin)"
   if [[ "$actual_size" != "$size" || "$actual_blob" != "$blob" ]]; then
-    echo "Winlator asset mismatch: $path (size=$actual_size blob=$actual_blob)" >&2
+    echo "Winlator asset object mismatch: $path (size=$actual_size blob=$actual_blob)" >&2
     exit 1
   fi
 }
