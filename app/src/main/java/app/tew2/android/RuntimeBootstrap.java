@@ -31,6 +31,8 @@ public final class RuntimeBootstrap {
     private static final String BASE_URL = "https://raw.githubusercontent.com/brunodev85/winlator-app/" + SOURCE_COMMIT + "/app/src/main/assets/";
     private static final String ROOTFS_SHA1 = "3276da2f280707ccfded5dd76181e7bf7a53ec6e";
     private static final String BOX64_SHA1 = "c505bc89a765f1e259491730f3064772bfb5e00f";
+    private static final String ROOTFS_PATCHES_SHA1 = "4eb993b54f2589a4fdba748cc5476eb5e3abeb9e";
+    private static final String PULSEAUDIO_SHA1 = "12df2f70b8b6fce7b47813e46075f32e7dc85c70";
     private static final long MIN_FREE_BYTES = 800L * 1024L * 1024L;
 
     public interface Listener {
@@ -99,12 +101,24 @@ public final class RuntimeBootstrap {
         if (!staging.mkdirs() && !staging.isDirectory()) throw new Exception("No se pudo crear el directorio temporal.");
 
         File rootArchive = new File(downloads, "rootfs.tzst");
+        File patchesArchive = new File(downloads, "rootfs_patches.tzst");
+        File pulseArchive = new File(downloads, "pulseaudio.tzst");
         File boxArchive = new File(downloads, "box64-0.4.4.tzst");
 
         report(listener, "Descargando sistema base de Winlator…");
         downloadVerified("rootfs.tzst", rootArchive, ROOTFS_SHA1, listener);
         report(listener, "Verificando y preparando archivos del sistema…");
         extractZstdTar(rootArchive, staging);
+
+        report(listener, "Descargando parches oficiales del RootFS…");
+        downloadVerified("rootfs_patches.tzst", patchesArchive, ROOTFS_PATCHES_SHA1, listener);
+        report(listener, "Aplicando parches del entorno…");
+        extractZstdTar(patchesArchive, staging);
+
+        report(listener, "Descargando componentes de audio…");
+        downloadVerified("pulseaudio.tzst", pulseArchive, PULSEAUDIO_SHA1, listener);
+        report(listener, "Instalando componentes de audio…");
+        extractZstdTar(pulseArchive, staging);
 
         report(listener, "Descargando Box64 ARM64…");
         downloadVerified("box64/box64-0.4.4.tzst", boxArchive, BOX64_SHA1, listener);
@@ -121,7 +135,7 @@ public final class RuntimeBootstrap {
         try { Os.chmod(stagedBox64.getAbsolutePath(), 0755); } catch (Exception ignored) {}
         File marker = new File(staging, ".tew2-runtime-version");
         try (FileOutputStream out = new FileOutputStream(marker)) {
-            out.write("rootfs-winlator-pinned\nbox64-0.4.4\n".getBytes(StandardCharsets.UTF_8));
+            out.write("rootfs-winlator-pinned\nrootfs-patches-pinned\npulseaudio-pinned\nbox64-0.4.4\n".getBytes(StandardCharsets.UTF_8));
         }
 
         File backup = new File(context.getFilesDir(), "rootfs-backup");
