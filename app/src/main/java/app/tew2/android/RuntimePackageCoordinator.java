@@ -83,7 +83,7 @@ public final class RuntimePackageCoordinator {
                                                 + imageFs.message + " " + link.message + " "
                                                 + prefix.message + " " + diagnostic + probe.message
                                                 + " Aún falta el lanzador completo, la integración de pantalla/entrada/audio, "
-                                                + la ruta de acceso al juego y una prueba real de The Evil Within 2. "
+                                                + "la ruta de acceso al juego y una prueba real de The Evil Within 2. "
                                                 + "JUGAR permanece deshabilitado.");
                                     }
                                 });
