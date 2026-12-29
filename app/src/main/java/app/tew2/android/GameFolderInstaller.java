@@ -55,11 +55,16 @@ public final class GameFolderInstaller {
                 if (!identity.valid) {
                     throw new Exception("Juego rechazado. Esta app solo permite The Evil Within 2 (2017): " + identity.message);
                 }
-                File imageRoot = new File(app.getFilesDir(), "imagefs_bionic");
-                if (!new File(imageRoot, ".tew2-bionic-imagefs-staged").isFile()
-                        || !new File(imageRoot, "usr/bin").isDirectory()) {
-                    throw new Exception("Primero debe instalarse ImageFS Bionic; no se creó ninguna carpeta dentro de ella.");
+                WinlatorContainerPreflight.Result container = WinlatorContainerPreflight.inspect(app);
+                if (!container.ready) {
+                    throw new Exception("Contenedor Winlator no listo: " + container.message
+                            + " La copia del juego queda detenida para no instalarlo en HOME incorrecto.");
                 }
+                // Container migration is intentionally fail-closed until the real
+                // ContainerManager factory and fixed TEW2 shortcut are wired.
+                throw new Exception("ImageFS y HOME activo detectados, pero falta conectar la creación "
+                        + "del contenedor TEW2 con ContainerManager y su perfil Proton 11.0-3 ARM64EC. "
+                        + "No se copiará el juego a una ruta provisional.");
                 File image = new File(imageRoot, "home/xuser");
                 File games = new File(image, "games");
                 if (!games.isDirectory() && !games.mkdirs() && !games.isDirectory()) {
