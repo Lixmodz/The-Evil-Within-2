@@ -14,12 +14,14 @@ public final class WinlatorProtonProfile {
         public final String message;
         public final File packageDirectory;
         public final File wineExecutable;
+        public final File prefixPack;
 
-        private Result(boolean valid, String message, File packageDirectory, File wineExecutable) {
+        private Result(boolean valid, String message, File packageDirectory, File wineExecutable, File prefixPack) {
             this.valid = valid;
             this.message = message;
             this.packageDirectory = packageDirectory;
             this.wineExecutable = wineExecutable;
+            this.prefixPack = prefixPack;
         }
     }
 
@@ -44,14 +46,20 @@ public final class WinlatorProtonProfile {
             if (!canonicalWine.toPath().startsWith(canonicalProfile.toPath()) || !canonicalWine.canExecute()) {
                 return invalid("bin/wine no es ejecutable o apunta fuera del perfil 11.0-3.");
             }
-            return new Result(true, "Perfil fijo Proton 11.0-3 ARM64EC verificado.",
-                    canonicalProfile, canonicalWine);
+            File prefixPack = new File(canonicalProfile, "prefixPack.txz").getCanonicalFile();
+            if (!prefixPack.toPath().startsWith(canonicalProfile.toPath()) || !prefixPack.isFile()
+                    || prefixPack.length() <= 0) {
+                return invalid("El perfil Proton 11.0-3 no contiene prefixPack.txz válido; "
+                        + "ContainerManager no podrá preparar el contenedor.");
+            }
+            return new Result(true, "Perfil fijo Proton 11.0-3 ARM64EC y prefixPack.txz verificados.",
+                    canonicalProfile, canonicalWine, prefixPack);
         } catch (Exception error) {
             return invalid("No se pudo resolver Proton 11.0-3: " + error.getMessage());
         }
     }
 
     private static Result invalid(String message) {
-        return new Result(false, message, null, null);
+        return new Result(false, message, null, null, null);
     }
 }
