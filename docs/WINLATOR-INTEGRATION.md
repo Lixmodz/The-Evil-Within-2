@@ -219,3 +219,16 @@ extracts XZ/TAR entries with canonical-path containment checks, verifies
 not write ImageFS markers or create a container. It is deliberately not wired
 into the Bionic runtime coordinator because that Bionic image is not the
 Winlator glibc ImageFS.
+
+## Verified ImageFS base staging — next migration layer
+
+The pinned Winlator-Ludashi 5.0 installer does not treat the base filesystem archive alone as a complete ImageFS. Its upstream build task pins the official archive as three parts:
+
+- Release: `https://github.com/stevenmx2/winlator-imagefs-v2/releases/download/imagefs-zstd22-opengl-928abd3/`
+- Parts: `imagefs.tar.zst.00` (94,371,840 bytes), `imagefs.tar.zst.01` (94,371,840 bytes), and `imagefs.tar.zst.02` (28,807,435 bytes).
+- Combined size: 217,551,115 bytes.
+- SHA-256: `6d2ef38912d3818d8d6deb7ced2fcd69fcd6618012e526ee6b770f313e9c40b5`.
+
+TEW2 now contains `WinlatorImageFsBaseInstaller`, which downloads the three pinned parts, verifies their individual sizes and combined SHA-256, extracts the Zstandard TAR into a staging directory with path/symlink containment checks, and validates the glibc base layout before atomically moving it to `files/imagefs`.
+
+**This is only the base ImageFS layer.** It intentionally writes `.tew2-winlator-imagefs-base-staged`, not `.winlator/.img_version`. The upstream installer also installs the OpenGL fallback, Wine package assets, graphics-driver assets and supporting components before it writes version 26. Until those required steps and native libraries are migrated and verified, `WinlatorContainerPreflight` must continue to block container creation and JUGAR. The current Bionic ImageFS remains separate and is not reused as glibc.
