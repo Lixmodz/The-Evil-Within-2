@@ -63,3 +63,17 @@ Winlator Ludashi is GPL-3.0. If source files are copied or modified, retain copy
 - There is no complete X-server display path, native game renderer, gamepad/touch routing, or Android audio bridge in this repository yet.
 - No actual TEW2 launch has been validated on the POCO F7 Ultra.
 - JUGAR must remain blocked.
+
+## TEW2 touch camera control — required behavior
+
+The TEW2 control layout must use **direct finger-drag camera control**, not a right virtual joystick:
+
+- A drag gesture in the unobstructed right-side camera area sends relative mouse movement to the guest game. The mapping must use per-event finger deltas, not absolute screen coordinates, so lifting and touching again does not teleport the camera.
+- The left movement stick remains independent. The camera drag must work simultaneously with left-stick movement and with on-screen action buttons (multi-touch).
+- The right virtual stick must not be the camera's required input and must not emit the game's right-thumb axis for the default TEW2 profile.
+- Keep taps/buttons distinct from camera drags: a short tap on a control activates that control; dragging in the camera area rotates the view. Do not capture touches that begin on visible action buttons or the left movement stick.
+- Provide a TEW2 camera sensitivity setting with a sensible default and persist it. Clamp values to a safe range and apply changes without restarting the game when the input backend permits.
+- Release all held mouse/button states on ACTION_UP, ACTION_CANCEL, focus loss, and display teardown to prevent stuck inputs.
+- Verify on device that horizontal and vertical drags rotate the camera, diagonal drags work, multi-touch movement remains responsive, UI buttons still activate, and no cursor movement/teleport is visible in relative mode.
+
+The pinned Winlator-Ludashi source already contains touchpad/touchscreen input plumbing and relative-mouse dispatch in `widget/TouchpadView.java`, plus configurable virtual control elements in `inputcontrols/`. This is a source reference only: those classes are not yet compiled into the TEW2 APK. The dedicated TEW2 camera-drag zone and its touch arbitration still need to be implemented as part of the controlled input-layer migration. Do not mark touch controls complete or enable JUGAR based only on the upstream source existing.
