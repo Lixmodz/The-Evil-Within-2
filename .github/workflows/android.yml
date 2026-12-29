@@ -44,6 +44,11 @@ jobs:
           grep -q 'createContainerAsync' "$ENGINE/app/src/main/java/com/winlator/cmod/container/ContainerManager.java"
           grep -q 'extractContainerPatternFile' "$ENGINE/app/src/main/java/com/winlator/cmod/container/ContainerManager.java"
           grep -q 'MAIN_WINE_VERSION' "$ENGINE/app/src/main/java/com/winlator/cmod/core/WineInfo.java"
+          grep -q 'new File(context.getFilesDir(), "imagefs")' "$ENGINE/app/src/main/java/com/winlator/cmod/xenvironment/ImageFs.java"
+          grep -q 'getImgVersionFile()' "$ENGINE/app/src/main/java/com/winlator/cmod/xenvironment/ImageFs.java"
+          grep -q 'imagefs_bionic' app/src/main/java/app/tew2/android/BionicImageFsInstaller.java
+          grep -q 'Newly verified ImageFS root-path incompatibility' docs/WINLATOR-INTEGRATION.md
+          grep -q 'never write a guessed version number' docs/WINLATOR-INTEGRATION.md
           grep -q 'Proton 11.0-3 ARM64EC' docs/WINLATOR-INTEGRATION.md
           echo "Pinned Winlator source, display activity, Vulkan build target and license notices are present."
 
