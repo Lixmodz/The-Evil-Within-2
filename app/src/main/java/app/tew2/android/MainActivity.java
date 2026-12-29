@@ -127,11 +127,11 @@ public class MainActivity extends Activity {
         boolean vulkanVersion = pm.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION);
 
         String report = "Android: " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")"
-            + "\\nABI: " + abiText
-            + "\\nRAM detectada: " + totalRamGb + " GB"
-            + "\\nVulkan declarado por Android: " + ((vulkanLevel || vulkanVersion) ? "Sí" : "No detectado")
-            + "\\nGPU/driver exacto: requiere prueba nativa Vulkan"
-            + "\\nBox64/Wine/DXVK: todavía no integrados";
+            + "\nABI: " + abiText
+            + "\nRAM detectada: " + totalRamGb + " GB"
+            + "\nVulkan declarado por Android: " + ((vulkanLevel || vulkanVersion) ? "Sí" : "No detectado")
+            + "\nGPU/driver exacto: requiere prueba nativa Vulkan"
+            + "\nBox64/Wine/DXVK: todavía no integrados";
         deviceStatus.setText(report);
     }
 
