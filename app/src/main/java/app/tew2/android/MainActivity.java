@@ -24,6 +24,8 @@ public class MainActivity extends Activity {
     private Uri gameFolder;
     private boolean validGameFolder;
     private boolean runtimePreparationStarted;
+    private boolean runtimePackagesStaged;
+    private String runtimeStatusMessage = "";
     private TextView folderName;
     private TextView folderDetails;
     private TextView runtimeDetails;
@@ -198,6 +200,8 @@ public class MainActivity extends Activity {
     private void startRuntimePreparation() {
         if (!validGameFolder || runtimePreparationStarted || gameFolder == null) return;
         runtimePreparationStarted = true;
+        runtimePackagesStaged = false;
+        runtimeStatusMessage = "";
         if (runtimeDetails != null) runtimeDetails.setText("Preparando Proton, FEXCore, DXVK e ImageFS Bionic…");
         RuntimePackageCoordinator.prepare(this, new RuntimePackageCoordinator.Callback() {
             @Override public void onProgress(String message) {
@@ -206,7 +210,9 @@ public class MainActivity extends Activity {
                 });
             }
 
-            @Override public void onComplete(boolean success, String message) {
+            @Override public void onPackagesStaged(String message) {
+                runtimePackagesStaged = true;
+                runtimeStatusMessage = message;
                 runOnUiThread(() -> {
                     if (runtimeDetails != null) runtimeDetails.setText(message + "\nPreparando copia local del juego…");
                     GameFolderInstaller.install(MainActivity.this, gameFolder, new GameFolderInstaller.Callback() {
@@ -219,8 +225,8 @@ public class MainActivity extends Activity {
                         @Override public void onComplete(boolean ready, String copyMessage, java.io.File gameDirectory) {
                             runOnUiThread(() -> {
                                 if (runtimeDetails != null) {
-                                    runtimeDetails.setText((ready ? "CARPETA DEL JUEGO PREPARADA\n" : "PREPARACIÓN INCOMPLETA\n")
-                                            + message + "\n" + copyMessage
+                                    runtimeDetails.setText((ready ? "ARCHIVOS DEL JUEGO COPIADOS\n" : "COPIA DEL JUEGO INCOMPLETA\n")
+                                            + runtimeStatusMessage + "\n" + copyMessage
                                             + "\nJUGAR sigue bloqueado hasta integrar y probar el lanzador completo.");
                                 }
                                 if (!ready) {
@@ -231,6 +237,18 @@ public class MainActivity extends Activity {
                             });
                         }
                     });
+                });
+            }
+
+            @Override public void onComplete(boolean success, String message) {
+                runOnUiThread(() -> {
+                    runtimeStatusMessage = message;
+                    if (runtimeDetails != null) runtimeDetails.setText(message);
+                    if (!runtimePackagesStaged) {
+                        runtimePreparationStarted = false;
+                        new AlertDialog.Builder(MainActivity.this).setMessage(message)
+                                .setPositiveButton("ACEPTAR", null).show();
+                    }
                 });
             }
         });
