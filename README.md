@@ -19,7 +19,7 @@ Dispositivo de referencia: Snapdragon 8 Elite / Adreno 830 / 16 GB RAM.
 - [ ] Integrar Wine y Box64.
 - [ ] Integrar DXVK y validar Vulkan/driver.
 - [ ] Probar el arranque de TEW2.exe.
-- [ ] Añadir controles, gráficos y diagnóstico.
+- [x] Diagnóstico Android: versión/API, ABI disponibles, RAM y declaración de funciones Vulkan.\n- [ ] Prueba nativa Vulkan para identificar GPU/driver y capacidades reales.\n- [ ] Añadir controles y configuración gráfica.
 
 ## Importante
 
