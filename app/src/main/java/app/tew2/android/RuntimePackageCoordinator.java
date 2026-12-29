@@ -48,9 +48,22 @@ public final class RuntimePackageCoordinator {
                                     complete(callback, false, dxvk.message);
                                     return;
                                 }
-                                complete(callback, true,
-                                    "Paquetes preparados: Proton 11.0-3 ARM64EC y FEXCore 2611 con SHA-256; DXVK 2.6.1 con tamaño y estructura comprobados. " +
-                                    "Pendiente: instalar Bionic imagefs, crear el prefijo Wine, activar FEX/DXVK y validar el arranque.");
+                                progress(callback, "Paquetes preparados. Descargando e instalando ImageFS Bionic aislado…");
+                                BionicImageFsInstaller.install(context, new BionicImageFsInstaller.Callback() {
+                                    @Override public void onProgress(String message) {
+                                        progress(callback, message);
+                                    }
+
+                                    @Override public void onComplete(BionicImageFsInstaller.Result imageFs) {
+                                        if (!imageFs.staged) {
+                                            complete(callback, false, imageFs.message);
+                                            return;
+                                        }
+                                        complete(callback, true,
+                                            "Proton 11.0-3, FEXCore 2611 y DXVK 2.6.1 preparados. " +
+                                            imageFs.message + " Pendiente: instalar redirect/extras, enlazar Proton, crear el prefijo Wine, activar FEX/DXVK y validar el arranque.");
+                                    }
+                                });
                             }
                         });
                     }
