@@ -49,7 +49,7 @@ public final class RuntimePackageCoordinator {
                                     return;
                                 }
                                 complete(callback, true,
-                                    "Paquetes descargados y verificados: Proton 11.0-3 ARM64EC, FEXCore 2611 y DXVK 2.6.1. " +
+                                    "Paquetes preparados: Proton 11.0-3 ARM64EC y FEXCore 2611 con SHA-256; DXVK 2.6.1 con tamaño y estructura comprobados. " +
                                     "Pendiente: instalar Bionic imagefs, crear el prefijo Wine, activar FEX/DXVK y validar el arranque.");
                             }
                         });
