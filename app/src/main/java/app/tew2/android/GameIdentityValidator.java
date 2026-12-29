@@ -59,16 +59,38 @@ public final class GameIdentityValidator {
     public static Result validate(File root) {
         if (root == null || !root.isDirectory()) return fail("No es una carpeta válida.");
         for (String name : REQUIRED_FILES) {
-            if (!new File(root, name).isFile()) return fail("Falta el archivo característico " + name + ".");
+            if (!hasFile(root, name)) return fail("Falta el archivo característico " + name + ".");
         }
         for (String name : REQUIRED_DIRECTORIES) {
-            if (!new File(root, name).isDirectory()) return fail("Falta la carpeta característica " + name + "/.");
+            if (!hasDirectory(root, name)) return fail("Falta la carpeta característica " + name + "/.");
         }
-        File base = new File(root, "base");
+        File base = find(root, "base");
         for (String archive : REQUIRED_ARCHIVES) {
-            if (!new File(base, archive).isFile()) return fail("Falta el paquete característico base/" + archive + ".");
+            if (base == null || !base.isDirectory() || !hasFile(base, archive)) {
+                return fail("Falta el paquete característico base/" + archive + ".");
+            }
         }
         return new Result(true, "Estructura de The Evil Within 2 (2017) reconocida.");
+    }
+
+    private static boolean hasFile(File root, String name) {
+        File item = find(root, name);
+        return item != null && item.isFile();
+    }
+
+    private static boolean hasDirectory(File root, String name) {
+        File item = find(root, name);
+        return item != null && item.isDirectory();
+    }
+
+    private static File find(File root, String expected) {
+        if (root == null || !root.isDirectory()) return null;
+        File[] children = root.listFiles();
+        if (children == null) return null;
+        for (File child : children) {
+            if (child.getName().equalsIgnoreCase(expected)) return child;
+        }
+        return null;
     }
 
     private static boolean hasFile(DocumentFile root, String name) {
