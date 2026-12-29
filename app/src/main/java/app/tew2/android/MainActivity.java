@@ -12,12 +12,16 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import androidx.documentfile.provider.DocumentFile;
+
 public class MainActivity extends Activity {
     private static final int PICK_GAME_FOLDER = 4101;
     private static final String PREFS = "tew2_settings";
     private TextView folderStatus;
+    private TextView structureStatus;
     private TextView runtimeStatus;
     private Uri gameFolder;
+    private boolean validGameFolder = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -56,24 +60,31 @@ public class MainActivity extends Activity {
         root.addView(subtitle, new LinearLayout.LayoutParams(-1, 34));
 
         folderStatus = addStatus(root, "Carpeta del juego: " +
-            (gameFolder == null ? "No seleccionada" : "Seleccionada"));
-        runtimeStatus = addStatus(root, "Entorno: pendiente de integración");
+            (gameFolder == null ? "No seleccionada" : "Guardada; comprobando..."));
+        structureStatus = addStatus(root, "Estructura: pendiente de comprobar");
+        runtimeStatus = addStatus(root, "Entorno: runtime todavía no integrado");
 
         Button importButton = addButton(root, "IMPORTAR CARPETA DEL JUEGO");
         importButton.setOnClickListener(v -> chooseGameFolder());
 
+        Button checkButton = addButton(root, "COMPROBAR ARCHIVOS");
+        checkButton.setOnClickListener(v -> validateGameFolder());
+
         Button prepareButton = addButton(root, "PREPARAR ENTORNO");
         prepareButton.setOnClickListener(v -> {
-            runtimeStatus.setText("Entorno: aún no integrado. No se han modificado tus archivos.");
+            if (!validGameFolder) {
+                runtimeStatus.setText("Preparación detenida: primero selecciona una carpeta válida del juego.");
+            } else {
+                runtimeStatus.setText("Archivos reconocidos. El runtime Box64/Wine/DXVK aún debe integrarse; no se ha iniciado el juego.");
+            }
         });
 
         Button playButton = addButton(root, "JUGAR");
         playButton.setEnabled(false);
         playButton.setAlpha(0.45f);
-        playButton.setOnClickListener(v -> { });
 
         TextView note = new TextView(this);
-        note.setText("JUGAR se habilitará cuando el runtime de compatibilidad esté integrado y probado. Esta primera versión solo importa la carpeta y prepara la interfaz.");
+        note.setText("Esta versión comprueba la estructura de archivos. Todavía no incluye Box64, Wine ni DXVK; JUGAR seguirá bloqueado hasta integrar y probar el runtime.");
         note.setTextColor(0xFF9A9A9A);
         note.setTextSize(12);
         note.setGravity(Gravity.CENTER);
@@ -83,6 +94,8 @@ public class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(root);
         setContentView(scroll);
+
+        if (gameFolder != null) validateGameFolder();
     }
 
     private TextView addStatus(LinearLayout root, String text) {
@@ -111,6 +124,49 @@ public class MainActivity extends Activity {
         startActivityForResult(intent, PICK_GAME_FOLDER);
     }
 
+    private void validateGameFolder() {
+        validGameFolder = false;
+        if (gameFolder == null) {
+            folderStatus.setText("Carpeta del juego: No seleccionada");
+            structureStatus.setText("Estructura: selecciona la carpeta principal");
+            return;
+        }
+
+        DocumentFile root = DocumentFile.fromTreeUri(this, gameFolder);
+        if (root == null || !root.isDirectory()) {
+            folderStatus.setText("Carpeta del juego: No se puede abrir");
+            structureStatus.setText("Estructura: acceso no disponible; vuelve a importar la carpeta");
+            return;
+        }
+
+        DocumentFile exe = root.findFile("TEW2.exe");
+        DocumentFile base = root.findFile("base");
+        boolean hasExe = exe != null && exe.isFile();
+        boolean hasBase = base != null && base.isDirectory();
+        boolean hasPackage = false;
+
+        if (hasBase) {
+            for (DocumentFile item : base.listFiles()) {
+                if (item.isFile() && item.getName() != null && item.getName().toLowerCase().endsWith(".pkr")) {
+                    hasPackage = true;
+                    break;
+                }
+            }
+        }
+
+        folderStatus.setText("Carpeta del juego: " + root.getName());
+        if (hasExe && hasBase && hasPackage) {
+            validGameFolder = true;
+            structureStatus.setText("Estructura: reconocida (TEW2.exe + base + paquetes PKR)");
+        } else {
+            String missing = "";
+            if (!hasExe) missing += " TEW2.exe";
+            if (!hasBase) missing += " base/";
+            if (hasBase && !hasPackage) missing += " archivos .pkr";
+            structureStatus.setText("Estructura incompleta. Falta:" + missing);
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
@@ -123,7 +179,7 @@ public class MainActivity extends Activity {
                 gameFolder = uri;
                 getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                     .putString("game_folder", uri.toString()).apply();
-                folderStatus.setText("Carpeta del juego: Seleccionada");
+                validateGameFolder();
             }
         }
     }
