@@ -1,0 +1,31 @@
+diff --git a/app/src/main/java/com/winlator/cmod/core/WineInfo.java b/app/src/main/java/com/winlator/cmod/core/WineInfo.java
+index 0000000..0000000 100644
+--- a/app/src/main/java/com/winlator/cmod/core/WineInfo.java
++++ b/app/src/main/java/com/winlator/cmod/core/WineInfo.java
+@@ -111,6 +111,20 @@ public class WineInfo implements Parcelable {
+ 
+         Log.d("WineInfo", "Creating WineInfo from identifier " + identifier);
+ 
++        // TEW2 fixed runtime: bypass the upstream package registry/default
++        // profile and resolve only the hash-verified Proton 11.0-3 package.
++        if ("proton-11.0-3-arm64ec".equals(identifier)) {
++            File profileDir = new File(imageFs.getRootDir(), "opt/proton-11.0-3-arm64ec");
++            try {
++                File canonicalProfile = profileDir.getCanonicalFile();
++                File canonicalOpt = new File(imageFs.getRootDir(), "opt").getCanonicalFile();
++                File wine = new File(canonicalProfile, "bin/wine").getCanonicalFile();
++                if (canonicalProfile.toPath().startsWith(canonicalOpt.toPath())
++                        && wine.toPath().startsWith(canonicalProfile.toPath())
++                        && wine.isFile() && wine.canExecute()) {
++                    return new WineInfo("proton", "11.0", "3", "arm64ec", canonicalProfile.getPath());
++                }
++            } catch (Exception error) {
++                Log.e("WineInfo", "Unable to resolve TEW2 Proton 11.0-3 profile", error);
++            }
++            // A missing/invalid fixed profile must not fall through to 11.0-7.
++            return new WineInfo("proton", "11.0", "3", "arm64ec", "");
++        }
++
+         if (identifier.equals(MAIN_WINE_VERSION.identifier())) return new WineInfo(MAIN_WINE_VERSION.type, MAIN_WINE_VERSION.version, MAIN_WINE_VERSION.subversion, MAIN_WINE_VERSION.arch, imageFs.getRootDir().getPath() + "/opt/" + MAIN_WINE_VERSION.identifier());
+ 
+         ContentProfile wineProfile = contentsManager.getProfileByEntryName(identifier);
