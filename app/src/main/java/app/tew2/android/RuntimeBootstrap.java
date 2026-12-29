@@ -81,10 +81,21 @@ public final class RuntimeBootstrap {
     private static Result installBlocking(Context context, Listener listener) throws Exception {
         File rootfs = new File(context.getFilesDir(), "rootfs");
         File box64 = new File(rootfs, "usr/local/bin/box64");
-        if (new File(rootfs, "usr/bin/env").isFile() && box64.isFile()) {
+        File runtimeMarker = new File(rootfs, ".tew2-runtime-version");
+        String installedMarker = "";
+        if (runtimeMarker.isFile()) {
+            try (InputStream markerInput = new FileInputStream(runtimeMarker)) {
+                byte[] markerBytes = new byte[(int) Math.min(runtimeMarker.length(), 4096)];
+                int markerLength = markerInput.read(markerBytes);
+                if (markerLength > 0) installedMarker = new String(markerBytes, 0, markerLength, StandardCharsets.UTF_8);
+            } catch (Exception ignored) { }
+        }
+        boolean completeBase = installedMarker.contains("rootfs-patches-pinned")
+                && installedMarker.contains("pulseaudio-pinned");
+        if (new File(rootfs, "usr/bin/env").isFile() && box64.isFile() && completeBase) {
             boolean test = testBox64(box64, rootfs);
             return new Result(true, test, test
-                    ? "Runtime base encontrado. Box64 respondió a --version."
+                    ? "Runtime base completo encontrado. RootFS, parches, audio y Box64 están instalados."
                     : "Runtime base encontrado, pero Box64 no superó la prueba de ejecución.");
         }
 
