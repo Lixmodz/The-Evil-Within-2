@@ -265,3 +265,18 @@ This closes the app-side ambiguity at preflight, but it is not yet the engine in
 A source patch is now stored at `patches/winlator-tew2-proton-11.0-3.patch`. It adds a dedicated `WineInfo.fromIdentifier()` branch for the exact TEW2 identifier. The branch resolves only `imagefs/opt/proton-11.0-3-arm64ec`, checks canonical path containment and executable `bin/wine`, and returns an empty path for a missing/invalid package. It deliberately does not fall through to the engine's default Proton 11.0-7.
 
 The patch is a migration artifact for the pinned upstream submodule; it is not automatically applied to the current APK, because the Winlator engine is not yet compiled into the TEW2 app. Before engine integration, CI must verify that the patch applies cleanly to the pinned commit. When integration begins, the build must apply this patch to the checked-out engine source and add a runtime assertion that the created container's `wineVersion` and resolved `WineInfo.identifier()` both equal `proton-11.0-3-arm64ec`.
+
+
+## Upstream 5.1 review — migration remains pinned to 5.0 for now
+
+A release review on 2026-12-29 found Winlator-Ludashi 5.1 (tag `5.1`, release commit `99a1bc0`, published 2026-12-25). Its release notes describe a rewritten native X++ backend, DisplayX as the default renderer, and updates to Freedreno, PulseAudio 17/Oboe and ALSA.
+
+The 5.1 Gradle application module and Android manifest still retain the same broad app-integration shape: it remains an Android application with Winlator's own Application class, activities, services, resources and native CMake project. It is not a drop-in Android library for this launcher. Its CMake project also retains the large X server/renderer/native dependency graph.
+
+Decision:
+- Keep the TEW2 submodule pinned to the already-audited 5.0 commit until the 5.1 Java/Kotlin API, native ABI, ImageFS assets, and launch lifecycle have been diffed and tested as a coherent migration.
+- Do not move the submodule pointer to 5.1 solely because it is newer. That would invalidate the existing source-level audit and Proton resolver patch assumptions without delivering a working TEW2 launch path.
+- When the migration begins, inventory the smallest coherent backend. The 5.1 X++/DisplayX path may be evaluated as a renderer option, but it must include its JNI/native sources, Android lifecycle, guest environment and audio initialization; do not cherry-pick the activity or renderer class alone.
+- Keep the existing TEW2-only container and fixed-executable constraints. No generic Winlator home screen, storefront, game picker or user-defined shortcuts are to be exposed.
+
+This is a source/configuration review only. No 5.1 engine code has been merged into TEW2, no runtime was replaced, and no gameplay capability is claimed.
