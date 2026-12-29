@@ -1,0 +1,3 @@
+[submodule "engine/winlator-ludashi"]
+	path = engine/winlator-ludashi
+	url = https://github.com/StevenMXZ/Winlator-Ludashi.git
