@@ -70,6 +70,13 @@ jobs:
           grep -q 'cameraInput.cancel()' app/src/main/java/app/tew2/android/CameraTouchView.java
           grep -q 'findPointerIndex(activePointerId)' app/src/main/java/app/tew2/android/TouchCameraInput.java
           grep -q 'ACTION_CANCEL' app/src/main/java/app/tew2/android/TouchCameraInput.java
+          test -f app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
+          grep -q 'new File(files, "imagefs")' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
+          grep -q '".img_version"' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
+          grep -q 'OsConstants.S_ISLNK(mode)' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
+          grep -q 'WinlatorContainerPreflight.inspect(app)' app/src/main/java/app/tew2/android/GameFolderInstaller.java
+          grep -q 'ContainerManager y su perfil Proton 11.0-3 ARM64EC' app/src/main/java/app/tew2/android/GameFolderInstaller.java
+          grep -q 'First container-contract implementation' docs/XSERVER-MIGRATION-AUDIT.md
           echo "Pinned Winlator source, display activity, Vulkan build target and license notices are present."
 
       - name: Set up Java
