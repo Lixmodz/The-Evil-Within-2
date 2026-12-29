@@ -58,6 +58,10 @@ jobs:
           grep -q 'Follow-up: ImageFS metadata and HOME layout are also incompatible' docs/WINLATOR-INTEGRATION.md
           grep -q 'neither 26 nor 31 may be written' docs/WINLATOR-INTEGRATION.md
           grep -q 'Proton 11.0-3 ARM64EC' docs/WINLATOR-INTEGRATION.md
+          grep -q 'TEW2 touch camera control — required behavior' docs/ENGINE_INTEGRATION.md
+          grep -q 'handleTouchscreenEvent' "$ENGINE/app/src/main/java/com/winlator/cmod/widget/TouchpadView.java"
+          grep -q 'handleTouchMove' "$ENGINE/app/src/main/java/com/winlator/cmod/widget/TouchpadView.java"
+          grep -q 'mouseEvent(MouseEventFlags.MOVE' "$ENGINE/app/src/main/java/com/winlator/cmod/widget/TouchpadView.java"
           echo "Pinned Winlator source, display activity, Vulkan build target and license notices are present."
 
       - name: Set up Java
