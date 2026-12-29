@@ -1,0 +1,130 @@
+package app.tew2.android;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+
+/**
+ * Creates and validates the one permitted Winlator desktop shortcut.
+ *
+ * The target is deliberately fixed to the TEW2 installation below the active
+ * Winlator HOME. This class does not create containers or start XServer.
+ */
+public final class WinlatorTew2Shortcut {
+    public static final String FILE_NAME = "The Evil Within 2.desktop";
+    private static final String RELATIVE_GAME_PATH = "games/TheEvilWithin2";
+    private static final String EXEC_PATH = "Z:\\\\home\\\\xuser\\\\games\\\\TheEvilWithin2\\\\TEW2.exe";
+
+    public static final class Result {
+        public final boolean valid;
+        public final String message;
+        public final File desktopFile;
+        public final File executable;
+
+        private Result(boolean valid, String message, File desktopFile, File executable) {
+            this.valid = valid;
+            this.message = message;
+            this.desktopFile = desktopFile;
+            this.executable = executable;
+        }
+    }
+
+    private WinlatorTew2Shortcut() {}
+
+    public static Result create(File imageRoot, int containerId, File gameDirectory) {
+        if (imageRoot == null || containerId < 1 || gameDirectory == null) {
+            return fail("Faltan datos del contenedor TEW2.");
+        }
+        try {
+            File home = new File(imageRoot, "home").getCanonicalFile();
+            File containerRoot = new File(home, "xuser-" + containerId).getCanonicalFile();
+            File expectedGame = new File(containerRoot, RELATIVE_GAME_PATH).getCanonicalFile();
+            File suppliedGame = gameDirectory.getCanonicalFile();
+            if (!suppliedGame.equals(expectedGame) || !suppliedGame.isDirectory()) {
+                return fail("La carpeta del juego no coincide con HOME/games/TheEvilWithin2.");
+            }
+            GameIdentityValidator.Result identity = GameIdentityValidator.validate(suppliedGame);
+            if (!identity.valid) return fail("Juego rechazado: " + identity.message);
+
+            File executable = new File(suppliedGame, "TEW2.exe").getCanonicalFile();
+            if (!executable.toPath().startsWith(suppliedGame.toPath()) || !executable.isFile()) {
+                return fail("TEW2.exe no está dentro de la carpeta validada.");
+            }
+            File desktop = new File(containerRoot,
+                    ".wine/drive_c/users/xuser/Desktop").getCanonicalFile();
+            File desktopExpected = new File(containerRoot,
+                    ".wine/drive_c/users/xuser/Desktop").getAbsoluteFile();
+            if (!desktop.equals(desktopExpected.getCanonicalFile()) || !desktopExpected.mkdirs()
+                    && !desktopExpected.isDirectory()) {
+                return fail("No se pudo resolver el escritorio del contenedor.");
+            }
+            File shortcut = new File(desktop, FILE_NAME);
+            String data = "[Desktop Entry]\n"
+                    + "Type=Application\n"
+                    + "Name=The Evil Within 2\n"
+                    + "Exec=wine \"" + EXEC_PATH + "\"\n"
+                    + "Path=" + EXEC_PATH.substring(0, EXEC_PATH.lastIndexOf('\\\\')) + "\n"
+                    + "Terminal=false\n"
+                    + "StartupNotify=true\n"
+                    + "container_id:" + containerId + "\n";
+            File temporary = new File(desktop, FILE_NAME + ".tmp");
+            try (FileOutputStream output = new FileOutputStream(temporary)) {
+                output.write(data.getBytes(StandardCharsets.UTF_8));
+                output.getFD().sync();
+            }
+            if (shortcut.exists() && !shortcut.delete()) {
+                temporary.delete();
+                return fail("No se pudo reemplazar el acceso directo TEW2 anterior.");
+            }
+            if (!temporary.renameTo(shortcut)) {
+                temporary.delete();
+                return fail("No se pudo guardar el acceso directo TEW2.");
+            }
+            return inspect(imageRoot, containerId, suppliedGame, shortcut);
+        } catch (Exception error) {
+            return fail("No se pudo crear el acceso directo fijo: " + error.getMessage());
+        }
+    }
+
+    public static Result inspect(File imageRoot, int containerId, File gameDirectory, File shortcut) {
+        try {
+            if (imageRoot == null || containerId < 1 || gameDirectory == null || shortcut == null) {
+                return fail("Faltan datos para validar el acceso directo.");
+            }
+            File containerRoot = new File(new File(imageRoot, "home"), "xuser-" + containerId).getCanonicalFile();
+            File expectedGame = new File(containerRoot, RELATIVE_GAME_PATH).getCanonicalFile();
+            File suppliedGame = gameDirectory.getCanonicalFile();
+            File expectedShortcut = new File(containerRoot,
+                    ".wine/drive_c/users/xuser/Desktop/" + FILE_NAME).getCanonicalFile();
+            File actualShortcut = shortcut.getCanonicalFile();
+            if (!expectedGame.equals(suppliedGame) || !actualShortcut.equals(expectedShortcut)
+                    || !actualShortcut.isFile()) {
+                return fail("El acceso directo no pertenece al contenedor o al juego TEW2 fijo.");
+            }
+            GameIdentityValidator.Result identity = GameIdentityValidator.validate(suppliedGame);
+            if (!identity.valid) return fail("Juego rechazado: " + identity.message);
+            File executable = new File(suppliedGame, "TEW2.exe").getCanonicalFile();
+            if (!executable.isFile() || !executable.toPath().startsWith(suppliedGame.toPath())) {
+                return fail("El ejecutable TEW2 no es válido.");
+            }
+            String text = new String(java.nio.file.Files.readAllBytes(actualShortcut.toPath()),
+                    StandardCharsets.UTF_8);
+            String expectedExec = "Exec=wine \"" + EXEC_PATH + "\"";
+            String expectedId = "container_id:" + containerId;
+            if (!text.contains(expectedExec) || !text.contains(expectedId)
+                    || text.contains("wfm.exe") || text.contains("steam://")
+                    || text.contains("http://") || text.contains("https://")) {
+                return fail("El acceso directo fue modificado o no apunta al TEW2 fijo.");
+            }
+            return new Result(true, "Acceso directo fijo de The Evil Within 2 verificado.",
+                    actualShortcut, executable);
+        } catch (Exception error) {
+            return fail("No se pudo validar el acceso directo: " + error.getMessage());
+        }
+    }
+
+    private static Result fail(String message) {
+        return new Result(false, message, null, null);
+    }
+}
