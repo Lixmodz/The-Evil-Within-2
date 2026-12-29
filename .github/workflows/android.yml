@@ -130,6 +130,8 @@ jobs:
           grep -q 'container_id:' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
           grep -q 'GameIdentityValidator.validate(suppliedGame)' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
           grep -q 'expectedShortcut' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
+          grep -q 'Files.isSymbolicLink(activeHome.toPath())' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
+          grep -q 'activeHome.getCanonicalFile().equals(containerRoot)' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
           grep -q 'wfm.exe' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
           echo "Pinned Winlator source, display activity, Vulkan build target and license notices are present."
 
