@@ -9,6 +9,7 @@ import android.content.Context;
 public final class RuntimePackageCoordinator {
     public interface Callback {
         void onProgress(String message);
+        void onPackagesStaged(String message);
         void onComplete(boolean success, String message);
     }
 
@@ -73,6 +74,10 @@ public final class RuntimePackageCoordinator {
                                             return;
                                         }
 
+                                        String stagedMessage = "Paquetes fijados extraídos y enlazados; prefijo Bionic preparado. "
+                                                + imageFs.message + " " + link.message + " " + prefix.message
+                                                + " La prueba Wine y la integración gráfica/audio aún no certifican el arranque.";
+                                        if (callback != null) callback.onPackagesStaged(stagedMessage);
                                         progress(callback, "Prefijo y DLL activados. Ejecutando diagnóstico Wine…");
                                         BionicWineProbe.Result probe = BionicWineProbe.run(context);
                                         String diagnostic = probe.passed
