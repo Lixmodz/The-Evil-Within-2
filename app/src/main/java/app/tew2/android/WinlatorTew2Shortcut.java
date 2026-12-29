@@ -38,6 +38,14 @@ public final class WinlatorTew2Shortcut {
         try {
             File home = new File(imageRoot, "home").getCanonicalFile();
             File containerRoot = new File(home, "xuser-" + containerId).getCanonicalFile();
+            if (!containerRoot.toPath().startsWith(home.toPath()) || !containerRoot.isDirectory()) {
+                return fail("El directorio del contenedor sale de HOME o no existe.");
+            }
+            File activeHome = new File(home, "xuser");
+            if (!java.nio.file.Files.isSymbolicLink(activeHome.toPath())
+                    || !activeHome.getCanonicalFile().equals(containerRoot)) {
+                return fail("El alias HOME activo no apunta al contenedor TEW2 seleccionado.");
+            }
             File expectedGame = new File(containerRoot, RELATIVE_GAME_PATH).getCanonicalFile();
             File suppliedGame = gameDirectory.getCanonicalFile();
             if (!suppliedGame.equals(expectedGame) || !suppliedGame.isDirectory()) {
@@ -54,8 +62,9 @@ public final class WinlatorTew2Shortcut {
                     ".wine/drive_c/users/xuser/Desktop").getCanonicalFile();
             File desktopExpected = new File(containerRoot,
                     ".wine/drive_c/users/xuser/Desktop").getAbsoluteFile();
-            if (!desktop.equals(desktopExpected.getCanonicalFile()) || !desktopExpected.mkdirs()
-                    && !desktopExpected.isDirectory()) {
+            if (!desktop.toPath().startsWith(containerRoot.toPath())
+                    || !desktopExpected.mkdirs() && !desktopExpected.isDirectory()
+                    || !desktopExpected.getCanonicalFile().toPath().startsWith(containerRoot.toPath())) {
                 return fail("No se pudo resolver el escritorio del contenedor.");
             }
             File shortcut = new File(desktop, FILE_NAME);
@@ -91,7 +100,14 @@ public final class WinlatorTew2Shortcut {
             if (imageRoot == null || containerId < 1 || gameDirectory == null || shortcut == null) {
                 return fail("Faltan datos para validar el acceso directo.");
             }
-            File containerRoot = new File(new File(imageRoot, "home"), "xuser-" + containerId).getCanonicalFile();
+            File home = new File(imageRoot, "home").getCanonicalFile();
+            File containerRoot = new File(home, "xuser-" + containerId).getCanonicalFile();
+            File activeHome = new File(home, "xuser");
+            if (!containerRoot.toPath().startsWith(home.toPath()) || !containerRoot.isDirectory()
+                    || !java.nio.file.Files.isSymbolicLink(activeHome.toPath())
+                    || !activeHome.getCanonicalFile().equals(containerRoot)) {
+                return fail("El contenedor no es el HOME activo válido.");
+            }
             File expectedGame = new File(containerRoot, RELATIVE_GAME_PATH).getCanonicalFile();
             File suppliedGame = gameDirectory.getCanonicalFile();
             File expectedShortcut = new File(containerRoot,
