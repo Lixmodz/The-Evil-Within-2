@@ -18,6 +18,9 @@ import android.widget.TextView;
 import androidx.documentfile.provider.DocumentFile;
 
 public class MainActivity extends Activity {
+    private static boolean NATIVE_VULKAN_AVAILABLE = false;
+    static { try { System.loadLibrary("tew2vulkan"); NATIVE_VULKAN_AVAILABLE = true; } catch (Throwable ignored) { NATIVE_VULKAN_AVAILABLE = false; } }
+    private static native String getVulkanReport();
     private static final int PICK_GAME_FOLDER = 4101;
     private static final String PREFS = "tew2_settings";
     private TextView folderStatus;
@@ -126,11 +129,16 @@ public class MainActivity extends Activity {
         boolean vulkanLevel = pm.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_LEVEL);
         boolean vulkanVersion = pm.hasSystemFeature(PackageManager.FEATURE_VULKAN_HARDWARE_VERSION);
 
+        String nativeReport = "Prueba Vulkan nativa: no disponible";
+        if (NATIVE_VULKAN_AVAILABLE) {
+            try { nativeReport = getVulkanReport(); }
+            catch (Throwable error) { nativeReport = "Error Vulkan: " + error.getClass().getSimpleName(); }
+        }
         String report = "Android: " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")"
             + "\nABI: " + abiText
             + "\nRAM detectada: " + totalRamGb + " GB"
             + "\nVulkan declarado por Android: " + ((vulkanLevel || vulkanVersion) ? "Sí" : "No detectado")
-            + "\nGPU/driver exacto: requiere prueba nativa Vulkan"
+            + "\n" + nativeReport
             + "\nBox64/Wine/DXVK: todavía no integrados";
         deviceStatus.setText(report);
     }
