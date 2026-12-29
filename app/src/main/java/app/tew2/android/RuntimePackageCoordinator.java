@@ -59,9 +59,16 @@ public final class RuntimePackageCoordinator {
                                             complete(callback, false, imageFs.message);
                                             return;
                                         }
+                                        progress(callback, "ImageFS Bionic preparada. Enlazando Proton dentro de opt/…");
+                                        BionicProtonLinker.Result link = BionicProtonLinker.link(context);
+                                        if (!link.linked) {
+                                            complete(callback, false, link.message + " Los paquetes descargados se conservan; falta resolver el enlace antes de continuar.");
+                                            return;
+                                        }
                                         complete(callback, true,
                                             "Proton 11.0-3, FEXCore 2611 y DXVK 2.6.1 preparados. " +
-                                            imageFs.message + " Pendiente: instalar redirect/extras, enlazar Proton, crear el prefijo Wine, activar FEX/DXVK y validar el arranque.");
+                                            imageFs.message + " " + link.message +
+                                            " Pendiente: instalar redirect/extras, crear el prefijo Wine, activar FEX/DXVK y validar el arranque.");
                                     }
                                 });
                             }
