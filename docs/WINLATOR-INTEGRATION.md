@@ -102,3 +102,16 @@ The next adapter must respect the actual Winlator persistence model:
 7. Add CI tests for container metadata, desktop-entry target containment, fixed executable enforcement, and rejection of any shortcut whose canonical target is not the validated TEW2 installation.
 
 This audit establishes the upstream storage/launch contract only. It does not mean the TEW2 container factory or shortcut adapter has been implemented.
+
+
+## Critical Proton profile mismatch found in upstream defaults
+
+The pinned Winlator 5.0 source declares `WineInfo.MAIN_WINE_VERSION` as Proton **11.0-7 ARM64EC**, and its container creation path calls `WineInfo.fromIdentifier()` before extracting the prefix pack. This is not the TEW2 project's pinned Proton **11.0-3 ARM64EC**.
+
+Consequences:
+- Passing the upstream default identifier into `ContainerManager.createContainerAsync()` would select the wrong Proton version.
+- The current TEW2 installer places its Proton package in its own shared runtime location; that does not automatically register it in Winlator's `ContentsManager` profile registry or at the path expected by `WineInfo.fromIdentifier()`.
+- A valid TEW2 container factory must explicitly register/resolve the already-installed 11.0-3 profile and its matching prefix pack, or adapt the upstream container creation/extraction path to use the verified TEW2 runtime paths. It must fail closed if it resolves 11.0-7 or another version.
+- The runtime adapter must verify the actual executable/library paths and profile metadata, not just compare a display label.
+
+Do not use the Winlator default Wine identifier for TEW2. Keep the project pin at Proton 11.0-3 ARM64EC, DXVK 2.6.1 and FEXCore 2611. This mismatch is another reason the upstream container creator cannot be called unchanged.
