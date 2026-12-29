@@ -49,6 +49,14 @@ jobs:
           grep -q 'imagefs_bionic' app/src/main/java/app/tew2/android/BionicImageFsInstaller.java
           grep -q 'Newly verified ImageFS root-path incompatibility' docs/WINLATOR-INTEGRATION.md
           grep -q 'never write a guessed version number' docs/WINLATOR-INTEGRATION.md
+          grep -q 'LATEST_VERSION = 26' "$ENGINE/app/src/main/java/com/winlator/cmod/xenvironment/ImageFsInstaller.java"
+          grep -q 'createImgVersionFile(LATEST_VERSION)' "$ENGINE/app/src/main/java/com/winlator/cmod/xenvironment/ImageFsInstaller.java"
+          grep -q 'homeDir = new File(rootDir, "home")' "$ENGINE/app/src/main/java/com/winlator/cmod/container/ContainerManager.java"
+          grep -q 'ImageFs.USER + "-" + container.id' "$ENGINE/app/src/main/java/com/winlator/cmod/container/ContainerManager.java"
+          grep -q 'home/xuser' app/src/main/java/app/tew2/android/BionicPrefixInstaller.java
+          grep -q 'home/xuser' app/src/main/java/app/tew2/android/GameFolderInstaller.java
+          grep -q 'Follow-up: ImageFS metadata and HOME layout are also incompatible' docs/WINLATOR-INTEGRATION.md
+          grep -q 'neither 26 nor 31 may be written' docs/WINLATOR-INTEGRATION.md
           grep -q 'Proton 11.0-3 ARM64EC' docs/WINLATOR-INTEGRATION.md
           echo "Pinned Winlator source, display activity, Vulkan build target and license notices are present."
 
