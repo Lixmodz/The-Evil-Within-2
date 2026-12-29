@@ -17,7 +17,6 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.concurrent.Executors;
 
 /**
@@ -175,7 +174,7 @@ public final class BionicImageFsInstaller {
             while ((entry = tar.getNextTarEntry()) != null) {
                 if (++entries > MAX_ENTRIES) throw new Exception("ImageFS contiene demasiadas entradas.");
                 if (!tar.canReadEntryData(entry)) throw new Exception("Entrada TAR no legible.");
-                String name = entry.getName().replace('\\\\', '/');
+                String name = entry.getName().replace('\\', '/');
                 while (name.startsWith("./")) name = name.substring(2);
                 if (name.isEmpty() || name.equals(".")) continue;
                 Path output = root.resolve(name).normalize();
