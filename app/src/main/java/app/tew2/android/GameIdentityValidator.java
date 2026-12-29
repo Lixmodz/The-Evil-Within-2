@@ -13,7 +13,13 @@ import java.util.Set;
  */
 public final class GameIdentityValidator {
     private static final String[] REQUIRED_ARCHIVES = {
-        "common.pkr", "cached.pkr", "title.pkr"
+        "box.pkr", "cached.pkr", "common.pkr", "st02_main.pkr", "st03_main.pkr", "title.pkr"
+    };
+    private static final String[] REQUIRED_FILES = {
+        "TEW2.exe", "TEW2.cdx", "bink2w64.dll", "d3dcompiler_47.dll", "steam_api64.dll"
+    };
+    private static final String[] REQUIRED_DIRECTORIES = {
+        "base", "patch", "virtualtextures"
     };
 
     public static final class Result {
@@ -30,9 +36,12 @@ public final class GameIdentityValidator {
 
     public static Result validate(DocumentFile root) {
         if (root == null || !root.isDirectory()) return fail("No es una carpeta válida.");
-        boolean exe = hasFile(root, "TEW2.exe");
-        boolean base = hasDirectory(root, "base");
-        boolean cdx = hasFile(root, "TEW2.cdx");
+        for (String name : REQUIRED_FILES) {
+            if (!hasFile(root, name)) return fail("Falta el archivo característico " + name + ".");
+        }
+        for (String name : REQUIRED_DIRECTORIES) {
+            if (!hasDirectory(root, name)) return fail("Falta la carpeta característica " + name + "/.");
+        }
         Set<String> archives = new HashSet<>();
         DocumentFile baseDir = find(root, "base");
         if (baseDir != null && baseDir.isDirectory()) {
@@ -41,25 +50,25 @@ public final class GameIdentityValidator {
                 if (child.isFile() && name != null) archives.add(name.toLowerCase(Locale.ROOT));
             }
         }
-        if (!exe) return fail("Falta el ejecutable TEW2.exe.");
-        if (!cdx) return fail("Falta el archivo de identificación TEW2.cdx.");
-        if (!base) return fail("Falta la carpeta base/.");
         for (String archive : REQUIRED_ARCHIVES) {
-            if (!archives.contains(archive)) return fail("Falta el paquete identificador base/" + archive + ".");
+            if (!archives.contains(archive)) return fail("Falta el paquete característico base/" + archive + ".");
         }
-        return new Result(true, "Firma estructural de The Evil Within 2 reconocida.");
+        return new Result(true, "Estructura de The Evil Within 2 (2017) reconocida.");
     }
 
     public static Result validate(File root) {
         if (root == null || !root.isDirectory()) return fail("No es una carpeta válida.");
-        if (!new File(root, "TEW2.exe").isFile()) return fail("Falta el ejecutable TEW2.exe.");
-        if (!new File(root, "TEW2.cdx").isFile()) return fail("Falta el archivo de identificación TEW2.cdx.");
-        File base = new File(root, "base");
-        if (!base.isDirectory()) return fail("Falta la carpeta base/.");
-        for (String archive : REQUIRED_ARCHIVES) {
-            if (!new File(base, archive).isFile()) return fail("Falta el paquete identificador base/" + archive + ".");
+        for (String name : REQUIRED_FILES) {
+            if (!new File(root, name).isFile()) return fail("Falta el archivo característico " + name + ".");
         }
-        return new Result(true, "Firma estructural de The Evil Within 2 reconocida.");
+        for (String name : REQUIRED_DIRECTORIES) {
+            if (!new File(root, name).isDirectory()) return fail("Falta la carpeta característica " + name + "/.");
+        }
+        File base = new File(root, "base");
+        for (String archive : REQUIRED_ARCHIVES) {
+            if (!new File(base, archive).isFile()) return fail("Falta el paquete característico base/" + archive + ".");
+        }
+        return new Result(true, "Estructura de The Evil Within 2 (2017) reconocida.");
     }
 
     private static boolean hasFile(DocumentFile root, String name) {
