@@ -4,8 +4,9 @@ import android.content.Context;
 
 /**
  * Stages the pinned runtime packages in a deterministic order.
- * This is package preparation only: Bionic imagefs setup, Wine prefix creation,
- * DLL activation and an actual game launch are deliberately separate steps.
+ * A successful package download or Wine --version probe is NOT a ready game.
+ * The callback's success flag stays false until prefix setup, component
+ * activation and a real game launch have been implemented and validated.
  */
 public final class RuntimePackageCoordinator {
     public interface Callback {
@@ -67,10 +68,13 @@ public final class RuntimePackageCoordinator {
                                         }
                                         progress(callback, "Enlace Proton listo. Comprobando si Android puede iniciar Wine mediante linker64…");
                                         BionicWineProbe.Result probe = BionicWineProbe.run(context);
-                                        complete(callback, probe.passed,
-                                            "Proton 11.0-3, FEXCore 2611 y DXVK 2.6.1 preparados. " +
+                                        String status = probe.passed
+                                                ? "PRUEBA WINE SUPERADA (solo diagnóstico). "
+                                                : "PRUEBA WINE FALLIDA. ";
+                                        complete(callback, false,
+                                            status + "Proton 11.0-3, FEXCore 2611 y DXVK 2.6.1 están descargados/preparados. " +
                                             imageFs.message + " " + link.message + " " + probe.message +
-                                            " Esta prueba solo valida el inicio de Wine; todavía falta instalar los componentes Bionic autorizados, crear el prefijo, activar FEX/DXVK y probar el juego.");
+                                            " La preparación del juego NO está terminada: faltan los componentes Bionic autorizados, crear e inicializar el prefijo, activar FEX/DXVK y validar el arranque real de The Evil Within 2. JUGAR debe permanecer deshabilitado.");
                                     }
                                 });
                             }
