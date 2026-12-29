@@ -229,7 +229,7 @@ public final class BionicImageFsInstaller {
     }
 
     private static int mode(File file) {
-        try { return Os.stat(file.getAbsolutePath()).st_mode; }
+        try { return Os.lstat(file.getAbsolutePath()).st_mode; }
         catch (Exception ignored) { return 0; }
     }
 }
