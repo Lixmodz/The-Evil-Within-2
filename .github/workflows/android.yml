@@ -44,6 +44,14 @@ jobs:
           grep -q 'createContainerAsync' "$ENGINE/app/src/main/java/com/winlator/cmod/container/ContainerManager.java"
           grep -q 'extractContainerPatternFile' "$ENGINE/app/src/main/java/com/winlator/cmod/container/ContainerManager.java"
           grep -q 'MAIN_WINE_VERSION' "$ENGINE/app/src/main/java/com/winlator/cmod/core/WineInfo.java"
+          grep -q 'DEFAULT_IDENTIFIER = "proton-11.0-7-arm64ec"' "$ENGINE/app/src/main/java/com/winlator/cmod/core/ProtonPackageManager.java"
+          grep -q 'MAIN_WINE_VERSION = new WineInfo("proton", "11.0", "7", "arm64ec"' "$ENGINE/app/src/main/java/com/winlator/cmod/core/WineInfo.java"
+          if grep -q 'new PackageInfo("proton-11.0-3-arm64ec"' "$ENGINE/app/src/main/java/com/winlator/cmod/core/ProtonPackageManager.java"; then
+            echo "Pinned engine package registry unexpectedly changed; re-audit the TEW2 Proton resolver."
+            exit 1
+          fi
+          grep -q 'Proton 11.0-3 registration mismatch' docs/WINLATOR-INTEGRATION.md
+          grep -q 'silently resolve a requested 11.0-3 identifier to the default 11.0-7 profile' docs/WINLATOR-INTEGRATION.md
           grep -q 'new File(context.getFilesDir(), "imagefs")' "$ENGINE/app/src/main/java/com/winlator/cmod/xenvironment/ImageFs.java"
           grep -q 'getImgVersionFile()' "$ENGINE/app/src/main/java/com/winlator/cmod/xenvironment/ImageFs.java"
           grep -q 'imagefs_bionic' app/src/main/java/app/tew2/android/BionicImageFsInstaller.java
