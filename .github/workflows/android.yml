@@ -105,6 +105,8 @@ jobs:
           grep -q 'IDENTIFIER = "proton-11.0-3-arm64ec"' app/src/main/java/app/tew2/android/WinlatorProtonProfile.java
           grep -q 'getCanonicalFile()' app/src/main/java/app/tew2/android/WinlatorProtonProfile.java
           grep -q 'canonicalWine.canExecute()' app/src/main/java/app/tew2/android/WinlatorProtonProfile.java
+          grep -q 'prefixPack.txz' app/src/main/java/app/tew2/android/WinlatorProtonProfile.java
+          grep -q 'stagedPrefixPack' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
           grep -q 'WinlatorProtonProfile.inspect(root)' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
           grep -q 'TEW2 fixed Proton profile resolver' docs/WINLATOR-INTEGRATION.md
           grep -q 'Build.VERSION.SDK_INT < 28' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
