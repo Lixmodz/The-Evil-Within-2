@@ -38,6 +38,9 @@ public final class WinlatorContainerPreflight {
         File usrLib = new File(root, "usr/lib");
         File home = new File(root, "home");
         File activeHome = new File(home, "xuser");
+        File proton11_0_3 = new File(root, "opt/proton-11.0-3-arm64ec");
+        File protonWine = new File(proton11_0_3, "bin/wine");
+        File nativeRenderer = new File(context.getApplicationInfo().nativeLibraryDir, "libvulkan_renderer.so");
         File bionicRoot = new File(files, "imagefs_bionic");
 
         if (bionicRoot.isDirectory() && !root.isDirectory()) {
@@ -53,6 +56,28 @@ public final class WinlatorContainerPreflight {
         if (!home.isDirectory()) {
             return blocked(root, activeHome,
                     "ImageFS existe, pero falta home/. El contenedor debe crearse con ContainerManager.");
+        }
+
+        // Winlator-Ludashi 5.0 defaults to Proton 11.0-7. TEW2 is pinned to
+        // 11.0-3, so never accept the engine default as an implicit fallback.
+        if (!proton11_0_3.isDirectory() || !protonWine.isFile()) {
+            return blocked(root, activeHome,
+                    "Falta Proton 11.0-3 ARM64EC dentro de imagefs/opt/proton-11.0-3-arm64ec. "
+                    + "Winlator-Ludashi 5.0 usa 11.0-7 como predeterminado; no se aceptará ese fallback.");
+        }
+
+        // Verify that the real upstream display activity and Vulkan renderer
+        // are compiled into this APK before allowing container staging.
+        try {
+            Class.forName("com.winlator.cmod.XServerDisplayActivity", false,
+                    context.getClassLoader());
+        } catch (ClassNotFoundException missing) {
+            return blocked(root, activeHome,
+                    "Falta XServerDisplayActivity compilada dentro del APK TEW2.");
+        }
+        if (!nativeRenderer.isFile()) {
+            return blocked(root, activeHome,
+                    "Falta libvulkan_renderer.so en el APK TEW2; el renderer upstream aún no está integrado.");
         }
 
         int mode;
