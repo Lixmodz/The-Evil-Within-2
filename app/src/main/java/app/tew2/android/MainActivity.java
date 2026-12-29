@@ -23,6 +23,7 @@ public class MainActivity extends Activity {
     private static final String PREFS = "tew2_settings";
     private Uri gameFolder;
     private boolean validGameFolder;
+    private boolean runtimePreparationStarted;
     private TextView folderName;
     private TextView folderDetails;
     private TextView runtimeDetails;
@@ -109,7 +110,7 @@ public class MainActivity extends Activity {
         content.addView(gameCard, matchWrap());
 
         LinearLayout runtimeCard = card();
-        runtimeDetails = text("Runtime fijo: Proton 11.0-3 ARM64EC · DXVK 2.6.1 · FEXCore\nIntegración del entorno de ejecución pendiente.", 12, 0xFFB7B7B7, false);
+        runtimeDetails = text("Runtime fijo: Proton 11.0-3 ARM64EC · DXVK 2.6.1 · FEXCore\nSe preparará automáticamente al reconocer el juego.", 12, 0xFFB7B7B7, false);
         runtimeCard.addView(runtimeDetails);
         content.addView(runtimeCard, matchWrap());
 
@@ -197,6 +198,7 @@ public class MainActivity extends Activity {
         if (hasExe && hasBase && hasPkr) {
             validGameFolder = true;
             updateFolder(root.getName(), "Carpeta reconocida: TEW2.exe, base/ y paquetes PKR.");
+            startRuntimePreparation();
         } else {
             String missing = "Falta:";
             if (!hasExe) missing += " TEW2.exe";
@@ -204,6 +206,29 @@ public class MainActivity extends Activity {
             if (hasBase && !hasPkr) missing += " archivos .pkr";
             updateFolder(root.getName(), "Estructura incompleta. " + missing);
         }
+    }
+
+
+    private void startRuntimePreparation() {
+        if (!validGameFolder || runtimePreparationStarted) return;
+        runtimePreparationStarted = true;
+        if (runtimeDetails != null) runtimeDetails.setText("Preparando runtime integrado…");
+        RuntimePackageCoordinator.prepare(this, new RuntimePackageCoordinator.Callback() {
+            @Override public void onProgress(String message) {
+                runOnUiThread(() -> {
+                    if (runtimeDetails != null) runtimeDetails.setText(message);
+                });
+            }
+
+            @Override public void onComplete(boolean success, String message) {
+                runOnUiThread(() -> {
+                    if (runtimeDetails != null) {
+                        runtimeDetails.setText((success ? "PAQUETES PREPARADOS\n" : "PREPARACIÓN INCOMPLETA\n") + message);
+                    }
+                    // JUGAR remains disabled until Bionic, prefix activation and real launch are validated.
+                });
+            }
+        });
     }
 
     private void updateFolder(String name, String details) {
