@@ -216,7 +216,7 @@ public class MainActivity extends Activity {
                 runtimePackagesStaged = true;
                 runtimeStatusMessage = message;
                 runOnUiThread(() -> {
-                    if (runtimeDetails != null) runtimeDetails.setText(message + "\nPreparando copia local del juego…");
+                    if (runtimeDetails != null) runtimeDetails.setText(message + "\nVerificando ImageFS, Proton 11.0-3, XServer y renderer antes de crear el contenedor…");
                     GameFolderInstaller.install(MainActivity.this, gameFolder, new GameFolderInstaller.Callback() {
                         @Override public void onProgress(String progress) {
                             runOnUiThread(() -> {
