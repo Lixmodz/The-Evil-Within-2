@@ -102,12 +102,9 @@ public final class WinlatorImageFsBaseInstaller {
         // never replace an unrelated/non-empty ImageFS: it may contain a user's
         // container HOME, prefixes or game data even when its version marker is absent.
         File stagedMarker = new File(root, ".tew2-winlator-imagefs-base-staged");
-        if (stagedMarker.isFile()
-                && new File(root, "usr/bin").isDirectory()
-                && new File(root, "usr/lib").isDirectory()
-                && new File(root, "etc").isDirectory()) {
+        if (isRecognizedBaseStage(root, stagedMarker)) {
             return new Result(true, false,
-                    "ImageFS glibc base ya está extraído. Se conserva sin sobrescribir; todavía falta la instalación completa de Winlator.",
+                    "ImageFS glibc base verificado mediante su marcador y SHA-256 de origen. Se conserva sin sobrescribir; todavía falta la instalación completa de Winlator.",
                     root);
         }
         if (root.exists()) {
@@ -164,6 +161,23 @@ public final class WinlatorImageFsBaseInstaller {
                     root);
         } finally {
             deleteTree(work);
+        }
+    }
+
+    private static boolean isRecognizedBaseStage(File root, File marker) {
+        if (!marker.isFile() || isSymlink(marker)
+                || !new File(root, "usr/bin").isDirectory()
+                || !new File(root, "usr/lib").isDirectory()
+                || !new File(root, "etc").isDirectory()) return false;
+        try (java.io.BufferedReader reader =
+                     new java.io.BufferedReader(new java.io.FileReader(marker))) {
+            String source = reader.readLine();
+            String hash = reader.readLine();
+            return "source=Winlator-Ludashi 5.0".equals(source)
+                    && ("archive_sha256=" + ARCHIVE_SHA256).equals(hash)
+                    && reader.readLine() == null;
+        } catch (Exception invalidMarker) {
+            return false;
         }
     }
 
