@@ -71,6 +71,9 @@ public final class ProtonInstaller {
 
     private static Result installBlocking(Context context, Callback callback) throws Exception {
         File sharedProton = new File(context.getFilesDir(), "imagefs_shared/proton");
+        if (!sharedProton.isDirectory() && !sharedProton.mkdirs() && !sharedProton.isDirectory()) {
+            throw new Exception("No se pudo crear imagefs_shared/proton.");
+        }
         File installedRecord = new File(sharedProton, ".tew2-proton-installed");
         if (installedRecord.isFile()) {
             try (InputStream in = new FileInputStream(installedRecord)) {
