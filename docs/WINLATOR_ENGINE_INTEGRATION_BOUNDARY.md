@@ -83,3 +83,17 @@ The documentation/boundary commit passed Android CI:
 - Steps included pinned runtime asset inventory, pinned engine source checks, integration-boundary checks and debug APK build.
 
 A green CI result here means the current TEW2 app builds and its boundary checks pass. It is not an engine-launch or gameplay test.
+
+
+## Implemented extraction stage (TEW2 commits after the boundary audit)
+
+A first, deliberately limited Android library extraction is now present:
+- Gradle module: `:winlator-engine`, plugin `com.android.library`.
+- The module compiles the pinned submodule's complete Java/Kotlin source tree and includes its resource and asset directories.
+- Its manifest is intentionally minimal; the upstream generic launcher manifest is not merged.
+- TEW2's `:app` now depends on `:winlator-engine`.
+- TEW2's minimum SDK was aligned to API 28, matching the upstream engine's declared minimum.
+- `Tew2WinlatorApplication` is the TEW2-owned active Application class. It reproduces the pinned upstream startup hooks: `UiStrings.install`, `ExternalController.initializeBlockedDevices`, and `WinlatorLogcatLogger.syncAppSession`, plus locale-cache invalidation. This avoids subclassing the upstream final `WinlatorApplication`.
+- `WinlatorContainerPreflight` now verifies the upstream Application class is present and that the TEW2-owned adapter is the active Application.
+
+This is a Java/Kotlin + resources/assets extraction stage only. The upstream CMake targets and their transitive native dependencies are not yet built into the APK; the XServer manifest component is not yet merged; no engine container has been created or activated. The native-library, ImageFS, Proton, container, shortcut and XServer launch gates therefore remain closed. The debug APK build must complete successfully before even this source-extraction stage is considered build-verified.
