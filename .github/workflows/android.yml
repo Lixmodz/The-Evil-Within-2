@@ -159,6 +159,8 @@ jobs:
           grep -q 'lib/wine/aarch64-windows' app/src/main/java/app/tew2/android/WinlatorProtonProfile.java
           grep -q 'lib/wine/i386-windows' app/src/main/java/app/tew2/android/WinlatorProtonProfile.java
           grep -q 'stagedPrefixPack' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
+          grep -q 'existingProfile.valid' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
+          grep -q 'installedProfile.valid' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
           grep -q 'WinlatorProtonProfile.inspect(root)' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
           grep -q 'TEW2 fixed Proton profile resolver' docs/WINLATOR-INTEGRATION.md
           grep -q 'Build.VERSION.SDK_INT < 28' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
