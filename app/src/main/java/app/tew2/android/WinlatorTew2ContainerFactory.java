@@ -64,10 +64,15 @@ public final class WinlatorTew2ContainerFactory {
         if (driverId == null || driverId.trim().isEmpty()) {
             throw new Exception("No hay un driver Vulkan seleccionado.");
         }
-        String actualVersion;
-        String configDriverId = driverId;
+
+        // Keep the same policy as Winlator-Ludashi's XServerDisplayActivity:
+        // do not reject container creation when a vendor driver's startup probe
+        // reports Unknown. XServer performs the authoritative probe at launch,
+        // injects AdrenoTools variables only for a verified driver, and otherwise
+        // falls back to the system Vulkan driver.
+        String configDriverId = "System".equalsIgnoreCase(driverId) ? "" : driverId;
+        String actualVersion = "Unknown";
         if ("System".equalsIgnoreCase(driverId)) {
-            configDriverId = "";
             actualVersion = GPUInformation.getStartupVulkanVersion("System", context, null);
         } else {
             AdrenotoolsManager manager = new AdrenotoolsManager(context);
@@ -79,35 +84,21 @@ public final class WinlatorTew2ContainerFactory {
                 throw new Exception("El paquete AdrenoTools seleccionado no está instalado o está incompleto: " + driverId);
             }
             actualVersion = GPUInformation.getStartupVulkanVersion(driverId, context, libraryFile);
-            if (actualVersion == null || "Unknown".equalsIgnoreCase(actualVersion)) {
-                actualVersion = readDeclaredVulkanVersion(new File(driverDir, "meta.json"));
-            }
         }
-        if (actualVersion == null || !actualVersion.matches("[0-9]+\\.[0-9]+\\.[0-9]+")) {
-            throw new Exception("No se pudo verificar la versión Vulkan real del driver " + driverId
-                    + " (detectada: " + actualVersion + ").");
+
+        if (actualVersion == null || !actualVersion.matches("[0-9]+\\\\.[0-9]+\\\\.[0-9]+")) {
+            actualVersion = GPUInformation.getStartupVulkanVersion("System", context, null);
         }
-        String[] parts = actualVersion.split("\\.");
+        if (actualVersion == null || !actualVersion.matches("[0-9]+\\\\.[0-9]+\\\\.[0-9]+")) {
+            throw new Exception("Winlator no pudo obtener una versión Vulkan válida ni del driver seleccionado ni del sistema.");
+        }
+
+        String[] parts = actualVersion.split("\\\\.");
         String apiVersion = parts[0] + "." + parts[1];
         return "vulkanVersion=" + apiVersion + ";version=" + configDriverId
                 + ";blacklistedExtensions=;maxDeviceMemory=0;presentMode=mailbox;syncFrame=0"
                 + ";disablePresentWait=0;resourceType=auto;bcnEmulation=auto"
                 + ";bcnEmulationType=compute;bcnEmulationCache=0;gpuName=Device";
-    }
-
-    private static String readDeclaredVulkanVersion(File metaFile) {
-        try (java.io.FileInputStream in = new java.io.FileInputStream(metaFile)) {
-            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-            byte[] buffer = new byte[4096];
-            int count;
-            while ((count = in.read(buffer)) != -1) {
-                if (out.size() + count > 65536) return null;
-                out.write(buffer, 0, count);
-            }
-            JSONObject meta = new JSONObject(new String(out.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
-            String value = meta.optString("driverVersion", "").replace("Vulkan", "").trim();
-            return value.matches("[0-9]+.[0-9]+.[0-9]+") ? value : null;
-        } catch (Exception ignored) { return null; }
     }
 
     private static void applyPinnedPerformanceProfile(Container container) throws Exception {
