@@ -49,7 +49,7 @@ public final class WinlatorTew2ContainerFactory {
     private static final String CONTAINER_NAME = "The Evil Within 2";
     private static final String SCREEN_SIZE = "1280x720";
     private static final String FEXCORE_VERSION = "2611";
-    private static final String FEXCORE_PRESET = FEXCorePreset.INTERMEDIATE;
+    private static final String FEXCORE_PRESET = FEXCorePreset.PERFORMANCE;
     private static final String DXVK_VERSION = "2.6-2-gplasync";
 
     private static String performanceDxvkConfig() {
