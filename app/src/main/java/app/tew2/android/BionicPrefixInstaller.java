@@ -30,7 +30,7 @@ import java.util.List;
  */
 public final class BionicPrefixInstaller {
     private static final String FEX_VERSION = "2611-ae495b971";
-    private static final String DXVK_VERSION = "2.6.1";
+    private static final String DXVK_VERSION = "2.6-2-gplasync";
     private static final long MIN_FREE_BYTES = 1024L * 1024L * 1024L;
     private static final long MAX_PREFIX_BYTES = 2L * 1024L * 1024L * 1024L;
     private static final int MAX_ENTRIES = 200000;
@@ -356,7 +356,7 @@ public final class BionicPrefixInstaller {
         config.put("variant", "bionic");
         config.put("winePrefix", new File(files, "imagefs_bionic/home/xuser/.wine").getAbsolutePath());
         config.put("home", new File(files, "imagefs_bionic/home/xuser").getAbsolutePath());
-        config.put("proton", "11.0-3-arm64ec");
+        config.put("proton", "11.0-7-arm64ec");
         config.put("fexcore", FEX_VERSION);
         config.put("dxvk", DXVK_VERSION);
         config.put("HODLL64", "libarm64ecfex.dll");
