@@ -19,9 +19,7 @@ jobs:
         shell: bash
         run: bash scripts/patch-winlator-library-res-ids.sh
 
-      - name: Connect TEW2 direct touch camera to XServer
         shell: bash
-        run: bash scripts/patch-winlator-tew2-camera-touch.sh
 
       - name: Replace TEW2 launch splash with corner spinner
         shell: bash
@@ -56,7 +54,6 @@ jobs:
           grep -q 'getIntExtra("container_id"' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
           grep -q 'getStringExtra("shortcut_path"' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
           grep -q 'environment.startEnvironmentComponents()' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
-          grep -q 'if (index < 0) return ".";' scripts/patch-winlator-tew2-camera-touch.sh
           grep -q 'new XServerComponent' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
           grep -q 'new PulseAudioComponent' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
           grep -q 'falls back to' docs/WINLATOR-INTEGRATION.md
@@ -105,14 +102,9 @@ jobs:
           grep -q 'WinlatorContainerPreflight.inspect(app)' app/src/main/java/app/tew2/android/GameFolderInstaller.java
           grep -q 'WinlatorTew2Shortcut.create' app/src/main/java/app/tew2/android/GameFolderInstaller.java
           grep -q 'context, imageRoot, container.containerId, destination' app/src/main/java/app/tew2/android/GameFolderInstaller.java
-          test -f app/src/main/java/app/tew2/android/Tew2ControlsProfileInstaller.java
-          grep -q 'PC Gamepad' app/src/main/java/app/tew2/android/Tew2ControlsProfileInstaller.java
-          grep -q 'MOUSE_MOVE_' app/src/main/java/app/tew2/android/Tew2ControlsProfileInstaller.java
-          grep -q 'leftMovementStick' app/src/main/java/app/tew2/android/Tew2ControlsProfileInstaller.java
           grep -q 'controlsProfile=' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
           grep -q 'hasValidControlsProfile' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
           grep -q 'Files.isSymbolicLink(profile.toPath())' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
-          grep -q 'Files.isSymbolicLink(profileFile.toPath())' app/src/main/java/app/tew2/android/Tew2ControlsProfileInstaller.java
           test -f app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
           grep -q 'OpenGLDriverManager.ensureZinkFallback' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
           grep -q 'AdrenotoolsManager' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
@@ -128,12 +120,8 @@ jobs:
           test -f app/src/main/java/app/tew2/android/WinlatorTew2Launcher.java
           grep -q 'new Intent(activity, XServerDisplayActivity.class)' app/src/main/java/app/tew2/android/WinlatorTew2Launcher.java
           grep -q 'putExtra("shortcut_path"' app/src/main/java/app/tew2/android/WinlatorTew2Launcher.java
-          grep -q 'putExtra("tew2_camera_touch", true)' app/src/main/java/app/tew2/android/WinlatorTew2Launcher.java
-          test -f "$ENGINE/app/src/main/java/com/winlator/cmod/widget/Tew2CameraTouchView.java"
-          grep -q 'getBooleanExtra("tew2_camera_touch", false)' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
           grep -q 'LaunchCorner' "$ENGINE/app/src/main/java/com/winlator/cmod/core/PreloaderDialog.java"
           grep -q 'android:id="@+id/LaunchCorner"' "$ENGINE/app/src/main/res/layout/preloader_dialog.xml"
-          grep -q 'winHandler.mouseEvent(MouseEventFlags.MOVE, outX, outY, 0)' "$ENGINE/app/src/main/java/com/winlator/cmod/widget/Tew2CameraTouchView.java"
           python3 - "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java" <<'PYVERIFY'
           from pathlib import Path
           import sys
