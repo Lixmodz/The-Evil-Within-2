@@ -88,7 +88,14 @@ public final class WinlatorProtonInstaller {
                 File target = new File(opt, IDENTIFIER).getCanonicalFile();
                 File wine = new File(target, "bin/wine");
                 if (wine.isFile()) {
-                    finish(callback, new Result(true, "Proton 11.0-3 ARM64EC ya está instalado en ImageFS.", target));
+                    WinlatorProtonProfile.Result existingProfile =
+                            WinlatorProtonProfile.inspect(canonicalImageRoot);
+                    if (!existingProfile.valid) {
+                        throw new Exception("La instalación Proton existente no sirve para ContainerManager: "
+                                + existingProfile.message);
+                    }
+                    finish(callback, new Result(true,
+                            "Proton 11.0-3 ARM64EC y sus DLL comunes ya están verificados en ImageFS.", target));
                     return;
                 }
 
@@ -125,9 +132,17 @@ public final class WinlatorProtonInstaller {
                     if (backup.exists()) backup.renameTo(target);
                     throw new Exception("No se pudo activar Proton 11.0-3 dentro de ImageFS.");
                 }
+                WinlatorProtonProfile.Result installedProfile =
+                        WinlatorProtonProfile.inspect(canonicalImageRoot);
+                if (!installedProfile.valid) {
+                    deleteTree(target);
+                    if (backup.exists()) backup.renameTo(target);
+                    throw new Exception("El paquete Proton no cumple el contrato de ContainerManager: "
+                            + installedProfile.message);
+                }
                 deleteTree(backup);
                 finish(callback, new Result(true,
-                        "Proton 11.0-3 ARM64EC instalado en imagefs/opt/" + IDENTIFIER + ".", target));
+                        "Proton 11.0-3 ARM64EC, prefixPack y DLL comunes verificados en ImageFS.", target));
             } catch (Exception error) {
                 deleteTree(staging);
                 if (backup != null && backup.exists()) {
