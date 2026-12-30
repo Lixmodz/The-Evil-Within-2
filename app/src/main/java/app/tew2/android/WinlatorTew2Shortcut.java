@@ -165,7 +165,8 @@ public final class WinlatorTew2Shortcut {
             File profile = new File(profiles, "controls-" + id + ".icp").getCanonicalFile();
             if (!profile.toPath().startsWith(profiles.toPath()) || !profile.isFile()
                     || java.nio.file.Files.isSymbolicLink(profile.toPath())) return false;
-            JSONObject json = new JSONObject(java.nio.file.Files.readString(profile.toPath()));
+            JSONObject json = new JSONObject(new String(
+                    java.nio.file.Files.readAllBytes(profile.toPath()), StandardCharsets.UTF_8));
             if (!"The Evil Within 2".equals(json.optString("name"))) return false;
             JSONArray elements = json.optJSONArray("elements");
             if (elements == null) return false;
