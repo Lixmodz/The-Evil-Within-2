@@ -26,7 +26,7 @@ import java.util.concurrent.Executors;
 /** Downloads and validates the pinned DXVK archive. It stages files only; it does not activate Wine overrides. */
 public final class DxvkInstaller {
     private static final String VERSION = "2.6-2-gplasync";
-    private static final String PACKAGE_URL = "https://github.com/Lixmodz/The-Evil-Within-2/releases/download/runtime-v1/dxvk-2.6-2-gplasync.tar.gz";
+    private static final String PACKAGE_URL = "https://github.com/StevenMXZ/Winlator-Contents/raw/refs/heads/main/DXVK/dxvk-2.6-2-gplasync.wcp";
     private static final long PACKAGE_SIZE = 10312443L;
     private static final long MAX_EXTRACTED_BYTES = 256L * 1024L * 1024L;
 
