@@ -227,15 +227,17 @@ public final class BionicPrefixInstaller {
                     if (target.isEmpty()) throw new Exception("Enlace simbólico vacío.");
                     if (target.startsWith("/")) {
                         String rel = root.relativize(outputPath).toString().replace('\\', '/');
-                        if (rel.equalsIgnoreCase("dosdevices/z:") && target.equals("/")) {
+                        String normalizedRel = rel.startsWith(".wine/")
+                                ? rel.substring(".wine/".length()) : rel;
+                        if (normalizedRel.equalsIgnoreCase("dosdevices/z:") && target.equals("/")) {
                             // Standard Wine Z: maps to the Linux filesystem root.
                             links.add(new PendingLink(output, "/"));
-                        } else if (rel.equalsIgnoreCase("dosdevices/d:")
+                        } else if (normalizedRel.equalsIgnoreCase("dosdevices/d:")
                                 && target.equals("/storage/emulated/0/Download")) {
-                            // The upstream prefix was created on a different
-                            // Android device. Map D: to this app's staged TEW2
-                            // directory instead of preserving a host path.
-                            links.add(new PendingLink(output, "../../games/TheEvilWithin2"));
+                            // After the extracted .wine directory is moved to
+                            // HOME/.wine, this relative target resolves to
+                            // HOME/games/TheEvilWithin2 without a host path.
+                            links.add(new PendingLink(output, "../../../games/TheEvilWithin2"));
                         } else {
                             throw new Exception("Enlace absoluto no permitido en prefixPack: "
                                     + rel + " -> " + target);
