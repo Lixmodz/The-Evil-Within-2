@@ -341,7 +341,7 @@ public class MainActivity extends Activity {
                                             + runtimeStatusMessage + "\n" + imageStatus
                                             + "\n" + proton.message + "\n" + copyMessage
                                             + "\nContenedor Proton y copia del juego preparados. JUGAR sigue bloqueado "
-                                            + "hasta conectar XServer, renderer Vulkan, audio, controles y el lanzador real.");
+                                            + "hasta validar XServer, renderer Vulkan, audio, controles y gameplay en el dispositivo.");
                                 }
                                 if (!ready) {
                                     runtimePreparationStarted = false;
