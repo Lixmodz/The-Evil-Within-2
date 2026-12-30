@@ -79,6 +79,9 @@ public final class WinlatorTew2Launcher {
                 }
                 container.setRendererDriverId(selectedDriver);
             }
+            boolean showFps = activity.getSharedPreferences("tew2_settings", Activity.MODE_PRIVATE)
+                    .getBoolean("show_fps", false);
+            container.setShowFPS(showFps);
             container.saveData();
 
             File shortcutFile = new File(expectedContainer,
