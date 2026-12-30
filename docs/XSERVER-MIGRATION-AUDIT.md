@@ -261,3 +261,11 @@ verification prevents container creation and game copying. It never clears
 the HOME directory or replaces proton-11.0-3-arm64ec. The APK build validates
 the code path, but actual ImageFS initialization and XServer startup still
 need to be exercised on the target Android device.
+
+
+The fixed desktop shortcut also carries a TEW2-specific touch-control profile.
+It is cloned from Winlator's PC Gamepad template, retains the left W/A/S/D
+movement stick and action buttons, and removes the right mouse-movement stick.
+The direct camera surface handles camera drags instead, so the right joystick
+is not required. The shortcut validator checks the profile file and confirms
+that the right mouse stick is absent before XServer receives the launch.
