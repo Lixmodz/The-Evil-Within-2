@@ -5,3 +5,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "TheEvilWithin2Android"
 include(":app")
+include(":winlator-engine")
