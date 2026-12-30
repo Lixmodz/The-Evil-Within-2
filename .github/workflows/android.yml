@@ -18,10 +18,6 @@ jobs:
         shell: bash
         run: bash scripts/patch-winlator-library-res-ids.sh
 
-      - name: Register the pinned TEW2 Proton profile in Winlator
-        shell: bash
-        run: bash scripts/patch-winlator-tew2-proton-profile.sh
-
       - name: Patch TEW2 native graph to skip optional Steam Rust client
         shell: bash
         run: bash scripts/patch-winlator-native-graph.sh
@@ -84,7 +80,9 @@ jobs:
           grep -q 'homeDir = new File(rootDir, "home")' "$ENGINE/app/src/main/java/com/winlator/cmod/container/ContainerManager.java"
           grep -q 'ImageFs.USER + "-" + container.id' "$ENGINE/app/src/main/java/com/winlator/cmod/container/ContainerManager.java"
           grep -q 'home/xuser' app/src/main/java/app/tew2/android/BionicPrefixInstaller.java
-          grep -q 'ContainerManager y su perfil Proton 11.0-3 ARM64EC' app/src/main/java/app/tew2/android/GameFolderInstaller.java
+          grep -q 'WinlatorTew2ContainerFactory.createOrActivate(app, container ->' app/src/main/java/app/tew2/android/GameFolderInstaller.java
+          grep -q 'WinlatorContainerPreflight.inspect(app)' app/src/main/java/app/tew2/android/GameFolderInstaller.java
+          grep -q 'WinlatorTew2Shortcut.create' app/src/main/java/app/tew2/android/GameFolderInstaller.java
           grep -q 'Follow-up: ImageFS metadata and HOME layout are also incompatible' docs/WINLATOR-INTEGRATION.md
           grep -q 'neither 26 nor 31 may be written' docs/WINLATOR-INTEGRATION.md
           grep -q 'Proton 11.0-3 ARM64EC' docs/WINLATOR-INTEGRATION.md
