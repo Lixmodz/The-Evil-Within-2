@@ -126,3 +126,44 @@ renderer), and `libfakeinput.so` (input bridge), alongside the compiled
 A marker with another version, a missing JNI library, or an absent Activity
 keeps game staging blocked. These checks do not install the upstream runtime;
 they only prevent partial or mismatched packages from being treated as ready.
+
+## Full ImageFS initialization sequence — source verified
+
+The pinned upstream `ImageFsInstaller.installFromAssets()` and
+`installFromAssetsSilently()` were inspected directly. A valid Winlator 5.0
+ImageFS is not established by unpacking the base Zstandard archive alone.
+After extraction, upstream performs all of the following before declaring the
+filesystem valid:
+
+1. Installs the OpenGL fallback.
+2. Installs its bundled Wine payload.
+3. Installs the bundled graphics-driver payloads.
+4. Installs the optional Goldberg component.
+5. Writes the ImageFS version marker using
+   `ImageFs.createImgVersionFile(LATEST_VERSION)`, where the pinned source
+   defines `LATEST_VERSION = 26`.
+6. Creates the SDL2 compatibility symlink.
+7. Resets existing container ImageFS version metadata.
+
+The same upstream routine calls `clearRootDir(rootDir)` before extraction.
+It must therefore **not** be called unchanged after TEW2 has staged a Proton
+profile, copied game data, or created any persistent container state: it is a
+destructive full-root reinstall, not an incremental repair.
+
+### TEW2 implementation requirement
+
+The current TEW2 `WinlatorImageFsBaseInstaller` only downloads, verifies and
+extracts the base archive. It intentionally does not write the version marker.
+That behavior is correct as a staging step, but it is not a completed
+Winlator installation.
+
+The next runtime migration must reproduce the required upstream initialization
+steps with pinned and verified inputs, while preserving TEW2's explicit
+Proton 11.0-3 ARM64EC profile. It must not silently install or select the
+upstream 11.0-7 default, invent a marker, or rerun a destructive root install
+over an existing container. The read-only preflight must remain closed until
+the complete initialization and native engine are actually present.
+
+This finding is based on the pinned source at
+`ed625d37439038d26e2edd43e2fee7b9c0b98004`; it is an implementation contract,
+not a claim that these initialization steps are already wired into TEW2.
