@@ -126,7 +126,7 @@ test -f "$CAMERA_PATCH"
 grep -Fq "bash scripts/patch-winlator-tew2-camera-touch.sh" .github/workflows/android.yml
 test -f scripts/patch-winlator-native-graph.sh
 grep -Fq "bash scripts/patch-winlator-native-graph.sh" .github/workflows/android.yml
-grep -Fq 'proton-11.0-3-arm64ec".equals(identifier)' "$JAVA/core/WineInfo.java"
+grep -Fq 'proton-11.0-7-arm64ec".equals(identifier)' "$JAVA/core/WineInfo.java"
 grep -Fq 'wine.canExecute()' "$JAVA/core/WineInfo.java"
 grep -q "ndkVersion '29.0.14206865'" winlator-engine/build.gradle
 grep -q "path new File(upstreamApp, 'src/main/cpp/CMakeLists.txt')" winlator-engine/build.gradle
