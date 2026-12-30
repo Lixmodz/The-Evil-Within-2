@@ -234,10 +234,15 @@ public final class BionicPrefixInstaller {
                             links.add(new PendingLink(output, "/"));
                         } else if (normalizedRel.equalsIgnoreCase("dosdevices/z:")
                                 && target.equals("/data/user/0/com.winlator.cmod/files/imagefs/home/xuser/../../..")) {
-                            // The source prefix was created under Winlator's
-                            // old ImageFS. Remap Z: to this app's Bionic
-                            // ImageFS root, not to the old absolute path.
+                            // Legacy Winlator Z: target resolving to the old
+                            // ImageFS root. Remap to this app's Bionic root.
                             links.add(new PendingLink(output, "../../../../"));
+                        } else if (normalizedRel.equalsIgnoreCase("dosdevices/z:")
+                                && target.equals("/data/user/0/com.winlator.cmod/files/imagefs/home/xuser-1/../..")) {
+                            // This prefix variant resolves to the old
+                            // ImageFS home directory; preserve that meaning
+                            // inside the app's Bionic ImageFS.
+                            links.add(new PendingLink(output, "../../../../home"));
                         } else if (normalizedRel.equalsIgnoreCase("dosdevices/d:")
                                 && target.equals("/storage/emulated/0/Download")) {
                             // After the extracted .wine directory is moved to
