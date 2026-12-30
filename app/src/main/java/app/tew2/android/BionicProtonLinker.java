@@ -61,9 +61,9 @@ public final class BionicProtonLinker {
             }
             String versionName = profile.optString("versionName", "");
             if (!"Proton".equalsIgnoreCase(profile.optString("type", ""))
-                    || !versionName.toLowerCase(Locale.ROOT).contains("11.0-3")
+                    || !versionName.toLowerCase(Locale.ROOT).contains("11.0-7")
                     || !versionName.toLowerCase(Locale.ROOT).contains("arm64ec")) {
-                return new Result(false, "El perfil no corresponde a Proton 11.0-3 ARM64EC.");
+                return new Result(false, "El perfil no corresponde a Proton 11.0-7 ARM64EC.");
             }
 
             JSONObject config = profile.optJSONObject("proton");
@@ -95,7 +95,7 @@ public final class BionicProtonLinker {
             File link = new File(opt, versionName);
             if (Files.isSymbolicLink(link.toPath())) {
                 if (link.getCanonicalFile().equals(proton)) {
-                    return new Result(true, "Proton 11.0-3 ARM64EC ya está enlazado en Bionic.");
+                    return new Result(true, "Proton 11.0-7 ARM64EC ya está enlazado en Bionic.");
                 }
                 return new Result(false, "Ya existe un enlace Proton con destino diferente; no se modificó.");
             }
@@ -107,7 +107,7 @@ public final class BionicProtonLinker {
             if (!Files.isSymbolicLink(link.toPath()) || !link.getCanonicalFile().equals(proton)) {
                 return new Result(false, "No se pudo validar el enlace simbólico de Proton.");
             }
-            return new Result(true, "Proton 11.0-3 ARM64EC enlazado en imagefs_bionic/opt/" + versionName + ". El prefijo Wine y el lanzador Bionic siguen pendientes.");
+            return new Result(true, "Proton 11.0-7 ARM64EC enlazado en imagefs_bionic/opt/" + versionName + ". El prefijo Wine y el lanzador Bionic siguen pendientes.");
         } catch (Exception e) {
             return new Result(false, "No se pudo enlazar Proton en Bionic: " + e.getClass().getSimpleName() + ": " + String.valueOf(e.getMessage()));
         }
