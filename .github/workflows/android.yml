@@ -74,7 +74,7 @@ jobs:
           git -C "$ENGINE" apply "$GITHUB_WORKSPACE/patches/winlator-tew2-proton-11.0-3.patch"
           grep -q 'TEW2 fixed runtime: bypass the upstream package registry/default' "$ENGINE/app/src/main/java/com/winlator/cmod/core/WineInfo.java"
           grep -q 'canonicalProfile.toPath().startsWith(canonicalOpt.toPath())' "$ENGINE/app/src/main/java/com/winlator/cmod/core/WineInfo.java"
-          grep -q 'proton-11.0-3-arm64ec' patches/winlator-tew2-proton-11.0-3.patch
+          grep -q 'proton-11.0-7-arm64ec' patches/winlator-tew2-proton-11.0-3.patch
           grep -q 'empty path' docs/WINLATOR-INTEGRATION.md
           grep -q 'DEFAULT_IDENTIFIER = "proton-11.0-7-arm64ec"' "$ENGINE/app/src/main/java/com/winlator/cmod/core/ProtonPackageManager.java"
           grep -q 'MAIN_WINE_VERSION = new WineInfo("proton", "11.0", "7", "arm64ec"' "$ENGINE/app/src/main/java/com/winlator/cmod/core/WineInfo.java"
@@ -82,8 +82,8 @@ jobs:
             echo "Pinned engine package registry unexpectedly changed; re-audit the TEW2 Proton resolver."
             exit 1
           fi
-          grep -q 'Proton 11.0-3 registration mismatch' docs/WINLATOR-INTEGRATION.md
-          grep -q 'silently resolve a requested 11.0-3 identifier to the default 11.0-7 profile' docs/WINLATOR-INTEGRATION.md
+          grep -q 'Proton 11.0-7 fixed runtime' docs/WINLATOR-INTEGRATION.md
+          grep -q 'silently resolve a requested 11.0-7 identifier to another profile' docs/WINLATOR-INTEGRATION.md
           grep -q 'new File(context.getFilesDir(), "imagefs")' "$ENGINE/app/src/main/java/com/winlator/cmod/xenvironment/ImageFs.java"
           grep -q 'getImgVersionFile()' "$ENGINE/app/src/main/java/com/winlator/cmod/xenvironment/ImageFs.java"
           grep -q 'imagefs_bionic' app/src/main/java/app/tew2/android/BionicImageFsInstaller.java
@@ -140,7 +140,7 @@ jobs:
           grep -q 'finishGesture(false)' app/src/main/java/app/tew2/android/TouchCameraInput.java
           grep -q 'Follow-up: ImageFS metadata and HOME layout are also incompatible' docs/WINLATOR-INTEGRATION.md
           grep -q 'neither 26 nor 31 may be written' docs/WINLATOR-INTEGRATION.md
-          grep -q 'Proton 11.0-3 ARM64EC' docs/WINLATOR-INTEGRATION.md
+          grep -q 'Proton 11.0-7 ARM64EC' docs/WINLATOR-INTEGRATION.md
           grep -q 'TEW2 touch camera control — required behavior' docs/ENGINE_INTEGRATION.md
           grep -q 'handleTouchscreenEvent' "$ENGINE/app/src/main/java/com/winlator/cmod/widget/TouchpadView.java"
           grep -q 'handleTouchMove' "$ENGINE/app/src/main/java/com/winlator/cmod/widget/TouchpadView.java"
@@ -162,17 +162,17 @@ jobs:
           grep -q 'WinlatorTew2Shortcut.create' app/src/main/java/app/tew2/android/GameFolderInstaller.java
           grep -q 'First container-contract implementation' docs/XSERVER-MIGRATION-AUDIT.md
           grep -q 'WinlatorProtonProfile.inspect(root)' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
-          grep -q 'proton-11.0-3-arm64ec' app/src/main/java/app/tew2/android/WinlatorProtonProfile.java
+          grep -q 'proton-11.0-7-arm64ec' app/src/main/java/app/tew2/android/WinlatorProtonProfile.java
           grep -q 'XServerDisplayActivity' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
           grep -Fq '"26".equals(marker' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
           grep -q 'libwinlator.so' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
           grep -q 'libvulkan_renderer.so' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
           grep -q 'libfakeinput.so' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
-          grep -q 'proton-wine-11.0-3-arm64ec.wcp.xz' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
-          grep -q '107011560L' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
-          grep -q 'd272b48f69951fae7d7eaca02606216718ac826f7fcf298391b47aa6ee3f1cbc' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
+          grep -q 'proton-11.0-7-arm64ec.tar.zst' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
+          grep -q '108041859L' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
+          grep -q '0f53fcbc0517a106b37c243eae68648c292932b5c540611ac02dcc0fff4673fb' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
           test -f app/src/main/java/app/tew2/android/WinlatorProtonProfile.java
-          grep -q 'IDENTIFIER = "proton-11.0-3-arm64ec"' app/src/main/java/app/tew2/android/WinlatorProtonProfile.java
+          grep -q 'IDENTIFIER = "proton-11.0-7-arm64ec"' app/src/main/java/app/tew2/android/WinlatorProtonProfile.java
           grep -q 'getCanonicalFile()' app/src/main/java/app/tew2/android/WinlatorProtonProfile.java
           grep -q 'canonicalWine.canExecute()' app/src/main/java/app/tew2/android/WinlatorProtonProfile.java
           grep -q 'prefixPack.txz' app/src/main/java/app/tew2/android/WinlatorProtonProfile.java
@@ -186,7 +186,7 @@ jobs:
           grep -q 'TEW2 fixed Proton profile resolver' docs/WINLATOR-INTEGRATION.md
           grep -q 'Build.VERSION.SDK_INT < 28' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
           grep -q 'canonicalImageRoot.toPath()' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
-          grep -q 'Dedicated Winlator Proton 11.0-3 archive installer' docs/WINLATOR-INTEGRATION.md
+          grep -q 'Dedicated Winlator Proton 11.0-7 archive installer' docs/WINLATOR-INTEGRATION.md
           test -f app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
           grep -q 'imagefs.tar.zst.00' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
           grep -q '94371840L, 94371840L, 28807435L' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
@@ -197,7 +197,7 @@ jobs:
           grep -q 'hasCompleteWinlatorBase(root)' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
           grep -q 'libgallium-24.3.0.so' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
           grep -q 'new File(root, "opt/proton-11.0-7-arm64ec")' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
-          grep -q 'new File(root, "opt/proton-11.0-3-arm64ec")' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
+          grep -q 'Proton 11.0-7 ARM64EC is the single fixed Winlator runtime.' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
           grep -q 'basePrefixPack.isFile() && basePrefixPack.length() > 0' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
           grep -q 'tew2PrefixPack.isFile() && tew2PrefixPack.length() > 0' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
           grep -q 'ImageFS glibc base verificado mediante su marcador y SHA-256 de origen' app/src/main/java/app/tew2/android/WinlatorImageFsBaseInstaller.java
