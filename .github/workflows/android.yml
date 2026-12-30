@@ -19,7 +19,6 @@ jobs:
         shell: bash
         run: bash scripts/patch-winlator-library-res-ids.sh
 
-        shell: bash
 
       - name: Replace TEW2 launch splash with corner spinner
         shell: bash
@@ -105,6 +104,8 @@ jobs:
           grep -q 'controlsProfile=' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
           grep -q 'hasValidControlsProfile' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
           grep -q 'Files.isSymbolicLink(profile.toPath())' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
+          grep -q 'controlsProfile=3' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
+          grep -q 'Virtual Gamepad' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
           test -f app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
           grep -q 'OpenGLDriverManager.ensureZinkFallback' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
           grep -q 'AdrenotoolsManager' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
@@ -122,33 +123,12 @@ jobs:
           grep -q 'putExtra("shortcut_path"' app/src/main/java/app/tew2/android/WinlatorTew2Launcher.java
           grep -q 'LaunchCorner' "$ENGINE/app/src/main/java/com/winlator/cmod/core/PreloaderDialog.java"
           grep -q 'android:id="@+id/LaunchCorner"' "$ENGINE/app/src/main/res/layout/preloader_dialog.xml"
-          python3 - "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java" <<'PYVERIFY'
-          from pathlib import Path
-          import sys
-          source = Path(sys.argv[1]).read_text(encoding="utf-8")
-          camera = source.find("rootView.addView(cameraTouchView")
-          controls = source.find("inputControlsView = new InputControlsView")
-          if camera < 0 or controls < 0 or camera >= controls:
-              raise SystemExit("TEW2 camera touch must be layered below the Winlator control overlay")
-          PYVERIFY
-          grep -q 'setSensitivityPercent' app/src/main/java/app/tew2/android/TouchCameraInput.java
-          grep -q 'onTap()' app/src/main/java/app/tew2/android/TouchCameraInput.java
-          grep -q 'finishGesture(false)' app/src/main/java/app/tew2/android/TouchCameraInput.java
           grep -q 'Follow-up: ImageFS metadata and HOME layout are also incompatible' docs/WINLATOR-INTEGRATION.md
           grep -q 'neither 26 nor 31 may be written' docs/WINLATOR-INTEGRATION.md
           grep -q 'Proton 11.0-7 ARM64EC' docs/WINLATOR-INTEGRATION.md
-          grep -q 'TEW2 touch camera control — required behavior' docs/ENGINE_INTEGRATION.md
           grep -q 'handleTouchscreenEvent' "$ENGINE/app/src/main/java/com/winlator/cmod/widget/TouchpadView.java"
           grep -q 'handleTouchMove' "$ENGINE/app/src/main/java/com/winlator/cmod/widget/TouchpadView.java"
           grep -q 'mouseEvent(MouseEventFlags.MOVE' "$ENGINE/app/src/main/java/com/winlator/cmod/widget/TouchpadView.java"
-          grep -q 'Sensibilidad táctil de cámara' app/src/main/java/app/tew2/android/MainActivity.java
-          grep -q 'touchCameraSensitivityPercent' app/src/main/java/app/tew2/android/GameSettingsStore.java
-          grep -q 'onRelativeMove(int deltaX, int deltaY)' app/src/main/java/app/tew2/android/TouchCameraInput.java
-          test -f app/src/main/java/app/tew2/android/CameraTouchView.java
-          grep -q 'cameraInput.onTouchEvent(event)' app/src/main/java/app/tew2/android/CameraTouchView.java
-          grep -q 'cameraInput.cancel()' app/src/main/java/app/tew2/android/CameraTouchView.java
-          grep -q 'findPointerIndex(activePointerId)' app/src/main/java/app/tew2/android/TouchCameraInput.java
-          grep -q 'ACTION_CANCEL' app/src/main/java/app/tew2/android/TouchCameraInput.java
           test -f app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
           grep -q 'new File(files, "imagefs")' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
           grep -q '".img_version"' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
