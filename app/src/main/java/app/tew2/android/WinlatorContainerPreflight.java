@@ -13,6 +13,7 @@ import java.io.FileReader;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.zip.ZipFile;
 
 /**
  * Read-only gate for the pinned Winlator-Ludashi ImageFs/ContainerManager contract.
@@ -83,10 +84,10 @@ public final class WinlatorContainerPreflight {
         verifyEngineJavaContract(context, blockers);
 
         File nativeDir = new File(context.getApplicationInfo().nativeLibraryDir);
-        requireNative(blockers, new File(nativeDir, "libwinlator.so"), "libwinlator.so (XServer)");
-        requireNative(blockers, new File(nativeDir, "libvulkan_renderer.so"),
+        requireNative(context, blockers, new File(nativeDir, "libwinlator.so"), "libwinlator.so", "libwinlator.so (XServer)");
+        requireNative(context, blockers, new File(nativeDir, "libvulkan_renderer.so"), "libvulkan_renderer.so",
                 "libvulkan_renderer.so (renderer Vulkan)");
-        requireNative(blockers, new File(nativeDir, "libfakeinput.so"),
+        requireNative(context, blockers, new File(nativeDir, "libfakeinput.so"), "libfakeinput.so",
                 "libfakeinput.so (entrada Winlator)");
 
         boolean activeHomeIsLink = false;
@@ -176,9 +177,28 @@ public final class WinlatorContainerPreflight {
         }
     }
 
-    private static void requireNative(List<String> blockers, File library, String label) {
-        if (!library.isFile() || library.length() <= 0) {
-            blockers.add("Falta la biblioteca nativa " + label + ".");
+    /**
+     * Android may load uncompressed JNI libraries directly from the APK instead
+     * of extracting them into nativeLibraryDir. Check both valid packaging modes.
+     */
+    private static void requireNative(Context context, List<String> blockers,
+            File library, String apkEntryName, String label) {
+        if (library.isFile() && library.length() > 0) return;
+        android.content.pm.ApplicationInfo info = context.getApplicationInfo();
+        List<String> apkPaths = new ArrayList<>();
+        if (info.sourceDir != null) apkPaths.add(info.sourceDir);
+        if (info.splitSourceDirs != null) {
+            for (String split : info.splitSourceDirs) if (split != null) apkPaths.add(split);
         }
+        String entryName = "lib/arm64-v8a/" + apkEntryName;
+        for (String apkPath : apkPaths) {
+            try (ZipFile apk = new ZipFile(apkPath)) {
+                java.util.zip.ZipEntry entry = apk.getEntry(entryName);
+                if (entry != null && entry.getSize() > 0) return;
+            } catch (Exception ignored) {
+                // Continue checking the remaining APK/split paths.
+            }
+        }
+        blockers.add("Falta la biblioteca nativa " + label + " en el APK y en nativeLibraryDir.");
     }
 }
