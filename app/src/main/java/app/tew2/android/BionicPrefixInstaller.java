@@ -134,7 +134,7 @@ public final class BionicPrefixInstaller {
             if (!extracted.mkdirs() && !extracted.isDirectory()) {
                 return new Result(false, "No se pudo crear el directorio de extracción.");
             }
-            extractPrefixPack(prefixPack, extracted);
+            extractPrefixPack(prefixPack, extracted, context);
 
             File prefixRoot = locatePrefixRoot(extracted);
             if (prefixRoot == null) {
@@ -195,7 +195,7 @@ public final class BionicPrefixInstaller {
         }
     }
 
-    private static void extractPrefixPack(File archive, File destination) throws Exception {
+    private static void extractPrefixPack(File archive, File destination, Context context) throws Exception {
         Path root = destination.getCanonicalFile().toPath();
         List<PendingLink> links = new ArrayList<>();
         long total = 0;
