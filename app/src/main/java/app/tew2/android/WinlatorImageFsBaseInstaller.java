@@ -269,6 +269,11 @@ public final class WinlatorImageFsBaseInstaller {
                 if (!tar.canReadEntryData(entry)) throw new Exception("Entrada TAR no legible.");
                 String name = entry.getName().replace('\\', '/');
                 while (name.startsWith("./")) name = name.substring(2);
+                // Some upstream TAR entries are stored as absolute paths
+                // (for example /usr/lib). Rebase them beneath the private
+                // staging root; traversal segments that escape remain rejected.
+                while (name.startsWith("/")) name = name.substring(1);
+                if (name.isEmpty() || name.equals(".")) continue;
                 Path relative = java.nio.file.Paths.get(name).normalize();
                 if (relative.isAbsolute() || relative.getNameCount() == 0 || relative.startsWith("..")) {
                     throw new Exception("Ruta TAR fuera de ImageFS bloqueada: " + name);
