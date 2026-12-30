@@ -16,8 +16,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Copies the user-selected SAF game folder into Bionic HOME so Wine can
- * address it through a normal filesystem path. The original folder is untouched.
+ * Validates the selected TEW2 folder and guards its future installation target.
+ * Copying is intentionally disabled until the real Winlator ContainerManager
+ * creates the fixed TEW2 container and activates its HOME directory.
  */
 public final class GameFolderInstaller {
     private static final long EXTRA_SPACE = 512L * 1024L * 1024L;
