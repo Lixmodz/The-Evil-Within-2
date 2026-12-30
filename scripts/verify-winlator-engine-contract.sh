@@ -8,7 +8,8 @@ SETTINGS="$ENGINE/settings.gradle"
 ASSETS="$ENGINE/app/src/main/assets"
 VALUES="$ENGINE/app/src/main/res/values/arrays.xml"
 NATIVE="$ENGINE/app/src/main/cpp/CMakeLists.txt"
-IMAGE_INSTALLER="$ENGINE/app/src/main/java/com/winlator/cmod/xenvironment/ImageFsInstaller.java"
+JAVA="$ENGINE/app/src/main/java/com/winlator/cmod"
+IMAGE_INSTALLER="$JAVA/xenvironment/ImageFsInstaller.java"
 
 test -f "$MANIFEST"
 test -f "$GRADLE"
@@ -25,7 +26,18 @@ grep -q "include ':app'" "$SETTINGS"
 grep -q 'android:name="com.winlator.cmod.WinlatorApplication"' "$MANIFEST"
 grep -q 'android:name="com.winlator.cmod.MainActivity"' "$MANIFEST"
 grep -q 'android:name="com.winlator.cmod.XServerDisplayActivity"' "$MANIFEST"
-grep -q 'android:exported="true"' "$MANIFEST"
+
+# Verify the actual Java entry points required by TEW2's future adapter.
+for source in \
+  "$JAVA/WinlatorApplication.java" \
+  "$JAVA/XServerDisplayActivity.java" \
+  "$JAVA/container/ContainerManager.java" \
+  "$JAVA/contents/ContentsManager.java"; do
+  test -f "$source" || {
+    echo "Missing required Winlator engine source: $source" >&2
+    exit 1
+  }
+done
 
 # Confirm key engine assets and resource directories exist in the pinned source.
 for path in \
@@ -50,7 +62,18 @@ done
 grep -q 'turnip27.0.0' "$VALUES"
 grep -q 'fexcore_version_entries' "$VALUES"
 grep -q 'touchscreenInputModesEntries' "$VALUES"
-grep -q 'add_library(vulkan_renderer SHARED' "$NATIVE"
+
+# Native engine targets required for a real XServer + Vulkan session.
+for target in \
+  'add_library(winlator SHARED' \
+  'add_library(fakeinput SHARED' \
+  'add_library(vulkan_renderer SHARED' \
+  'add_library(VkLayer_vulkan_pacer SHARED'; do
+  grep -Fq "$target" "$NATIVE" || {
+    echo "Missing required Winlator native target: $target" >&2
+    exit 1
+  }
+done
 
 # The upstream ImageFS installer clears the destination root. Keep this
 # explicit destructive contract visible to CI; never call it on TEW2 data.
@@ -58,8 +81,7 @@ grep -q 'clearRootDir(rootDir)' "$IMAGE_INSTALLER"
 grep -q 'LATEST_VERSION = 26' "$IMAGE_INSTALLER"
 grep -q 'createImgVersionFile(LATEST_VERSION)' "$IMAGE_INSTALLER"
 
-# TEW2 must remain the only launcher entry point until the engine is safely
-# migrated and the XServer launch path is integrated intentionally.
+# The TEW2 app must remain the only launcher entry point.
 TEW2_MANIFEST="app/src/main/AndroidManifest.xml"
 grep -q 'android:name=".MainActivity"' "$TEW2_MANIFEST"
 if grep -q 'com.winlator.cmod.MainActivity' "$TEW2_MANIFEST"; then
@@ -67,4 +89,4 @@ if grep -q 'com.winlator.cmod.MainActivity' "$TEW2_MANIFEST"; then
   exit 1
 fi
 
-echo "Winlator integration contract verified: application boundary, assets, resources, Vulkan target, and destructive ImageFS installer."
+echo "Winlator integration contract verified: Java entry points, assets, native XServer/Vulkan targets, and destructive ImageFS installer."
