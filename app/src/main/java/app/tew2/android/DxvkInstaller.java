@@ -29,10 +29,10 @@ import java.util.concurrent.Executors;
 
 /** Downloads and validates the pinned DXVK archive. It stages files only; it does not activate Wine overrides. */
 public final class DxvkInstaller {
-    private static final String VERSION = "2.3.1-gplasync";
-    private static final String PACKAGE_URL = "https://github.com/StevenMXZ/Winlator-Contents/raw/refs/heads/main/DXVK/dxvk-2.3.1-gplasync.wcp";
+    private static final String VERSION = "2.6-2-gplasync";
+    private static final String PACKAGE_URL = "https://github.com/StevenMXZ/Winlator-Contents/raw/refs/heads/main/DXVK/dxvk-2.6-2-gplasync.wcp";
     // Same upstream file through the raw host, used only if GitHub's redirect endpoint fails.
-    private static final String PACKAGE_FALLBACK_URL = "https://raw.githubusercontent.com/StevenMXZ/Winlator-Contents/refs/heads/main/DXVK/dxvk-2.3.1-gplasync.wcp";
+    private static final String PACKAGE_FALLBACK_URL = "https://raw.githubusercontent.com/StevenMXZ/Winlator-Contents/refs/heads/main/DXVK/dxvk-2.6-2-gplasync.wcp";
     private static final long MAX_EXTRACTED_BYTES = 256L * 1024L * 1024L;
 
     public interface Callback {
@@ -77,7 +77,7 @@ public final class DxvkInstaller {
         File work = new File(context.getCacheDir(), "dxvk-" + VERSION);
         deleteTree(work);
         if (!work.mkdirs() && !work.isDirectory()) throw new Exception("No se pudo crear el área temporal.");
-        File archive = new File(work, "dxvk-2.3.1-gplasync.wcp");
+        File archive = new File(work, "dxvk-2.6-2-gplasync.wcp");
         report(callback, "Descargando DXVK " + VERSION + " desde Winlator-Contents…");
         download(archive, callback);
         if (archive.length() <= 0) throw new Exception("El paquete DXVK está vacío.");
