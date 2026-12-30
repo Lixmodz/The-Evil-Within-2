@@ -90,10 +90,18 @@ if grep -q 'com.winlator.cmod.MainActivity' "$TEW2_MANIFEST"; then
 fi
 
 
-# Verify the first staged Java/Kotlin extraction without merging upstream's
-# generic application manifest or claiming that native engine targets exist.
+# Verify the extracted runtime manifest exposes only the internal XServer
+# entry point and its foreground notification service, never Winlator's launcher.
 test -f winlator-engine/build.gradle
 test -f winlator-engine/src/main/AndroidManifest.xml
+grep -q 'android:name="com.winlator.cmod.XServerDisplayActivity"' winlator-engine/src/main/AndroidManifest.xml
+grep -q 'android:exported="false"' winlator-engine/src/main/AndroidManifest.xml
+grep -q 'android:name="com.winlator.cmod.services.NotificationService"' winlator-engine/src/main/AndroidManifest.xml
+grep -q 'FOREGROUND_SERVICE_SPECIAL_USE' winlator-engine/src/main/AndroidManifest.xml
+if grep -q 'com.winlator.cmod.MainActivity' winlator-engine/src/main/AndroidManifest.xml; then
+  echo "Winlator generic launcher must not be merged into TEW2." >&2
+  exit 1
+fi
 grep -q "id 'com.android.library'" winlator-engine/build.gradle
 grep -q "id 'org.jetbrains.kotlin.android'" winlator-engine/build.gradle
 grep -q "new File(upstreamApp, 'src/main/java')" winlator-engine/build.gradle
@@ -145,4 +153,4 @@ grep -q 'onTap()' app/src/main/java/app/tew2/android/TouchCameraInput.java
 
 grep -q 'TEW2_BUILD_STEAM_RUST' "$ENGINE/app/src/main/cpp/CMakeLists.txt"
 grep -q 'TEW2: skipping optional Ludashi Steam Rust client' "$ENGINE/app/src/main/cpp/CMakeLists.txt"
-echo "Winlator integration contract verified: Java entry points, native CMake graph, ARM64 ABI and guarded optional Steam Rust client."
+echo "Winlator integration contract verified: TEW2-only launcher, internal XServer manifest, Java entry points, native CMake graph, ARM64 ABI and guarded optional Steam Rust client."
