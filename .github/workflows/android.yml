@@ -51,6 +51,7 @@ jobs:
           grep -q 'getIntExtra("container_id"' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
           grep -q 'getStringExtra("shortcut_path"' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
           grep -q 'environment.startEnvironmentComponents()' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
+          grep -q 'if (index < 0) return ".";' scripts/patch-winlator-tew2-camera-touch.sh
           grep -q 'new XServerComponent' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
           grep -q 'new PulseAudioComponent' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
           grep -q 'falls back to' docs/WINLATOR-INTEGRATION.md
