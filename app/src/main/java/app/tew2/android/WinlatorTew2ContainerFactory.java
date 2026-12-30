@@ -100,22 +100,25 @@ public final class WinlatorTew2ContainerFactory {
                 data.put("startupSelection", Container.STARTUP_SELECTION_ESSENTIAL);
                 data.put("showFPS", false);
 
-                manager.createContainerAsync(data, contents, new Callback<Container>() {
-                    @Override
-                    public void call(Container created) {
-                        if (created == null) {
-                            deliver(callback, failure("ContainerManager no pudo extraer prefixPack.txz para crear el contenedor TEW2."));
-                            return;
-                        }
-                        try {
-                            manager.activateContainer(created);
-                            deliver(callback, success(imageRoot, created));
-                        } catch (Exception error) {
-                            deliver(callback, failure("No se pudo activar el HOME del contenedor TEW2: "
-                                    + String.valueOf(error.getMessage())));
-                        }
-                    }
-                });
+                // Upstream createContainerAsync constructs a default Handler(), so
+                // invoke it on the main thread (not from this worker thread).
+                new Handler(Looper.getMainLooper()).post(() ->
+                        manager.createContainerAsync(data, contents, new Callback<Container>() {
+                            @Override
+                            public void call(Container created) {
+                                if (created == null) {
+                                    deliver(callback, failure("ContainerManager no pudo extraer prefixPack.txz para crear el contenedor TEW2."));
+                                    return;
+                                }
+                                try {
+                                    manager.activateContainer(created);
+                                    deliver(callback, success(imageRoot, created));
+                                } catch (Exception error) {
+                                    deliver(callback, failure("No se pudo activar el HOME del contenedor TEW2: "
+                                            + String.valueOf(error.getMessage())));
+                                }
+                            }
+                        }));
             } catch (Exception error) {
                 deliver(callback, failure("No se pudo preparar el contenedor TEW2: "
                         + error.getClass().getSimpleName() + ": " + String.valueOf(error.getMessage())));
