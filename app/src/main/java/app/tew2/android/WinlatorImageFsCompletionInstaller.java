@@ -52,6 +52,11 @@ public final class WinlatorImageFsCompletionInstaller {
 
                 ImageFs imageFs = ImageFs.find(root);
                 File versionFile = imageFs.getImgVersionFile();
+                File canonicalVersionFile = versionFile.getCanonicalFile();
+                if (!canonicalVersionFile.toPath().startsWith(root.toPath())
+                        || java.nio.file.Files.isSymbolicLink(versionFile.toPath())) {
+                    throw new Exception("La ruta del marcador ImageFS no es segura.");
+                }
                 if (versionFile.isFile()) {
                     String marker = readFirstLine(versionFile).trim();
                     if (!"26".equals(marker)) {
