@@ -11,6 +11,7 @@ android {
     compileSdk 35
     defaultConfig {
         minSdk 28
+        ndk { abiFilters 'arm64-v8a' }
         consumerProguardFiles 'consumer-rules.pro'
     }
     compileOptions {
@@ -25,6 +26,14 @@ android {
         buildConfig true
         compose true
         prefab true
+    }
+    ndkVersion '29.0.14206865'
+    externalNativeBuild {
+        cmake {
+            path new File(upstreamApp, 'src/main/cpp/CMakeLists.txt')
+            version '3.22.1'
+            arguments '-DTEW2_BUILD_STEAM_RUST=OFF'
+        }
     }
     sourceSets {
         main {
