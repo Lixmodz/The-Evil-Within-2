@@ -7,6 +7,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import com.winlator.cmod.contents.AdrenotoolsManager;
+import com.winlator.cmod.inputcontrols.InputControlsManager;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -83,7 +84,9 @@ public final class WinlatorTew2Shortcut {
             if (temporary.exists() && !temporary.delete()) {
                 return fail("No se pudo limpiar el archivo temporal del acceso directo.");
             }
-            int controlsProfileId = 3; // Winlator-Ludashi original Virtual Gamepad profile.
+            // Let Winlator install/load its bundled control profiles, then select its original Virtual Gamepad.
+            new InputControlsManager(context).getProfiles();
+            int controlsProfileId = 3;
             SharedPreferences settings = context.getSharedPreferences("tew2_settings", Context.MODE_PRIVATE);
             String resolution = settings.getString("resolution", "720p");
             String screenSize = "1280x720";
