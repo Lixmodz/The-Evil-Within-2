@@ -215,31 +215,7 @@ public class MainActivity extends Activity {
             @Override public void onPackagesStaged(String message) {
                 runtimePackagesStaged = true;
                 runtimeStatusMessage = message;
-                runOnUiThread(() -> {
-                    if (runtimeDetails != null) runtimeDetails.setText(message + "\nVerificando ImageFS, Proton 11.0-3, XServer y renderer antes de crear el contenedor…");
-                    GameFolderInstaller.install(MainActivity.this, gameFolder, new GameFolderInstaller.Callback() {
-                        @Override public void onProgress(String progress) {
-                            runOnUiThread(() -> {
-                                if (runtimeDetails != null) runtimeDetails.setText(progress);
-                            });
-                        }
-
-                        @Override public void onComplete(boolean ready, String copyMessage, java.io.File gameDirectory) {
-                            runOnUiThread(() -> {
-                                if (runtimeDetails != null) {
-                                    runtimeDetails.setText((ready ? "ARCHIVOS DEL JUEGO COPIADOS\n" : "COPIA DEL JUEGO INCOMPLETA\n")
-                                            + runtimeStatusMessage + "\n" + copyMessage
-                                            + "\nJUGAR sigue bloqueado hasta integrar y probar el lanzador completo.");
-                                }
-                                if (!ready) {
-                                    runtimePreparationStarted = false;
-                                    new AlertDialog.Builder(MainActivity.this).setMessage(copyMessage)
-                                            .setPositiveButton("ACEPTAR", null).show();
-                                }
-                            });
-                        }
-                    });
-                });
+                runOnUiThread(() -> stageWinlatorImageFsAndCopyGame());
             }
 
             @Override public void onComplete(boolean success, String message) {
@@ -251,6 +227,73 @@ public class MainActivity extends Activity {
                         new AlertDialog.Builder(MainActivity.this).setMessage(message)
                                 .setPositiveButton("ACEPTAR", null).show();
                     }
+                });
+            }
+        });
+    }
+
+    private void stageWinlatorImageFsAndCopyGame() {
+        if (runtimeDetails != null) {
+            runtimeDetails.setText(runtimeStatusMessage
+                    + "\\nPreparando la base glibc oficial de Winlator-Ludashi…");
+        }
+        WinlatorImageFsBaseInstaller.install(this, new WinlatorImageFsBaseInstaller.Callback() {
+            @Override public void onProgress(String message) {
+                runOnUiThread(() -> {
+                    if (runtimeDetails != null) {
+                        runtimeDetails.setText(runtimeStatusMessage + "\\n" + message);
+                    }
+                });
+            }
+
+            @Override public void onComplete(WinlatorImageFsBaseInstaller.Result imageFs) {
+                runOnUiThread(() -> {
+                    if (!imageFs.staged) {
+                        runtimePreparationStarted = false;
+                        String message = "No se pudo preparar ImageFS glibc. " + imageFs.message
+                                + "\\nNo se modificó el ImageFS existente y JUGAR permanece bloqueado.";
+                        if (runtimeDetails != null) runtimeDetails.setText(message);
+                        new AlertDialog.Builder(MainActivity.this).setMessage(message)
+                                .setPositiveButton("ACEPTAR", null).show();
+                        return;
+                    }
+                    String imageStatus = imageFs.completeImageFs
+                            ? "ImageFS versión 26 detectado."
+                            : "Base glibc verificada; todavía falta completar la instalación de componentes Winlator.";
+                    if (runtimeDetails != null) {
+                        runtimeDetails.setText(runtimeStatusMessage + "\\n" + imageStatus
+                                + "\\nCopiando los archivos validados del juego…");
+                    }
+                    GameFolderInstaller.install(MainActivity.this, gameFolder,
+                            new GameFolderInstaller.Callback() {
+                        @Override public void onProgress(String progress) {
+                            runOnUiThread(() -> {
+                                if (runtimeDetails != null) {
+                                    runtimeDetails.setText(runtimeStatusMessage + "\\n"
+                                            + imageStatus + "\\n" + progress);
+                                }
+                            });
+                        }
+
+                        @Override public void onComplete(boolean ready, String copyMessage,
+                                                          java.io.File gameDirectory) {
+                            runOnUiThread(() -> {
+                                if (runtimeDetails != null) {
+                                    runtimeDetails.setText((ready ? "ARCHIVOS DEL JUEGO COPIADOS\\n"
+                                            : "COPIA DEL JUEGO INCOMPLETA\\n")
+                                            + runtimeStatusMessage + "\\n" + imageStatus
+                                            + "\\n" + copyMessage
+                                            + "\\nJUGAR sigue bloqueado hasta integrar ContainerManager, "
+                                            + "XServer, Vulkan, audio y controles.");
+                                }
+                                if (!ready) {
+                                    runtimePreparationStarted = false;
+                                    new AlertDialog.Builder(MainActivity.this).setMessage(copyMessage)
+                                            .setPositiveButton("ACEPTAR", null).show();
+                                }
+                            });
+                        }
+                    });
                 });
             }
         });
