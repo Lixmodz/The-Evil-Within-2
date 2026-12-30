@@ -15,6 +15,10 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Patch Winlator ARM64EC null runtime versions
+        shell: bash
+        run: bash scripts/patch-winlator-arm64ec-null-versions.sh
+
       - name: Patch Winlator library resource ID switches
         shell: bash
         run: bash scripts/patch-winlator-library-res-ids.sh
