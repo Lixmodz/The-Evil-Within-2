@@ -7,7 +7,7 @@ import java.io.File;
  * Never delegates unknown identifiers to Winlator's default WineInfo fallback.
  */
 public final class WinlatorProtonProfile {
-    public static final String IDENTIFIER = "proton-11.0-3-arm64ec";
+    public static final String IDENTIFIER = "proton-11.0-7-arm64ec";
 
     public static final class Result {
         public final boolean valid;
@@ -38,21 +38,21 @@ public final class WinlatorProtonProfile {
                 return invalid("La carpeta imagefs/opt sale de la raíz privada de ImageFS.");
             }
             File profile = new File(opt, IDENTIFIER);
-            if (!profile.isDirectory()) return invalid("No está instalado Proton 11.0-3 ARM64EC.");
+            if (!profile.isDirectory()) return invalid("No está instalado Proton 11.0-7 ARM64EC.");
             File canonicalProfile = profile.getCanonicalFile();
             if (!canonicalProfile.toPath().startsWith(opt.toPath()) || canonicalProfile.equals(opt)) {
                 return invalid("La ruta del perfil Proton sale de imagefs/opt.");
             }
             File wine = new File(canonicalProfile, "bin/wine");
-            if (!wine.isFile()) return invalid("El perfil Proton 11.0-3 no contiene bin/wine.");
+            if (!wine.isFile()) return invalid("El perfil Proton 11.0-7 no contiene bin/wine.");
             File canonicalWine = wine.getCanonicalFile();
             if (!canonicalWine.toPath().startsWith(canonicalProfile.toPath()) || !canonicalWine.canExecute()) {
-                return invalid("bin/wine no es ejecutable o apunta fuera del perfil 11.0-3.");
+                return invalid("bin/wine no es ejecutable o apunta fuera del perfil 11.0-7.");
             }
             File prefixPack = new File(canonicalProfile, "prefixPack.txz").getCanonicalFile();
             if (!prefixPack.toPath().startsWith(canonicalProfile.toPath()) || !prefixPack.isFile()
                     || prefixPack.length() <= 0) {
-                return invalid("El perfil Proton 11.0-3 no contiene prefixPack.txz válido; "
+                return invalid("El perfil Proton 11.0-7 no contiene prefixPack.txz válido; "
                         + "ContainerManager no podrá preparar el contenedor.");
             }
             // ContainerManager.extractContainerPatternFile copies common DLLs
@@ -61,13 +61,13 @@ public final class WinlatorProtonProfile {
             File wow64Windows = new File(canonicalProfile, "lib/wine/i386-windows");
             if (!hasFilesInside(canonicalProfile, arm64Windows)
                     || !hasFilesInside(canonicalProfile, wow64Windows)) {
-                return invalid("Proton 11.0-3 no contiene los directorios aarch64-windows e i386-windows que requiere ContainerManager.");
+                return invalid("Proton 11.0-7 no contiene los directorios aarch64-windows e i386-windows que requiere ContainerManager.");
             }
             return new Result(true,
-                    "Proton 11.0-3 ARM64EC, prefixPack.txz y DLL comunes para ContainerManager verificados.",
+                    "Proton 11.0-7 ARM64EC, prefixPack.txz y DLL comunes para ContainerManager verificados.",
                     canonicalProfile, canonicalWine, prefixPack);
         } catch (Exception error) {
-            return invalid("No se pudo resolver Proton 11.0-3: " + error.getMessage());
+            return invalid("No se pudo resolver Proton 11.0-7: " + error.getMessage());
         }
     }
 
