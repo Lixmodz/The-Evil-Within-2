@@ -49,3 +49,37 @@ These APIs are not available to TEW2 merely because the upstream Git submodule e
 ## Launch gate
 
 The current preflight is intentionally read-only. A successful Gradle build or reflection check is not proof that the engine can launch a Windows process. Keep JUGAR disabled until the integrated APK contains the actual Java classes, required native libraries, initialized application, valid ImageFS, Proton profile, active container, shortcut and XServer path. Gameplay, video, audio and input require device testing and must not be reported as working before that testing.
+
+
+## Additional manifest and application verification
+
+The pinned upstream manifest confirms:
+- Its application class is `com.winlator.cmod.WinlatorApplication`.
+- It declares its own exported launcher activity `com.winlator.cmod.MainActivity`; this activity must not become TEW2's launcher.
+- `com.winlator.cmod.XServerDisplayActivity` is declared separately, uses the upstream fullscreen theme, launches in `singleTask`, and is exported by upstream.
+- The manifest also declares multiple services, receivers, providers, metadata entries, permissions, and resources. Importing the whole manifest would expand TEW2's app surface and can introduce unresolved providers/resources or conflicting app identity.
+- `WinlatorApplication.onCreate()` calls `UiStrings.install(this)`, `ExternalController.initializeBlockedDevices(this)`, and `WinlatorLogcatLogger.syncAppSession(this)`. These are required upstream startup side effects, not optional cosmetic setup.
+- The TEW2 manifest currently has no custom Application class and declares only its own `.MainActivity`; the upstream Application bytecode and its complete dependencies are not yet part of the TEW2 APK.
+
+## Build strategy decision
+
+Do not add the upstream `:app` as a project dependency: it is an Android application module with its own application ID/namespace, launcher activity, manifest, resources and native build. Do not switch TEW2's application plugin or manifest to upstream values.
+
+The safe integration unit is a deliberately extracted Android library module (for example `:winlator-engine`) built from the pinned upstream source revision. That extraction must:
+- apply compatible Android library, Kotlin Android and Compose plugins without changing TEW2's application identity;
+- include the upstream Java/Kotlin packages, resources, assets and required dependencies as a coherent set;
+- retain `WinlatorApplication` initialization through a TEW2-owned Application implementation that delegates the verified initialization behavior, or another tested integration that preserves it (the upstream class is final);
+- merge only the runtime components needed for XServer and its services/providers, excluding the upstream generic launcher and unrelated storefront/VR surfaces;
+- build and package the actual upstream native targets and their dependencies for the target ABI.
+
+This extraction is not yet implemented. The current APK build still validates the TEW2 launcher and its preflight contracts; it does not prove that Winlator's Java/Kotlin engine or XServer is packaged.
+
+## Latest CI verification
+
+The documentation/boundary commit passed Android CI:
+- Workflow run: 218
+- Run ID: 52655464972
+- Result: success
+- Steps included pinned runtime asset inventory, pinned engine source checks, integration-boundary checks and debug APK build.
+
+A green CI result here means the current TEW2 app builds and its boundary checks pass. It is not an engine-launch or gameplay test.
