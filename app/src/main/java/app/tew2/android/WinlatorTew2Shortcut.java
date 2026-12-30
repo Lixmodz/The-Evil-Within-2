@@ -132,7 +132,9 @@ public final class WinlatorTew2Shortcut {
                     + "screenSize=" + screenSize + "\n"
                     + "graphicsDriver=wrapper\n"
                     + "graphicsDriverConfig=" + graphicsConfig + "\n"
-                    + "rendererPresentMode=fifo\n";
+                    // Avoid forcing FIFO when VSync is disabled. The shortcut's
+                    // rendererPresentMode overrides the container's renderer mode.
+                    + "rendererPresentMode=" + (vsync ? "fifo" : "mailbox") + "\n";
             try (FileOutputStream output = new FileOutputStream(temporary)) {
                 output.write(data.getBytes(StandardCharsets.UTF_8));
                 output.getFD().sync();
