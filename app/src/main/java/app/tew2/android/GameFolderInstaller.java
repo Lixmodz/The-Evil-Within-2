@@ -70,7 +70,7 @@ public final class GameFolderInstaller {
             File shortcut = new File(containerRoot,
                     ".wine/drive_c/users/xuser/Desktop/" + WinlatorTew2Shortcut.FILE_NAME);
             WinlatorTew2Shortcut.Result checked = WinlatorTew2Shortcut.inspect(
-                    imageRoot, match.id, game, shortcut);
+                    context, imageRoot, match.id, game, shortcut);
             return checked.valid ? game : null;
         } catch (Exception ignored) {
             return null;
