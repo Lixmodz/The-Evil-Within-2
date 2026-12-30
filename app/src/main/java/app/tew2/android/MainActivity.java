@@ -700,13 +700,20 @@ public class MainActivity extends Activity {
                                 .setMessage("No se pudo importar el ZIP. Debe ser un paquete AdrenoTools válido con meta.json y su biblioteca Vulkan.")
                                 .setPositiveButton("ACEPTAR", null).show();
                     } else {
+                        String details = describeVulkanDriver(installedId);
+                        if (details.startsWith("No se pudo verificar")) {
+                            new AlertDialog.Builder(MainActivity.this)
+                                    .setMessage("El paquete se extrajo, pero no se pudo validar su biblioteca Vulkan. No se seleccionó.\n\n" + details)
+                                    .setPositiveButton("ACEPTAR", null).show();
+                            return;
+                        }
                         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                                 .putString("vulkanDriver", installedId).apply();
                         try { GameSettingsStore.save(MainActivity.this); } catch (Exception ignored) { }
                         showSettings();
                         new AlertDialog.Builder(MainActivity.this)
-                                .setMessage("Driver instalado y seleccionado: " + installedId
-                                        + ". Se aplicará al siguiente inicio del juego.")
+                                .setMessage("Driver instalado y validado: " + details
+                                        + ". XServer de Winlator lo aplicará al próximo inicio.")
                                 .setPositiveButton("ACEPTAR", null).show();
                     }
                 });
