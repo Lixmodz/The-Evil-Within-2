@@ -13,6 +13,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -34,9 +35,9 @@ public class MainActivity extends Activity {
     private LinearLayout content;
     private Button homeTab;
     private Button settingsTab;
-    private int gold = Color.rgb(229, 185, 75);
-    private int background = Color.rgb(16, 17, 20);
-    private int panel = Color.rgb(35, 36, 40);
+    private int gold = Color.rgb(151, 177, 198);
+    private int background = Color.rgb(13, 17, 23);
+    private int panel = Color.rgb(28, 36, 46);
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -62,8 +63,8 @@ public class MainActivity extends Activity {
 
         TextView title = new TextView(this);
         title.setText("THE EVIL WITHIN 2");
-        title.setTextColor(gold);
-        title.setTextSize(25);
+        title.setTextColor(0xFFE5EDF5);
+        title.setTextSize(24);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setGravity(Gravity.CENTER);
         shell.addView(title, new LinearLayout.LayoutParams(-1, 54));
@@ -109,8 +110,14 @@ public class MainActivity extends Activity {
         folderDetails = text("Selecciona la carpeta principal donde está TEW2.exe.", 12, 0xFFB7B7B7, false);
         gameCard.addView(folderDetails);
         Button choose = actionButton("SELECCIONAR CARPETA DEL JUEGO");
+        choose.setTextColor(0xFFE5EDF5);
+        choose.setBackground(folderButtonBackground());
+        choose.setGravity(Gravity.CENTER);
         choose.setOnClickListener(v -> chooseGameFolder());
-        gameCard.addView(choose, matchWrap());
+        LinearLayout.LayoutParams chooseLp = new LinearLayout.LayoutParams(-2, 52);
+        chooseLp.gravity = Gravity.START;
+        chooseLp.topMargin = 14;
+        gameCard.addView(choose, chooseLp);
         content.addView(gameCard, matchWrap());
 
         LinearLayout runtimeCard = card();
@@ -152,7 +159,8 @@ public class MainActivity extends Activity {
         addSetting("Sensibilidad táctil de cámara", "touchCameraSensitivity", new String[]{"50%", "75%", "100%", "125%", "150%", "200%"}, "100%");
         addSetting("Límite de FPS", "fps", new String[]{"30 FPS", "45 FPS", "60 FPS", "Sin límite"}, "30 FPS");
         addSetting("V-Sync", "vsync", new String[]{"Desactivado", "Activado"}, "Desactivado");
-        addSetting("Filtrado de texturas", "filter", new String[]{"Bilineal", "Anisotrópico 4x", "Anisotrópico 8x", "Anisotrópico 16x"}, "Bilineal");
+        addSetting("Filtrado de texturas", "filter", new String[]{"Bilineal", "Trilineal", "Anisotrópico 4x", "Anisotrópico 8x", "Anisotrópico 16x"}, "Bilineal");
+        addSetting("Driver Vulkan", "vulkanDriver", new String[]{"Turnip 27.0.0-R3", "Driver del sistema"}, "Turnip 27.0.0-R3");
         TextView note = text("Los ajustes se guardan en el dispositivo. El escalador guarda el porcentaje elegido, pero todavía no modifica los píxeles renderizados: falta conectarlo al motor gráfico de Winlator y validar el resultado dentro del juego.", 12, 0xFFAAAAAA, false);
         note.setPadding(8, 16, 8, 10);
         content.addView(note, matchWrap());
@@ -234,7 +242,7 @@ public class MainActivity extends Activity {
         runtimePreparationStarted = true;
         runtimePackagesStaged = false;
         runtimeStatusMessage = "";
-        if (runtimeDetails != null) runtimeDetails.setText("Preparando Proton, FEXCore, DXVK e ImageFS Bionic…");
+        showPreparingScreen();
         RuntimePackageCoordinator.prepare(this, new RuntimePackageCoordinator.Callback() {
             @Override public void onProgress(String message) {
                 runOnUiThread(() -> {
@@ -251,9 +259,9 @@ public class MainActivity extends Activity {
             @Override public void onComplete(boolean success, String message) {
                 runOnUiThread(() -> {
                     runtimeStatusMessage = message;
-                    if (runtimeDetails != null) runtimeDetails.setText(message);
                     if (!runtimePackagesStaged) {
                         runtimePreparationStarted = false;
+                        showHome();
                         new AlertDialog.Builder(MainActivity.this).setMessage(message)
                                 .setPositiveButton("ACEPTAR", null).show();
                     }
@@ -282,7 +290,7 @@ public class MainActivity extends Activity {
                         runtimePreparationStarted = false;
                         String message = "No se pudo preparar ImageFS glibc. " + imageFs.message
                                 + "\nNo se modificó el ImageFS existente y JUGAR permanece bloqueado.";
-                        if (runtimeDetails != null) runtimeDetails.setText(message);
+                        showHome();
                         new AlertDialog.Builder(MainActivity.this).setMessage(message)
                                 .setPositiveButton("ACEPTAR", null).show();
                         return;
@@ -321,7 +329,7 @@ public class MainActivity extends Activity {
                         runtimePreparationStarted = false;
                         String message = "No se pudo instalar el perfil Proton de Winlator. "
                                 + proton.message + "\nNo se creó un contenedor y JUGAR sigue bloqueado.";
-                        if (runtimeDetails != null) runtimeDetails.setText(message);
+                        showHome();
                         new AlertDialog.Builder(MainActivity.this).setMessage(message)
                                 .setPositiveButton("ACEPTAR", null).show();
                         return;
@@ -350,7 +358,7 @@ public class MainActivity extends Activity {
                                     runtimePreparationStarted = false;
                                     String message = imageFs.message
                                             + "\nNo se creará el contenedor ni se copiará el juego.";
-                                    if (runtimeDetails != null) runtimeDetails.setText(message);
+                                    showHome();
                                     new AlertDialog.Builder(MainActivity.this).setMessage(message)
                                             .setPositiveButton("ACEPTAR", null).show();
                                     return;
@@ -385,13 +393,11 @@ public class MainActivity extends Activity {
                                                     playButton.setAlpha(1.0f);
                                                 }
                                             }
-                                            if (runtimeDetails != null) {
-                                                runtimeDetails.setText((ready ? "ARCHIVOS DEL JUEGO COPIADOS\n"
-                                                        : "COPIA DEL JUEGO INCOMPLETA\n")
-                                                        + runtimeStatusMessage + "\n" + imageStatus
-                                                        + "\n" + proton.message + "\n" + imageFs.message
-                                                        + "\n" + copyMessage
-                                                        + "\nJUGAR sigue bloqueado hasta validar el arranque y gameplay en el dispositivo.");
+                                            if (ready) {
+                                                runtimePreparationStarted = false;
+                                                showHome();
+                                            } else {
+                                                showHome();
                                             }
                                             if (!ready) {
                                                 runtimePreparationStarted = false;
@@ -407,6 +413,18 @@ public class MainActivity extends Activity {
                 });
             }
         });
+    }
+
+    private void showPreparingScreen() {
+        content.removeAllViews();
+        LinearLayout stage = new LinearLayout(this);
+        stage.setGravity(Gravity.CENTER);
+        stage.setOrientation(LinearLayout.VERTICAL);
+        ProgressBar spinner = new ProgressBar(this);
+        spinner.setIndeterminate(true);
+        int size = (int) (54 * getResources().getDisplayMetrics().density);
+        stage.addView(spinner, new LinearLayout.LayoutParams(size, size));
+        content.addView(stage, new LinearLayout.LayoutParams(-1, -1));
     }
 
     private void updateFolder(String name, String details) {
@@ -491,6 +509,14 @@ public class MainActivity extends Activity {
         button.setTextColor(gold);
         button.setBackground(buttonBackground());
         return button;
+    }
+
+    private GradientDrawable folderButtonBackground() {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF526B82);
+        bg.setCornerRadius(14);
+        bg.setStroke(1, 0xFF8298AA);
+        return bg;
     }
 
     private GradientDrawable buttonBackground() {
