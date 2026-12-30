@@ -24,6 +24,7 @@ import androidx.documentfile.provider.DocumentFile;
 
 public class MainActivity extends Activity {
     private static final int PICK_GAME_FOLDER = 4101;
+    private static final int PICK_DRIVER_ZIP = 4102;
     private static final String PREFS = "tew2_settings";
     private Uri gameFolder;
     private java.io.File preparedGameDirectory;
@@ -226,6 +227,12 @@ public class MainActivity extends Activity {
 
     private void showSettings() {
         content.removeAllViews();
+        Button back = actionButton("←  VOLVER AL INICIO");
+        back.setTextSize(13);
+        back.setOnClickListener(v -> showHome());
+        LinearLayout.LayoutParams backLp = new LinearLayout.LayoutParams(-1, dp(46));
+        backLp.bottomMargin = dp(10);
+        content.addView(back, backLp);
         addHeading("Configuración");
         addSetting("Calidad gráfica", "quality", new String[]{"Baja", "Media", "Alta"}, "Media");
         addSetting("Resolución", "resolution", new String[]{"540p", "720p", "900p", "1080p"}, "720p");
@@ -234,10 +241,55 @@ public class MainActivity extends Activity {
         addSetting("Límite de FPS", "fps", new String[]{"30 FPS", "45 FPS", "60 FPS", "Sin límite"}, "30 FPS");
         addSetting("V-Sync", "vsync", new String[]{"Desactivado", "Activado"}, "Desactivado");
         addSetting("Filtrado de texturas", "filter", new String[]{"Bilineal", "Trilineal", "Anisotrópico 4x", "Anisotrópico 8x", "Anisotrópico 16x"}, "Bilineal");
-        addSetting("Driver Vulkan", "vulkanDriver", new String[]{"Turnip 27.0.0-R3", "Driver del sistema"}, "Turnip 27.0.0-R3");
+        addVulkanDriverSetting();
         TextView note = text("La resolución, el driver Vulkan y V-Sync se aplican al siguiente inicio. El escalador y los filtros avanzados quedan guardados; su aplicación real requiere conectar esos controles al renderizador.", 12, 0xFFAAAAAA, false);
         note.setPadding(8, 16, 8, 10);
         content.addView(note, matchWrap());
+    }
+
+
+    private void addVulkanDriverSetting() {
+        LinearLayout row = card();
+        row.setOrientation(LinearLayout.VERTICAL);
+        TextView name = text("Driver Vulkan", 14, Color.WHITE, true);
+        row.addView(name, matchWrap());
+        com.winlator.cmod.contents.AdrenotoolsManager manager =
+                new com.winlator.cmod.contents.AdrenotoolsManager(this);
+        java.util.ArrayList<String> options = manager.enumerateRendererDrivers();
+        if (!options.contains("System")) options.add(0, "System");
+        String selected = getSharedPreferences(PREFS, MODE_PRIVATE)
+                .getString("vulkanDriver", "System");
+        if (!options.contains(selected)) selected = "System";
+        Button value = smallButton(selected);
+        final String[] choices = options.toArray(new String[0]);
+        value.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Seleccionar driver Vulkan")
+                .setItems(choices, (dialog, which) -> {
+                    String choice = choices[which];
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                            .putString("vulkanDriver", choice).apply();
+                    value.setText(choice);
+                    try { GameSettingsStore.save(this); }
+                    catch (Exception error) {
+                        new AlertDialog.Builder(this).setMessage(error.getMessage())
+                                .setPositiveButton("ACEPTAR", null).show();
+                    }
+                }).setNegativeButton("Cancelar", null).show());
+        row.addView(value, new LinearLayout.LayoutParams(-1, dp(46)));
+        Button importButton = smallButton("＋  IMPORTAR DRIVER ZIP");
+        importButton.setOnClickListener(v -> chooseDriverZip());
+        LinearLayout.LayoutParams importLp = new LinearLayout.LayoutParams(-1, dp(44));
+        importLp.topMargin = dp(8);
+        row.addView(importButton, importLp);
+        content.addView(row, matchWrap());
+    }
+
+    private void chooseDriverZip() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/zip");
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivityForResult(intent, PICK_DRIVER_ZIP);
     }
 
     private void addSetting(String label, String key, String[] choices, String defaultValue) {
@@ -532,6 +584,31 @@ public class MainActivity extends Activity {
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("game_folder", uri.toString()).apply();
             showHome();
             validateGameFolder();
+        }
+        else if (requestCode == PICK_DRIVER_ZIP && resultCode == RESULT_OK
+                && data != null && data.getData() != null) {
+            Uri driverUri = data.getData();
+            new Thread(() -> {
+                com.winlator.cmod.contents.AdrenotoolsManager manager =
+                        new com.winlator.cmod.contents.AdrenotoolsManager(MainActivity.this);
+                String installedId = manager.installDriver(driverUri);
+                runOnUiThread(() -> {
+                    if (installedId == null || installedId.isEmpty()) {
+                        new AlertDialog.Builder(MainActivity.this)
+                                .setMessage("No se pudo importar el ZIP. Debe ser un paquete AdrenoTools válido con meta.json y su biblioteca Vulkan.")
+                                .setPositiveButton("ACEPTAR", null).show();
+                    } else {
+                        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                                .putString("vulkanDriver", installedId).apply();
+                        try { GameSettingsStore.save(MainActivity.this); } catch (Exception ignored) { }
+                        showSettings();
+                        new AlertDialog.Builder(MainActivity.this)
+                                .setMessage("Driver instalado y seleccionado: " + installedId
+                                        + ". Se aplicará al siguiente inicio del juego.")
+                                .setPositiveButton("ACEPTAR", null).show();
+                    }
+                });
+            }).start();
         }
     }
 
