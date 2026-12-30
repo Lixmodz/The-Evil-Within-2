@@ -41,6 +41,7 @@ public final class GameSettingsStore {
         json.put("fpsLimit", prefs.getString("fps", "30 FPS"));
         json.put("vSync", "Activado".equals(prefs.getString("vsync", "Desactivado")));
         json.put("textureFiltering", prefs.getString("filter", "Bilineal"));
+        json.put("vulkanDriver", prefs.getString("vulkanDriver", "Turnip 27.0.0-R3"));
         json.put("runtimeProfile", new JSONObject()
                 .put("proton", "11.0-7-arm64ec")
                 .put("dxvk", "2.6-2-gplasync")
