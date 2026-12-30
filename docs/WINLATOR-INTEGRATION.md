@@ -360,3 +360,36 @@ Before attempting a container adapter, inventory and port the smallest complete 
 5. Exposes a narrow TEW2-only API; no generic container or game picker is brought into the app.
 
 Until this gate is met, `WinlatorContainerPreflight` must continue to fail closed and `JUGAR` must remain disabled.
+
+
+## Current TEW2 integration status — 2026-12-29
+
+The earlier source-audit checkpoints and their “next implementation gate” are
+historical. The current branch has since added the following source-level
+integration:
+
+1. A non-destructive ImageFS completion installer. It verifies the staged
+   base marker and Proton 11.0-3 profile, installs the pinned Zink fallback,
+   available Adrenotools drivers and the declared Wine resource entry, creates
+   the SDL2 link, re-verifies Proton, and writes version 26 only after success.
+   It does not call the upstream root-clearing installer.
+2. A fixed Proton-backed TEW2 container factory using the upstream
+   ContentsManager and ContainerManager. It rejects duplicate or mismatched
+   TEW2 containers and relies on the audited WineInfo resolver for the exact
+   11.0-3 ARM64EC identifier.
+3. A TEW2-only game-copy flow that validates the selected game before and
+   after copying, writes transactionally into the active container HOME, and
+   creates a fixed desktop shortcut.
+4. A TEW2 touch-control profile cloned from the pinned PC Gamepad template.
+   It keeps the left W/A/S/D stick and action buttons, removes the right
+   mouse-movement stick, and is validated from the desktop shortcut.
+5. A guarded XServerDisplayActivity launch bridge. The TEW2 launch Intent
+   enables an engine-owned direct camera-touch surface below the control
+   overlay. Camera drags send relative WinHandler mouse movement and taps send
+   clicks, with sensitivity read from the launcher setting.
+
+These are code integrations, not device-test results. JUGAR remains disabled
+until ImageFS initialization, container creation, game copy, XServer startup,
+renderer/audio behavior, controls and actual TEW2 gameplay are verified on
+the target Android device. The APK build must also pass for the latest commit
+before it is offered as a test build.
