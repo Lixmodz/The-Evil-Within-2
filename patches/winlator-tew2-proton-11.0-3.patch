@@ -6,9 +6,9 @@ diff --git a/app/src/main/java/com/winlator/cmod/core/WineInfo.java b/app/src/ma
          Log.d("WineInfo", "Creating WineInfo from identifier " + identifier);
  
 +        // TEW2 fixed runtime: bypass the upstream package registry/default
-+        // profile and resolve only the hash-verified Proton 11.0-3 package.
-+        if ("proton-11.0-3-arm64ec".equals(identifier)) {
-+            File profileDir = new File(imageFs.getRootDir(), "opt/proton-11.0-3-arm64ec");
++        // profile and resolve only the hash-verified Proton 11.0-7 package.
++        if ("proton-11.0-7-arm64ec".equals(identifier)) {
++            File profileDir = new File(imageFs.getRootDir(), "opt/proton-11.0-7-arm64ec");
 +            try {
 +                File canonicalProfile = profileDir.getCanonicalFile();
 +                File canonicalOpt = new File(imageFs.getRootDir(), "opt").getCanonicalFile();
@@ -19,7 +19,7 @@ diff --git a/app/src/main/java/com/winlator/cmod/core/WineInfo.java b/app/src/ma
 +                    return new WineInfo("proton", "11.0", "3", "arm64ec", canonicalProfile.getPath());
 +                }
 +            } catch (Exception error) {
-+                Log.e("WineInfo", "Unable to resolve TEW2 Proton 11.0-3 profile", error);
++                Log.e("WineInfo", "Unable to resolve TEW2 Proton 11.0-7 profile", error);
 +            }
 +            // A missing/invalid fixed profile must not fall through to 11.0-7.
 +            return new WineInfo("proton", "11.0", "3", "arm64ec", "");
