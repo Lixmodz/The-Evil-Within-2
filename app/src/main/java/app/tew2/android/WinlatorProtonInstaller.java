@@ -239,7 +239,7 @@ public final class WinlatorProtonInstaller {
         // this pass would let a later TAR entry write through a link outside staging.
         try (InputStream raw = new BufferedInputStream(new FileInputStream(archive));
              ZstdCompressorInputStream zstd = new ZstdCompressorInputStream(raw);
-             TarArchiveInputStream tar = new TarArchiveInputStream(xz)) {
+             TarArchiveInputStream tar = new TarArchiveInputStream(zstd)) {
             TarArchiveEntry entry;
             while ((entry = tar.getNextTarEntry()) != null) {
                 if (!tar.canReadEntryData(entry)) {
