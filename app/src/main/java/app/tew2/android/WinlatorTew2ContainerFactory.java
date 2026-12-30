@@ -50,7 +50,7 @@ public final class WinlatorTew2ContainerFactory {
 
     private static String performanceDxvkConfig() {
         return "version=" + DXVK_VERSION
-                + ",framerate=0,async=1,asyncCache=1"
+                + ",framerate=0,async=0,asyncCache=0"
                 + ",vkd3dVersion=None,vkd3dLevel=12_1"
                 + ",ddrawrapper=none,csmt=3,gpuName=Adreno 830"
                 + ",videoMemorySize=2048,strict_shader_math=1"
