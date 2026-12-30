@@ -42,8 +42,8 @@ public final class GameSettingsStore {
         json.put("vSync", "Activado".equals(prefs.getString("vsync", "Desactivado")));
         json.put("textureFiltering", prefs.getString("filter", "Bilineal"));
         json.put("runtimeProfile", new JSONObject()
-                .put("proton", "11.0-3-arm64ec")
-                .put("dxvk", "2.6.1")
+                .put("proton", "11.0-7-arm64ec")
+                .put("dxvk", "2.6-2-gplasync")
                 .put("fexcore", "2611-ae495b971")
                 .put("mutable", false));
 
