@@ -167,3 +167,47 @@ the complete initialization and native engine are actually present.
 This finding is based on the pinned source at
 `ed625d37439038d26e2edd43e2fee7b9c0b98004`; it is an implementation contract,
 not a claim that these initialization steps are already wired into TEW2.
+
+## Asset and Gradle migration inventory — pinned source
+
+A second pass inspected the pinned upstream app/src/main/assets directory,
+res/values/arrays.xml, settings.gradle, and build.gradle.
+
+The engine is not self-contained in its Java sources. Its runtime resource
+contract includes (at minimum, depending on enabled features):
+
+- container_pattern_common.tzst and version-specific container-pattern
+  archives, used by ContainerManager/WineInfo while constructing prefixes.
+- alsa.tzst and pulseaudio.tzst, used by the guest audio stack.
+- input_dlls.tzst and the inputcontrols/ assets, required by the input
+  subsystem rather than by the launcher overlay alone.
+- graphics_driver/ plus resource arrays identifying bundled driver payloads;
+  the pinned arrays include turnip27.0.0.
+- box64/, wowbox64/, fexcore/, and their environment metadata.
+- dxwrapper/, ddrawrapper/, wincomponents/, soundfonts, and related
+  configuration assets consumed by the engine's content managers.
+
+The pinned arrays also define graphics/audio driver identifiers, FEXCore
+version, input modes, display-resolution variants, and wrapper choices.
+A migration that copies only native libraries or Java classes would still
+lack data and resources those classes load.
+
+The upstream Gradle settings include a single :app application module.
+Its app applies Android application, Kotlin Android, and Kotlin Compose
+plugins. TEW2 currently has only its own :app module and its own native
+CMake target. Adding the upstream project as a subproject therefore
+requires a deliberate module conversion or a maintained engine application
+boundary; simply including the submodule is not valid integration.
+
+### Safe next integration boundary
+
+Do not convert the upstream application to a library by changing only the
+Android plugin. Before that conversion, resolve and test manifest component
+ownership, resource namespace and name collisions, Compose/Kotlin plugin
+versions, dependency repository policy, application-only APIs, native target
+graph and packaged ABI outputs, and all asset/resource references above.
+
+The next implementation unit is a reproducible engine-module integration
+branch with a Gradle compile gate. Until that gate builds the actual upstream
+XServer and renderer into the TEW2 APK, the read-only preflight and disabled
+JUGAR behavior remain intentional.
