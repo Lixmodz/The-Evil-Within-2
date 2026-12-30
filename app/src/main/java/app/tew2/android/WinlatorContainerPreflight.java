@@ -7,13 +7,14 @@ import android.system.OsConstants;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Read-only gate for the pinned Winlator-Ludashi ImageFs/ContainerManager contract.
  *
- * This class intentionally does not create ImageFS markers, containers, home
- * directories, or symlinks. Those must be produced by the real upstream
- * installer and ContainerManager once their complete runtime is migrated.
+ * Reports every currently observable blocker in one pass. It intentionally
+ * does not create ImageFS markers, containers, HOME directories, or symlinks.
  */
 public final class WinlatorContainerPreflight {
     public static final class Result {
@@ -40,93 +41,94 @@ public final class WinlatorContainerPreflight {
         File usrLib = new File(root, "usr/lib");
         File home = new File(root, "home");
         File activeHome = new File(home, "xuser");
-        WinlatorProtonProfile.Result protonProfile = WinlatorProtonProfile.inspect(root);
-        File nativeDir = new File(context.getApplicationInfo().nativeLibraryDir);
-        File nativeXServer = new File(nativeDir, "libwinlator.so");
-        File nativeRenderer = new File(nativeDir, "libvulkan_renderer.so");
-        File nativeInput = new File(nativeDir, "libfakeinput.so");
         File bionicRoot = new File(files, "imagefs_bionic");
+        List<String> blockers = new ArrayList<>();
+
+        if (!root.isDirectory()) {
+            blockers.add("Falta files/imagefs (ImageFS glibc de Winlator).");
+        } else {
+            if (!usrBin.isDirectory() || !usrLib.isDirectory()) {
+                blockers.add("ImageFS no contiene usr/bin y usr/lib.");
+            }
+            if (!version.isFile()) {
+                blockers.add("Falta .winlator/.img_version; no se fabricará el marcador 26.");
+            } else {
+                try (BufferedReader reader = new BufferedReader(new FileReader(version))) {
+                    String marker = reader.readLine();
+                    if (!"26".equals(marker == null ? "" : marker.trim())) {
+                        blockers.add("ImageFS no corresponde a Winlator-Ludashi 5.0 (versión 26).");
+                    }
+                } catch (Exception error) {
+                    blockers.add("No se pudo leer el marcador real de ImageFS.");
+                }
+            }
+        }
 
         if (bionicRoot.isDirectory() && !root.isDirectory()) {
-            return blocked(root, activeHome,
-                    "Solo existe imagefs_bionic. Esa imagen Bionic aislada no es el ImageFS "
-                    + "glibc que espera Winlator-Ludashi; no se puede crear un contenedor sobre ella.");
-        }
-        if (!root.isDirectory() || !version.isFile() || !usrBin.isDirectory() || !usrLib.isDirectory()) {
-            return blocked(root, activeHome,
-                    "Falta el ImageFS Winlator completo en files/imagefs (incluido "
-                    + ".winlator/.img_version). No se escribirá un marcador inventado.");
-        }
-        // This app is pinned to Winlator-Ludashi 5.0, whose ImageFS contract
-        // is version 26. Presence of a marker alone is not proof of compatibility.
-        try (BufferedReader reader = new BufferedReader(new FileReader(version))) {
-            String marker = reader.readLine();
-            if (!"26".equals(marker == null ? "" : marker.trim())) {
-                return blocked(root, activeHome,
-                        "La versión ImageFS no coincide con Winlator-Ludashi 5.0 (se requiere 26).");
-            }
-        } catch (Exception invalidMarker) {
-            return blocked(root, activeHome, "No se pudo leer el marcador de versión real de ImageFS.");
+            blockers.add("imagefs_bionic no sustituye al ImageFS glibc de Winlator.");
         }
         if (!home.isDirectory()) {
-            return blocked(root, activeHome,
-                    "ImageFS existe, pero falta home/. El contenedor debe crearse con ContainerManager.");
+            blockers.add("Falta imagefs/home; debe inicializarlo el instalador real de Winlator.");
         }
 
-        // Winlator-Ludashi 5.0 defaults to Proton 11.0-7. TEW2 is pinned to
-        // 11.0-3, so never accept the engine default as an implicit fallback.
-        if (!protonProfile.valid) {
-            return blocked(root, activeHome,
-                    protonProfile.message + " Winlator-Ludashi 5.0 usa 11.0-7 como predeterminado; "
-                    + "no se aceptará ese fallback.");
+        WinlatorProtonProfile.Result proton = WinlatorProtonProfile.inspect(root);
+        if (!proton.valid) {
+            blockers.add(proton.message + " No se permite recurrir al Proton predeterminado 11.0-7.");
         }
 
-        // Verify that the real upstream display activity and Vulkan renderer
-        // are compiled into this APK before allowing container staging.
         try {
             Class.forName("com.winlator.cmod.XServerDisplayActivity", false,
                     context.getClassLoader());
         } catch (ClassNotFoundException | LinkageError missing) {
-            return blocked(root, activeHome,
-                    "Falta XServerDisplayActivity compilada dentro del APK TEW2.");
-        }
-        if (!nativeXServer.isFile() || !nativeRenderer.isFile() || !nativeInput.isFile()) {
-            return blocked(root, activeHome,
-                    "Faltan bibliotecas nativas del motor Winlator (libwinlator.so, "
-                    + "libvulkan_renderer.so o libfakeinput.so). No se considera integrado XServer/Vulkan/entrada.");
+            blockers.add("No está compilada XServerDisplayActivity dentro de esta APK.");
         }
 
-        int mode;
+        File nativeDir = new File(context.getApplicationInfo().nativeLibraryDir);
+        requireNative(blockers, new File(nativeDir, "libwinlator.so"), "libwinlator.so (XServer)");
+        requireNative(blockers, new File(nativeDir, "libvulkan_renderer.so"),
+                "libvulkan_renderer.so (renderer Vulkan)");
+        requireNative(blockers, new File(nativeDir, "libfakeinput.so"),
+                "libfakeinput.so (entrada Winlator)");
+
+        boolean activeHomeIsLink = false;
         try {
-            mode = Os.lstat(activeHome.getAbsolutePath()).st_mode;
+            int mode = Os.lstat(activeHome.getAbsolutePath()).st_mode;
+            activeHomeIsLink = OsConstants.S_ISLNK(mode);
         } catch (Exception missing) {
-            return blocked(root, activeHome,
-                    "No existe el alias home/xuser activo. Primero debe crearse y activarse "
-                    + "un contenedor real con ContainerManager.");
+            // Reported below with the expected ContainerManager-owned HOME alias.
         }
-        if (!OsConstants.S_ISLNK(mode)) {
-            return blocked(root, activeHome,
-                    "home/xuser no es el enlace simbólico activo que administra ContainerManager. "
-                    + "Se evita copiar el juego en una ruta incorrecta.");
-        }
-
-        try {
-            File canonicalHome = activeHome.getCanonicalFile();
-            File canonicalHomeRoot = home.getCanonicalFile();
-            if (!canonicalHome.toPath().startsWith(canonicalHomeRoot.toPath())
-                    || !canonicalHome.isDirectory()) {
-                return blocked(root, activeHome,
-                        "El alias home/xuser apunta fuera de home o no resuelve a un directorio válido.");
+        if (!activeHomeIsLink) {
+            blockers.add("No existe el enlace imagefs/home/xuser creado por ContainerManager.");
+        } else {
+            try {
+                File canonicalHome = activeHome.getCanonicalFile();
+                File canonicalHomeRoot = home.getCanonicalFile();
+                if (!canonicalHome.toPath().startsWith(canonicalHomeRoot.toPath())
+                        || !canonicalHome.isDirectory()) {
+                    blockers.add("El enlace home/xuser no resuelve a un HOME válido dentro de imagefs/home.");
+                }
+            } catch (Exception error) {
+                blockers.add("No se pudo validar el HOME activo del contenedor.");
             }
-        } catch (Exception error) {
-            return blocked(root, activeHome, "No se pudo validar el HOME activo del contenedor.");
         }
 
-        return new Result(true, "ImageFS y alias HOME detectados. Aún debe validarse el perfil Proton "
-                + "del contenedor antes de lanzar.", root, activeHome);
+        if (!blockers.isEmpty()) {
+            StringBuilder message = new StringBuilder(
+                    "Contenedor Winlator todavía no listo. Requisitos pendientes:");
+            for (String blocker : blockers) message.append("\\n• ").append(blocker);
+            message.append("\\nNo se copiará el juego ni se habilitará JUGAR.");
+            return new Result(false, message.toString(), root, activeHome);
+        }
+
+        return new Result(true,
+                "ImageFS, Proton, XServer, bibliotecas nativas y HOME activo detectados. "
+                + "Todavía debe validarse el perfil del contenedor antes de lanzar.",
+                root, activeHome);
     }
 
-    private static Result blocked(File root, File activeHome, String message) {
-        return new Result(false, message, root, activeHome);
+    private static void requireNative(List<String> blockers, File library, String label) {
+        if (!library.isFile() || library.length() <= 0) {
+            blockers.add("Falta la biblioteca nativa " + label + ".");
+        }
     }
 }
