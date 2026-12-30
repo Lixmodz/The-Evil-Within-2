@@ -34,7 +34,7 @@ jobs:
           test -f docs/WINLATOR-INTEGRATION.md
           grep -q "not yet compiled into the TEW2 APK" docs/WINLATOR-INTEGRATION.md
           grep -q "GameIdentityValidator.validate(root)" app/src/main/java/app/tew2/android/MainActivity.java
-          grep -q "play.setEnabled(false)" app/src/main/java/app/tew2/android/MainActivity.java
+          grep -q "playButton.setEnabled(false)" app/src/main/java/app/tew2/android/MainActivity.java
           test -f "$ENGINE/LICENSE"
           test -f "$ENGINE/THIRD_PARTY_NOTICES.txt"
           test -f "$ENGINE/app/src/main/AndroidManifest.xml"
@@ -83,6 +83,9 @@ jobs:
           grep -q 'WinlatorTew2ContainerFactory.createOrActivate(app, container ->' app/src/main/java/app/tew2/android/GameFolderInstaller.java
           grep -q 'WinlatorContainerPreflight.inspect(app)' app/src/main/java/app/tew2/android/GameFolderInstaller.java
           grep -q 'WinlatorTew2Shortcut.create' app/src/main/java/app/tew2/android/GameFolderInstaller.java
+          test -f app/src/main/java/app/tew2/android/WinlatorTew2Launcher.java
+          grep -q 'new Intent(activity, XServerDisplayActivity.class)' app/src/main/java/app/tew2/android/WinlatorTew2Launcher.java
+          grep -q 'putExtra("shortcut_path"' app/src/main/java/app/tew2/android/WinlatorTew2Launcher.java
           grep -q 'Follow-up: ImageFS metadata and HOME layout are also incompatible' docs/WINLATOR-INTEGRATION.md
           grep -q 'neither 26 nor 31 may be written' docs/WINLATOR-INTEGRATION.md
           grep -q 'Proton 11.0-3 ARM64EC' docs/WINLATOR-INTEGRATION.md
