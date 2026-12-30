@@ -242,3 +242,22 @@ requires device testing.
 The home screen keeps JUGAR disabled until renderer startup, audio behavior,
 control interaction, and real gameplay have been validated on device. A
 successful APK build or an Intent handoff alone is not a gameplay test.
+
+
+## Non-destructive ImageFS completion
+
+The base ImageFS staging step is now followed by a separate completion
+installer. It does not call upstream ImageFsInstaller unchanged because that
+installer clears ImageFS and can remove TEW2's separately verified Proton
+profile. Instead, the TEW2 completion path verifies the base-stage marker and
+Proton profile, installs the upstream Zink fallback and available bundled
+Adrenotools drivers, extracts the Wine entries declared by the pinned engine,
+creates the SDL2 compatibility link, re-verifies Proton, and only then writes
+ImageFS version 26. It also invalidates cached container ImageFS versions.
+
+This operation is intentionally fail-closed: an unrecognized base stage,
+failed asset extraction, invalid Proton profile, or failed version-marker
+verification prevents container creation and game copying. It never clears
+the HOME directory or replaces proton-11.0-3-arm64ec. The APK build validates
+the code path, but actual ImageFS initialization and XServer startup still
+need to be exercised on the target Android device.
