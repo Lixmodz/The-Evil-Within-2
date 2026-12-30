@@ -6,7 +6,9 @@ import android.os.Looper;
 
 import com.winlator.cmod.container.Container;
 import com.winlator.cmod.container.ContainerManager;
+import com.winlator.cmod.contents.ContentProfile;
 import com.winlator.cmod.contents.ContentsManager;
+import com.winlator.cmod.fexcore.FEXCorePreset;
 import com.winlator.cmod.core.Callback;
 import com.winlator.cmod.core.WineInfo;
 
@@ -43,6 +45,27 @@ public final class WinlatorTew2ContainerFactory {
 
     private static final String CONTAINER_NAME = "The Evil Within 2";
     private static final String SCREEN_SIZE = "1280x720";
+    private static final String FEXCORE_VERSION = "2611";
+    private static final String DXVK_VERSION = "2.6-2-gplasync";
+
+    private static String performanceDxvkConfig() {
+        return "version=" + DXVK_VERSION
+                + ",framerate=0,async=1,asyncCache=1"
+                + ",vkd3dVersion=None,vkd3dLevel=12_1"
+                + ",ddrawrapper=none,csmt=3,gpuName=Adreno 830"
+                + ",videoMemorySize=2048,strict_shader_math=1"
+                + ",OffscreenRenderingMode=fbo,renderer=gl";
+    }
+
+    private static void applyPinnedPerformanceProfile(Container container) throws Exception {
+        if (container == null) throw new Exception("Container TEW2 no disponible.");
+        container.setEmulator(Container.DEFAULT_EMULATOR);
+        container.setFEXCoreVersion(FEXCORE_VERSION);
+        container.setFEXCorePreset(FEXCorePreset.PERFORMANCE);
+        container.setDXWrapper(Container.DEFAULT_DXWRAPPER);
+        container.setDXWrapperConfig(performanceDxvkConfig());
+        container.saveData();
+    }
 
     private WinlatorTew2ContainerFactory() {}
 
@@ -67,6 +90,12 @@ public final class WinlatorTew2ContainerFactory {
                 // until syncContents() is called; without this, the fixed
                 // Proton package can be misidentified as an empty Wine path.
                 contents.syncContents();
+                ContentProfile dxvkProfile = contents.getProfileByEntryName("dxvk-" + DXVK_VERSION);
+                if (dxvkProfile == null || dxvkProfile.remoteUrl != null
+                        || dxvkProfile.type != ContentProfile.ContentType.CONTENT_TYPE_DXVK) {
+                    throw new Exception("DXVK " + DXVK_VERSION
+                            + " no está instalado en el gestor de contenidos Winlator; no se creará un contenedor con una versión distinta.");
+                }
                 WineInfo wineInfo = WineInfo.fromIdentifier(app, contents, identifier);
                 if (wineInfo.path == null || wineInfo.path.isEmpty()
                         || !new File(wineInfo.path).getCanonicalFile().equals(proton.packageDirectory)) {
@@ -87,6 +116,7 @@ public final class WinlatorTew2ContainerFactory {
                 }
 
                 if (existing != null) {
+                    applyPinnedPerformanceProfile(existing);
                     manager.activateContainer(existing);
                     deliver(callback, success(imageRoot, existing));
                     return;
@@ -100,7 +130,9 @@ public final class WinlatorTew2ContainerFactory {
                 data.put("graphicsDriver", Container.DEFAULT_GRAPHICS_DRIVER);
                 data.put("graphicsDriverConfig", Container.DEFAULT_GRAPHICSDRIVERCONFIG);
                 data.put("dxwrapper", Container.DEFAULT_DXWRAPPER);
-                data.put("dxwrapperConfig", Container.DEFAULT_DXWRAPPERCONFIG);
+                data.put("dxwrapperConfig", performanceDxvkConfig());
+                data.put("fexcoreVersion", FEXCORE_VERSION);
+                data.put("fexcorePreset", FEXCorePreset.PERFORMANCE);
                 data.put("audioDriver", Container.DEFAULT_AUDIO_DRIVER);
                 data.put("wincomponents", Container.DEFAULT_WINCOMPONENTS);
                 data.put("drives", Container.DEFAULT_DRIVES);
@@ -119,6 +151,7 @@ public final class WinlatorTew2ContainerFactory {
                                     return;
                                 }
                                 try {
+                                    applyPinnedPerformanceProfile(created);
                                     manager.activateContainer(created);
                                     deliver(callback, success(imageRoot, created));
                                 } catch (Exception error) {
