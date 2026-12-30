@@ -62,6 +62,11 @@ public final class WinlatorTew2ContainerFactory {
                 }
 
                 ContentsManager contents = new ContentsManager(app);
+                // WineInfo resolves non-default Proton packages through the
+                // ContentsManager profile index. A fresh manager has no index
+                // until syncContents() is called; without this, the fixed
+                // Proton package can be misidentified as an empty Wine path.
+                contents.syncContents();
                 WineInfo wineInfo = WineInfo.fromIdentifier(app, contents, identifier);
                 if (wineInfo.path == null || wineInfo.path.isEmpty()
                         || !new File(wineInfo.path).getCanonicalFile().equals(proton.packageDirectory)) {
