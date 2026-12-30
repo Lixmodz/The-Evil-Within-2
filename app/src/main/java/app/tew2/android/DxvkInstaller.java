@@ -32,7 +32,7 @@ public final class DxvkInstaller {
     private static final String VERSION = "2.6-2-gplasync";
     private static final String PACKAGE_URL = "https://github.com/StevenMXZ/Winlator-Contents/raw/refs/heads/main/DXVK/dxvk-2.6-2-gplasync.wcp";
     // Same upstream file through the raw host, used only if GitHub's redirect endpoint fails.
-    private static final String PACKAGE_FALLBACK_URL = "https://raw.githubusercontent.com/StevenMXZ/Winlator-Contents/refs/heads/main/DXVK/dxvk-2.6-2-gplasync.wcp";
+    private static final String PACKAGE_FALLBACK_URL = "https://github.com/StevenMXZ/Winlator-Contents/raw/refs/heads/main/DXVK/dxvk-2.6-2-gplasync.wcp";
     private static final long MAX_EXTRACTED_BYTES = 256L * 1024L * 1024L;
 
     public interface Callback {
