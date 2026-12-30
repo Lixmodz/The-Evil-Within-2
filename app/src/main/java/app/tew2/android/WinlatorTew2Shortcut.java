@@ -1,6 +1,7 @@
 package app.tew2.android;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -81,6 +82,19 @@ public final class WinlatorTew2Shortcut {
                 return fail("No se pudo limpiar el archivo temporal del acceso directo.");
             }
             int controlsProfileId = Tew2ControlsProfileInstaller.ensureProfile(context);
+            SharedPreferences settings = context.getSharedPreferences("tew2_settings", Context.MODE_PRIVATE);
+            String resolution = settings.getString("resolution", "720p");
+            String screenSize = "1280x720";
+            if ("540p".equals(resolution)) screenSize = "960x540";
+            else if ("900p".equals(resolution)) screenSize = "1600x900";
+            else if ("1080p".equals(resolution)) screenSize = "1920x1080";
+            boolean vsync = "Activado".equals(settings.getString("vsync", "Desactivado"));
+            String driverChoice = settings.getString("vulkanDriver", "Turnip 27.0.0-R3");
+            String driverVersion = driverChoice.startsWith("Turnip") ? "turnip27.0.0" : "System";
+            String graphicsConfig = "vulkanVersion=1.3;version=" + driverVersion
+                    + ";blacklistedExtensions=;maxDeviceMemory=0;presentMode=mailbox;syncFrame=0"
+                    + ";disablePresentWait=0;resourceType=auto;bcnEmulation=auto"
+                    + ";bcnEmulationType=compute;bcnEmulationCache=0;gpuName=Adreno 830";
             String data = "[Desktop Entry]\n"
                     + "Type=Application\n"
                     + "Name=The Evil Within 2\n"
@@ -91,7 +105,11 @@ public final class WinlatorTew2Shortcut {
                     + "\n[Extra Data]\n"
                     + "container_id=" + containerId + "\n"
                     + "controlsProfile=" + controlsProfileId + "\n"
-                    + "hideCursor=1\n";
+                    + "hideCursor=1\n"
+                    + "screenSize=" + screenSize + "\n"
+                    + "graphicsDriver=wrapper\n"
+                    + "graphicsDriverConfig=" + graphicsConfig + "\n"
+                    + "rendererPresentMode=" + (vsync ? "fifo" : "immediate") + "\n";
             try (FileOutputStream output = new FileOutputStream(temporary)) {
                 output.write(data.getBytes(StandardCharsets.UTF_8));
                 output.getFD().sync();
