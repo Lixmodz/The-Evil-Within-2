@@ -118,6 +118,7 @@ public final class WinlatorTew2Shortcut {
                     + "\n[Extra Data]\n"
                     + "container_id=" + containerId + "\n"
                     + "controlsProfile=" + controlsProfileId + "\n"
+                    + "disableXinput=0\n"
                     + "hideCursor=1\n"
                     + "screenSize=" + screenSize + "\n"
                     + "graphicsDriver=wrapper\n"
@@ -208,23 +209,26 @@ public final class WinlatorTew2Shortcut {
             JSONArray elements = json.optJSONArray("elements");
             if (elements == null) return false;
             boolean leftStick = false;
+            boolean rightStick = false;
+            boolean gamepadButtons = false;
             for (int i = 0; i < elements.length(); i++) {
                 JSONObject element = elements.optJSONObject(i);
                 if (element == null) continue;
                 String type = element.optString("type", "");
                 JSONArray bindings = element.optJSONArray("bindings");
-                boolean mouseMove = false;
-                boolean movement = false;
-                if (bindings != null) for (int j = 0; j < bindings.length(); j++) {
+                if (bindings == null) continue;
+                boolean left = false;
+                boolean right = false;
+                for (int j = 0; j < bindings.length(); j++) {
                     String binding = bindings.optString(j, "");
-                    if (binding.startsWith("MOUSE_MOVE_")) mouseMove = true;
-                    if ("KEY_W".equals(binding) || "KEY_A".equals(binding)
-                            || "KEY_S".equals(binding) || "KEY_D".equals(binding)) movement = true;
+                    if (binding.startsWith("GAMEPAD_LEFT_THUMB_")) left = true;
+                    if (binding.startsWith("GAMEPAD_RIGHT_THUMB_")) right = true;
+                    if (binding.startsWith("GAMEPAD_BUTTON_")) gamepadButtons = true;
                 }
-                if (("STICK".equals(type) || "DYNAMIC_STICK".equals(type)) && mouseMove) return false;
-                if (("STICK".equals(type) || "DYNAMIC_STICK".equals(type)) && movement) leftStick = true;
+                if (("STICK".equals(type) || "DYNAMIC_STICK".equals(type)) && left) leftStick = true;
+                if (("STICK".equals(type) || "DYNAMIC_STICK".equals(type)) && right) rightStick = true;
             }
-            return leftStick;
+            return leftStick && rightStick && gamepadButtons;
         } catch (Exception invalid) {
             return false;
         }
