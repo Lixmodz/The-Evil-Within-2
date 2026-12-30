@@ -1,0 +1,142 @@
+package app.tew2.android;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+
+import com.winlator.cmod.container.Container;
+import com.winlator.cmod.container.ContainerManager;
+import com.winlator.cmod.contents.ContentsManager;
+import com.winlator.cmod.core.Callback;
+import com.winlator.cmod.core.WineInfo;
+
+import org.json.JSONObject;
+
+import java.io.File;
+
+/**
+ * Creates and activates the one fixed Winlator container used by TEW2.
+ * The container is built from the pinned Proton prefixPack.txz through the
+ * upstream ContainerManager; no hand-written Wine prefix is fabricated.
+ */
+public final class WinlatorTew2ContainerFactory {
+    public interface ResultCallback {
+        void onComplete(Result result);
+    }
+
+    public static final class Result {
+        public final boolean ready;
+        public final String message;
+        public final int containerId;
+        public final File containerRoot;
+        public final File activeHome;
+
+        private Result(boolean ready, String message, int containerId,
+                       File containerRoot, File activeHome) {
+            this.ready = ready;
+            this.message = message;
+            this.containerId = containerId;
+            this.containerRoot = containerRoot;
+            this.activeHome = activeHome;
+        }
+    }
+
+    private static final String CONTAINER_NAME = "The Evil Within 2";
+    private static final String SCREEN_SIZE = "1280x720";
+
+    private WinlatorTew2ContainerFactory() {}
+
+    public static void createOrActivate(Context context, ResultCallback callback) {
+        Context app = context.getApplicationContext();
+        new Thread(() -> {
+            try {
+                File imageRoot = new File(app.getFilesDir(), "imagefs").getCanonicalFile();
+                WinlatorProtonProfile.Result proton = WinlatorProtonProfile.inspect(imageRoot);
+                if (!proton.valid) throw new Exception(proton.message);
+
+                String identifier = WinlatorProtonProfile.IDENTIFIER;
+                File expectedWine = new File(proton.packageDirectory, "bin/wine").getCanonicalFile();
+                if (!expectedWine.isFile() || !expectedWine.canExecute()
+                        || !new File(proton.packageDirectory, "prefixPack.txz").isFile()) {
+                    throw new Exception("El perfil Proton no contiene los archivos que ContainerManager necesita.");
+                }
+
+                ContentsManager contents = new ContentsManager(app);
+                WineInfo wineInfo = WineInfo.fromIdentifier(app, contents, identifier);
+                if (wineInfo.path == null || wineInfo.path.isEmpty()
+                        || !new File(wineInfo.path).getCanonicalFile().equals(proton.packageDirectory)) {
+                    throw new Exception("Winlator no reconoce Proton 11.0-3 ARM64EC como runtime instalado.");
+                }
+
+                ContainerManager manager = new ContainerManager(app);
+                Container existing = null;
+                for (Container candidate : manager.getContainers()) {
+                    if (CONTAINER_NAME.equals(candidate.getName())
+                            && identifier.equals(candidate.getWineVersion())) {
+                        existing = candidate;
+                        break;
+                    }
+                }
+
+                if (existing != null) {
+                    manager.activateContainer(existing);
+                    deliver(callback, success(imageRoot, existing));
+                    return;
+                }
+
+                JSONObject data = new JSONObject();
+                data.put("name", CONTAINER_NAME);
+                data.put("screenSize", SCREEN_SIZE);
+                data.put("wineVersion", identifier);
+                data.put("envVars", Container.DEFAULT_ENV_VARS);
+                data.put("graphicsDriver", Container.DEFAULT_GRAPHICS_DRIVER);
+                data.put("graphicsDriverConfig", Container.DEFAULT_GRAPHICSDRIVERCONFIG);
+                data.put("dxwrapper", Container.DEFAULT_DXWRAPPER);
+                data.put("dxwrapperConfig", Container.DEFAULT_DXWRAPPERCONFIG);
+                data.put("audioDriver", Container.DEFAULT_AUDIO_DRIVER);
+                data.put("wincomponents", Container.DEFAULT_WINCOMPONENTS);
+                data.put("drives", Container.DEFAULT_DRIVES);
+                data.put("emulator", Container.DEFAULT_EMULATOR);
+                data.put("startupSelection", Container.STARTUP_SELECTION_ESSENTIAL);
+                data.put("showFPS", false);
+
+                manager.createContainerAsync(data, contents, new Callback<Container>() {
+                    @Override
+                    public void call(Container created) {
+                        if (created == null) {
+                            deliver(callback, failure("ContainerManager no pudo extraer prefixPack.txz para crear el contenedor TEW2."));
+                            return;
+                        }
+                        try {
+                            manager.activateContainer(created);
+                            deliver(callback, success(imageRoot, created));
+                        } catch (Exception error) {
+                            deliver(callback, failure("No se pudo activar el HOME del contenedor TEW2: "
+                                    + String.valueOf(error.getMessage())));
+                        }
+                    }
+                });
+            } catch (Exception error) {
+                deliver(callback, failure("No se pudo preparar el contenedor TEW2: "
+                        + error.getClass().getSimpleName() + ": " + String.valueOf(error.getMessage())));
+            }
+        }, "TEW2-Winlator-ContainerFactory").start();
+    }
+
+    private static Result success(File imageRoot, Container container) {
+        File home = new File(imageRoot, "home");
+        File root = new File(home, "xuser-" + container.id);
+        return new Result(true,
+                "Contenedor TEW2 creado y activado con Proton 11.0-3 ARM64EC.",
+                container.id, root, new File(home, "xuser"));
+    }
+
+    private static Result failure(String message) {
+        return new Result(false, message, 0, null, null);
+    }
+
+    private static void deliver(ResultCallback callback, Result result) {
+        if (callback == null) return;
+        new Handler(Looper.getMainLooper()).post(() -> callback.onComplete(result));
+    }
+}
