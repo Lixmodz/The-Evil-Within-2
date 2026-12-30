@@ -115,8 +115,8 @@ public final class WinlatorContainerPreflight {
         if (!blockers.isEmpty()) {
             StringBuilder message = new StringBuilder(
                     "Contenedor Winlator todavía no listo. Requisitos pendientes:");
-            for (String blocker : blockers) message.append("\\n• ").append(blocker);
-            message.append("\\nNo se copiará el juego ni se habilitará JUGAR.");
+            for (String blocker : blockers) message.append("\n• ").append(blocker);
+            message.append("\nNo se copiará el juego ni se habilitará JUGAR.");
             return new Result(false, message.toString(), root, activeHome);
         }
 
