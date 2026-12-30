@@ -62,6 +62,25 @@ public final class WinlatorTew2Launcher {
                 return fail("El ID no corresponde al contenedor TEW2 con Proton 11.0-7 ARM64EC.");
             }
 
+            // Apply the selected AdrenoTools Vulkan package to the real Winlator container.
+            String selectedDriver = activity.getSharedPreferences("tew2_settings", Activity.MODE_PRIVATE)
+                    .getString("vulkanDriver", "System");
+            com.winlator.cmod.contents.AdrenotoolsManager driverManager =
+                    new com.winlator.cmod.contents.AdrenotoolsManager(activity);
+            if (selectedDriver == null || selectedDriver.isEmpty()
+                    || "System".equalsIgnoreCase(selectedDriver)
+                    || "Driver del sistema".equalsIgnoreCase(selectedDriver)) {
+                container.setRendererDriverId("system");
+            } else {
+                String library = driverManager.ensureDriverLibrary(selectedDriver);
+                if (library.isEmpty()) {
+                    return fail("El driver Vulkan seleccionado no está instalado o no contiene una biblioteca válida: "
+                            + selectedDriver);
+                }
+                container.setRendererDriverId(selectedDriver);
+            }
+            container.saveData();
+
             File shortcutFile = new File(expectedContainer,
                     ".wine/drive_c/users/xuser/Desktop/" + WinlatorTew2Shortcut.FILE_NAME);
             // Regenerate the fixed shortcut from the current launcher settings before launch.
