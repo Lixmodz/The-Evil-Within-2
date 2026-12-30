@@ -32,7 +32,7 @@ android {
         cmake {
             path new File(upstreamApp, 'src/main/cpp/CMakeLists.txt')
             version '3.22.1'
-            arguments '-DTEW2_BUILD_STEAM_RUST=OFF'
+            arguments += ['-DTEW2_BUILD_STEAM_RUST=OFF']
         }
     }
     sourceSets {
