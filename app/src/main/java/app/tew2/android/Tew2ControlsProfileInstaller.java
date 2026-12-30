@@ -52,8 +52,9 @@ public final class Tew2ControlsProfileInstaller {
 
         File profileFile = ControlsProfile.getProfileFile(context, target.id).getCanonicalFile();
         File profilesDir = InputControlsManager.getProfilesDir(context).getCanonicalFile();
-        if (!profileFile.toPath().startsWith(profilesDir.toPath())) {
-            throw new Exception("La ruta del perfil táctil sale de la carpeta permitida.");
+        if (!profileFile.toPath().startsWith(profilesDir.toPath())
+                || java.nio.file.Files.isSymbolicLink(profileFile.toPath())) {
+            throw new Exception("La ruta del perfil táctil sale de la carpeta permitida o es un enlace simbólico.");
         }
         JSONObject data = new JSONObject(FileUtils.readString(profileFile));
         data.put("id", target.id);
