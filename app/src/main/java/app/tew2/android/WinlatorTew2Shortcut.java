@@ -132,9 +132,8 @@ public final class WinlatorTew2Shortcut {
                     + "screenSize=" + screenSize + "\n"
                     + "graphicsDriver=wrapper\n"
                     + "graphicsDriverConfig=" + graphicsConfig + "\n"
-                    // Avoid forcing FIFO when VSync is disabled. The shortcut's
-                    // rendererPresentMode overrides the container's renderer mode.
-                    + "rendererPresentMode=" + (vsync ? "fifo" : "mailbox") + "\n";
+                    // Match the Winlator-Ludashi TEW2 reference profile exactly.
+                    + "rendererPresentMode=fifo\n";
             try (FileOutputStream output = new FileOutputStream(temporary)) {
                 output.write(data.getBytes(StandardCharsets.UTF_8));
                 output.getFD().sync();
