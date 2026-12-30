@@ -18,6 +18,13 @@ public final class Tew2ControlsProfileInstaller {
     private Tew2ControlsProfileInstaller() {}
 
     public static int ensureProfile(Context context) throws Exception {
+        File baseProfileFile = ControlsProfile.getProfileFile(context, 4);
+        if (!baseProfileFile.isFile()) {
+            FileUtils.copy(context, "inputcontrols/profiles/controls-4.icp", baseProfileFile);
+            if (!baseProfileFile.isFile()) {
+                throw new Exception("No se pudo preparar el perfil base PC Gamepad.");
+            }
+        }
         InputControlsManager manager = new InputControlsManager(context);
         ArrayList<ControlsProfile> profiles = manager.getProfiles();
         ControlsProfile target = null;
