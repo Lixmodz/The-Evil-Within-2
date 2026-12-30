@@ -90,6 +90,10 @@ jobs:
           test -f app/src/main/java/app/tew2/android/WinlatorTew2Launcher.java
           grep -q 'new Intent(activity, XServerDisplayActivity.class)' app/src/main/java/app/tew2/android/WinlatorTew2Launcher.java
           grep -q 'putExtra("shortcut_path"' app/src/main/java/app/tew2/android/WinlatorTew2Launcher.java
+          grep -q 'putExtra("tew2_camera_touch", true)' app/src/main/java/app/tew2/android/WinlatorTew2Launcher.java
+          grep -q 'touchCameraSensitivity' app/src/main/java/app/tew2/android/TouchCameraInput.java
+          grep -q 'onTap()' app/src/main/java/app/tew2/android/TouchCameraInput.java
+          grep -q 'finishGesture(false)' app/src/main/java/app/tew2/android/TouchCameraInput.java
           grep -q 'Follow-up: ImageFS metadata and HOME layout are also incompatible' docs/WINLATOR-INTEGRATION.md
           grep -q 'neither 26 nor 31 may be written' docs/WINLATOR-INTEGRATION.md
           grep -q 'Proton 11.0-3 ARM64EC' docs/WINLATOR-INTEGRATION.md
