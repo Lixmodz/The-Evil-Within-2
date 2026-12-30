@@ -64,7 +64,7 @@ public final class WinlatorTew2Launcher {
 
             // Apply the selected AdrenoTools Vulkan package to the real Winlator container.
             String selectedDriver = activity.getSharedPreferences("tew2_settings", Activity.MODE_PRIVATE)
-                    .getString("vulkanDriver", "System");
+                    .getString("vulkanDriver", "turnip27.0.0");
             com.winlator.cmod.contents.AdrenotoolsManager driverManager =
                     new com.winlator.cmod.contents.AdrenotoolsManager(activity);
             if (selectedDriver == null || selectedDriver.isEmpty()
