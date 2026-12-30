@@ -88,6 +88,13 @@ jobs:
           grep -q 'WinlatorTew2ContainerFactory.createOrActivate(app, container ->' app/src/main/java/app/tew2/android/GameFolderInstaller.java
           grep -q 'WinlatorContainerPreflight.inspect(app)' app/src/main/java/app/tew2/android/GameFolderInstaller.java
           grep -q 'WinlatorTew2Shortcut.create' app/src/main/java/app/tew2/android/GameFolderInstaller.java
+          grep -q 'context, imageRoot, container.containerId, destination' app/src/main/java/app/tew2/android/GameFolderInstaller.java
+          test -f app/src/main/java/app/tew2/android/Tew2ControlsProfileInstaller.java
+          grep -q 'PC Gamepad' app/src/main/java/app/tew2/android/Tew2ControlsProfileInstaller.java
+          grep -q 'MOUSE_MOVE_' app/src/main/java/app/tew2/android/Tew2ControlsProfileInstaller.java
+          grep -q 'leftMovementStick' app/src/main/java/app/tew2/android/Tew2ControlsProfileInstaller.java
+          grep -q 'controlsProfile=' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
+          grep -q 'hasValidControlsProfile' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
           test -f app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
           grep -q 'OpenGLDriverManager.ensureZinkFallback' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
           grep -q 'AdrenotoolsManager' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
