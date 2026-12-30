@@ -34,6 +34,9 @@ public final class WinlatorProtonProfile {
         try {
             File root = imageRoot.getCanonicalFile();
             File opt = new File(root, "opt").getCanonicalFile();
+            if (!opt.toPath().startsWith(root.toPath()) || opt.equals(root)) {
+                return invalid("La carpeta imagefs/opt sale de la raíz privada de ImageFS.");
+            }
             File profile = new File(opt, IDENTIFIER);
             if (!profile.isDirectory()) return invalid("No está instalado Proton 11.0-3 ARM64EC.");
             File canonicalProfile = profile.getCanonicalFile();
