@@ -44,6 +44,39 @@ public final class GameFolderInstaller {
 
     private GameFolderInstaller() {}
 
+    /** Returns the already installed TEW2 directory without copying it again. */
+    public static File findInstalled(Context context) {
+        try {
+            File imageRoot = new File(context.getFilesDir(), "imagefs").getCanonicalFile();
+            File home = new File(imageRoot, "home").getCanonicalFile();
+            com.winlator.cmod.container.ContainerManager manager =
+                    new com.winlator.cmod.container.ContainerManager(context);
+            com.winlator.cmod.container.Container match = null;
+            for (com.winlator.cmod.container.Container candidate : manager.getContainers()) {
+                if (!"The Evil Within 2".equals(candidate.getName())) continue;
+                if (!WinlatorProtonProfile.IDENTIFIER.equals(candidate.getWineVersion())) return null;
+                if (match != null) return null;
+                match = candidate;
+            }
+            if (match == null || match.id < 1) return null;
+            File containerRoot = new File(home, "xuser-" + match.id).getCanonicalFile();
+            if (!containerRoot.isDirectory() || !containerRoot.toPath().startsWith(home.toPath())) return null;
+            File game = new File(containerRoot, "games/TheEvilWithin2").getCanonicalFile();
+            if (!game.toPath().startsWith(containerRoot.toPath()) || !game.isDirectory()) return null;
+            GameIdentityValidator.Result identity = GameIdentityValidator.validate(game);
+            if (!identity.valid) return null;
+            File executable = new File(game, "TEW2.exe").getCanonicalFile();
+            if (!executable.isFile() || !executable.toPath().startsWith(game.toPath())) return null;
+            File shortcut = new File(containerRoot,
+                    ".wine/drive_c/users/xuser/Desktop/" + WinlatorTew2Shortcut.FILE_NAME);
+            WinlatorTew2Shortcut.Result checked = WinlatorTew2Shortcut.inspect(
+                    imageRoot, match.id, game, shortcut);
+            return checked.valid ? game : null;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
     public static void install(Context context, Uri treeUri, Callback callback) {
         Context app = context.getApplicationContext();
         new Thread(() -> {
