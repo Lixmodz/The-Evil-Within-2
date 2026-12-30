@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -60,7 +61,7 @@ public class MainActivity extends Activity {
     private void buildShell() {
         LinearLayout shell = new LinearLayout(this);
         shell.setOrientation(LinearLayout.VERTICAL);
-        shell.setPadding(18, 12, 18, 10);
+        shell.setPadding(18, 20, 18, 12);
         try { shell.setBackgroundResource(R.drawable.launcher_background); }
         catch (Exception ignored) { shell.setBackgroundColor(background); }
 
@@ -75,7 +76,9 @@ public class MainActivity extends Activity {
         LinearLayout heading = new LinearLayout(this);
         heading.setOrientation(LinearLayout.VERTICAL);
         heading.setGravity(Gravity.CENTER);
-        TextView title = text("THE EVIL WITHIN 2", 21, 0xFFF1F1F4, true);
+        TextView title = text("THE EVIL WITHIN 2", 18, 0xFFF1F1F4, true);
+        title.setSingleLine(true);
+        title.setEllipsize(TextUtils.TruncateAt.END);
         title.setGravity(Gravity.CENTER);
         heading.addView(title, matchWrap());
         TextView subtitle = text("ANDROID · ARM64", 10, 0xFF9CA8B8, true);
@@ -84,7 +87,7 @@ public class MainActivity extends Activity {
         header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1f));
         View spacer = new View(this);
         header.addView(spacer, new LinearLayout.LayoutParams(52, 1));
-        shell.addView(header, new LinearLayout.LayoutParams(-1, 58));
+        shell.addView(header, new LinearLayout.LayoutParams(-1, 62));
 
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -101,53 +104,83 @@ public class MainActivity extends Activity {
         layout.setPadding(4, 8, 4, 8);
 
         LinearLayout artwork = card();
-        artwork.setGravity(Gravity.CENTER);
+        artwork.setPadding(8, 8, 8, 8);
+        artwork.setBackground(cardBorderBackground());
+        FrameLayout coverFrame = new FrameLayout(this);
         ImageView cover = new ImageView(this);
         cover.setImageResource(R.drawable.tew2_cover);
         cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        artwork.addView(cover, new LinearLayout.LayoutParams(-1, 0, 1f));
-        TextView platform = text("THE EVIL WITHIN 2  ·  2017", 11, 0xFFE0D3BE, true);
-        platform.setGravity(Gravity.CENTER);
-        platform.setPadding(0, 10, 0, 2);
-        artwork.addView(platform, matchWrap());
-        TextView state = text(validGameFolder ? "JUEGO RECONOCIDO" : "SELECCIONA EL JUEGO", 10,
-                validGameFolder ? 0xFF9ED6B1 : 0xFFC7B4A1, true);
-        state.setGravity(Gravity.CENTER);
-        artwork.addView(state, matchWrap());
-        layout.addView(artwork, new LinearLayout.LayoutParams(0, -1, 0.92f));
+        coverFrame.addView(cover, new FrameLayout.LayoutParams(-1, -1));
+        TextView state = text(validGameFolder ? "LISTO" : "SELECCIONA EL JUEGO", 10,
+                validGameFolder ? 0xFFB9F0C9 : 0xFFFFD18A, true);
+        state.setSingleLine(true);
+        state.setPadding(12, 7, 12, 7);
+        GradientDrawable badge = new GradientDrawable();
+        badge.setColor(validGameFolder ? 0xE51D5138 : 0xE55B421F);
+        badge.setCornerRadius(18);
+        badge.setStroke(1, validGameFolder ? 0xFF65B985 : 0xFFB58A4B);
+        state.setBackground(badge);
+        FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(-2, -2,
+                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        badgeLp.bottomMargin = 12;
+        coverFrame.addView(state, badgeLp);
+        artwork.addView(coverFrame, new LinearLayout.LayoutParams(-1, 0, 1f));
+        layout.addView(artwork, new LinearLayout.LayoutParams(0, -1, 0.94f));
 
         LinearLayout launchPanel = card();
+        launchPanel.setBackground(panelBackground());
         launchPanel.setGravity(Gravity.CENTER_VERTICAL);
-        TextView panelTitle = text("Configuración de lanzamiento", 18, 0xFFF1F1F4, true);
+        TextView panelTitle = text("Configuración de lanzamiento", 17, 0xFFF1F1F4, true);
         launchPanel.addView(panelTitle, matchWrap());
-        TextView description = text("Selecciona la carpeta original del juego para preparar el inicio.", 12, 0xFFB7C0CC, false);
-        description.setPadding(0, 6, 0, 12);
+        TextView description = text("Selecciona la carpeta original del juego para preparar el inicio.",
+                12, 0xFFB7C0CC, false);
+        description.setPadding(0, 4, 0, 10);
         launchPanel.addView(description, matchWrap());
 
-        folderName = text(gameFolder == null ? "Ninguna carpeta seleccionada" : "Comprobando carpeta…", 13, Color.WHITE, true);
-        folderName.setPadding(0, 6, 0, 4);
+        View divider = new View(this);
+        divider.setBackgroundColor(0xFF27324A);
+        LinearLayout.LayoutParams dividerLp = new LinearLayout.LayoutParams(-1, 1);
+        dividerLp.bottomMargin = 10;
+        launchPanel.addView(divider, dividerLp);
+
+        TextView folderLabel = text("CARPETA DEL JUEGO", 10, 0xFF9BA9BC, true);
+        folderLabel.setLetterSpacing(0.08f);
+        launchPanel.addView(folderLabel, matchWrap());
+        folderName = text(gameFolder == null ? "Ninguna carpeta seleccionada" : "Comprobando carpeta…",
+                13, 0xFFFFC77A, true);
+        folderName.setSingleLine(true);
+        folderName.setEllipsize(TextUtils.TruncateAt.END);
+        folderName.setPadding(0, 4, 0, 3);
         launchPanel.addView(folderName, matchWrap());
-        folderDetails = text("La carpeta debe contener TEW2.exe y los archivos originales de The Evil Within 2.", 11, 0xFFADB8C6, false);
+        folderDetails = text("Debe contener TEW2.exe y los archivos originales de The Evil Within 2.",
+                11, 0xFFADB8C6, false);
+        folderDetails.setMaxLines(2);
+        folderDetails.setEllipsize(TextUtils.TruncateAt.END);
         launchPanel.addView(folderDetails, matchWrap());
 
-        Button choose = actionButton("SELECCIONAR CARPETA");
+        Button choose = actionButton("▣  SELECCIONAR CARPETA");
+        choose.setTextSize(12);
+        choose.setSingleLine(true);
+        choose.setEllipsize(TextUtils.TruncateAt.END);
         choose.setTextColor(0xFFE7EAF0);
         choose.setBackground(folderButtonBackground());
         choose.setOnClickListener(v -> chooseGameFolder());
-        LinearLayout.LayoutParams chooseLp = new LinearLayout.LayoutParams(-1, 48);
-        chooseLp.topMargin = 12;
+        LinearLayout.LayoutParams chooseLp = new LinearLayout.LayoutParams(-1, 46);
+        chooseLp.topMargin = 10;
         launchPanel.addView(choose, chooseLp);
 
         runtimeDetails = text("", 1, Color.TRANSPARENT, false);
         launchPanel.addView(runtimeDetails, new LinearLayout.LayoutParams(1, 1));
 
-        playButton = actionButton("INICIAR JUEGO");
+        playButton = actionButton("▶  INICIAR JUEGO");
         playButton.setTextSize(15);
+        playButton.setSingleLine(true);
+        playButton.setEllipsize(TextUtils.TruncateAt.END);
         playButton.setTextColor(0xFFFFE9B5);
         playButton.setBackground(buttonBackground());
         boolean canAttemptLaunch = preparedGameDirectory != null && preparedGameDirectory.isDirectory();
         playButton.setEnabled(canAttemptLaunch);
-        playButton.setAlpha(canAttemptLaunch ? 1.0f : 0.42f);
+        playButton.setAlpha(canAttemptLaunch ? 1.0f : 0.45f);
         playButton.setOnClickListener(v -> {
             WinlatorTew2Launcher.Result launch =
                     WinlatorTew2Launcher.launch(this, preparedGameDirectory);
@@ -156,10 +189,12 @@ public class MainActivity extends Activity {
                         .setPositiveButton("ACEPTAR", null).show();
             }
         });
-        LinearLayout.LayoutParams playLp = new LinearLayout.LayoutParams(-1, 58);
-        playLp.topMargin = 16;
+        LinearLayout.LayoutParams playLp = new LinearLayout.LayoutParams(-1, 56);
+        playLp.topMargin = 14;
         launchPanel.addView(playButton, playLp);
-        layout.addView(launchPanel, new LinearLayout.LayoutParams(0, -1, 1.08f));
+        LinearLayout.LayoutParams panelLp = new LinearLayout.LayoutParams(0, -1, 1.06f);
+        panelLp.leftMargin = dp(18);
+        layout.addView(launchPanel, panelLp);
         content.addView(layout, new LinearLayout.LayoutParams(-1, -1));
     }
 
@@ -442,7 +477,7 @@ public class MainActivity extends Activity {
     }
 
     private void updateFolder(String name, String details) {
-        if (folderName != null) folderName.setText(name);
+        if (folderName != null) {\n            folderName.setText(name);\n            folderName.setTextColor(validGameFolder ? 0xFF9ED6B1 : 0xFFFFC77A);\n        }
         if (folderDetails != null) folderDetails.setText(details);
     }
 
@@ -489,7 +524,7 @@ public class MainActivity extends Activity {
         view.setText(value);
         view.setTextSize(size);
         view.setTextColor(color);
-        if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        view.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
         return view;
     }
 
@@ -523,6 +558,26 @@ public class MainActivity extends Activity {
         button.setTextColor(gold);
         button.setBackground(buttonBackground());
         return button;
+    }
+
+    private GradientDrawable panelBackground() {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF0F1522);
+        bg.setCornerRadius(18);
+        bg.setStroke(1, 0xFF27324A);
+        return bg;
+    }
+
+    private GradientDrawable cardBorderBackground() {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xFF111827);
+        bg.setCornerRadius(18);
+        bg.setStroke(1, 0xFF52658A);
+        return bg;
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
     private GradientDrawable folderButtonBackground() {
