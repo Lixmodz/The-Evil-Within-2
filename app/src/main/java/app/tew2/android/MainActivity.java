@@ -129,11 +129,11 @@ public class MainActivity extends Activity {
                         .setPositiveButton("ACEPTAR", null).show();
             } else if (runtimeDetails != null) {
                 runtimeDetails.setText(launch.message
-                        + "\\nEl inicio se envió a XServer; todavía falta validar gameplay real.");
+                        + "\nEl inicio se envió a XServer; todavía falta validar gameplay real.");
             }
         });
         content.addView(playButton, matchWrap());
-        TextView hint = text("El botón JUGAR aparecerá habilitado cuando la carpeta sea reconocida y el runtime esté preparado.", 11, 0xFF888888, false);
+        TextView hint = text("JUGAR seguirá bloqueado hasta validar XServer, renderer Vulkan, audio, controles táctiles y arranque real.", 11, 0xFF888888, false);
         hint.setGravity(Gravity.CENTER);
         hint.setPadding(8, 10, 8, 10);
         content.addView(hint, matchWrap());
