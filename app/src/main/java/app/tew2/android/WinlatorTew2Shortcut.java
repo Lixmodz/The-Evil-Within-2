@@ -139,13 +139,13 @@ public final class WinlatorTew2Shortcut {
                 temporary.delete();
                 return fail("No se pudo guardar el acceso directo TEW2.");
             }
-            return inspect(imageRoot, containerId, suppliedGame, shortcut);
+            return inspect(context, imageRoot, containerId, suppliedGame, shortcut);
         } catch (Exception error) {
             return fail("No se pudo crear el acceso directo fijo: " + error.getMessage());
         }
     }
 
-    public static Result inspect(File imageRoot, int containerId, File gameDirectory, File shortcut) {
+    public static Result inspect(Context context, File imageRoot, int containerId, File gameDirectory, File shortcut) {
         try {
             if (imageRoot == null || containerId < 1 || gameDirectory == null || shortcut == null) {
                 return fail("Faltan datos para validar el acceso directo.");
@@ -179,7 +179,7 @@ public final class WinlatorTew2Shortcut {
             String expectedId = "[Extra Data]\ncontainer_id=" + containerId;
             if (!text.contains(expectedExec) || !text.contains(expectedId)
                     || !text.contains("hideCursor=1")
-                    || !hasValidControlsProfile(imageRoot, text)
+                    || !hasValidControlsProfile(context, text)
                     || text.contains("wfm.exe") || text.contains("steam://")
                     || text.contains("http://") || text.contains("https://")) {
                 return fail("El acceso directo fue modificado o no apunta al TEW2 fijo.");
@@ -191,16 +191,13 @@ public final class WinlatorTew2Shortcut {
         }
     }
 
-    private static boolean hasValidControlsProfile(File imageRoot, String desktopText) {
+    private static boolean hasValidControlsProfile(Context context, String desktopText) {
         try {
-            if (!desktopText.contains("controlsProfile=3")) return false;
-            File profiles = new File(imageRoot.getParentFile(), "profiles").getCanonicalFile();
-            File profile = new File(profiles, "controls-3.icp").getCanonicalFile();
-            if (!profile.toPath().startsWith(profiles.toPath()) || !profile.isFile()
-                    || java.nio.file.Files.isSymbolicLink(profile.toPath())) return false;
-            JSONObject json = new JSONObject(new String(
-                    java.nio.file.Files.readAllBytes(profile.toPath()), StandardCharsets.UTF_8));
-            return "Virtual Gamepad".equals(json.optString("name"));
+            if (context == null || !desktopText.contains("controlsProfile=3")) return false;
+            // Winlator stores profiles under Context.getFilesDir()/profiles, not beside ImageFS.
+            com.winlator.cmod.inputcontrols.ControlsProfile profile =
+                    new InputControlsManager(context).getProfile(3);
+            return profile != null && "Virtual Gamepad".equals(profile.getName());
         } catch (Exception invalid) {
             return false;
         }
