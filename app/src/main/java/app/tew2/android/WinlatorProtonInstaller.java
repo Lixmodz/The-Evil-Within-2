@@ -29,7 +29,7 @@ import java.util.Locale;
 public final class WinlatorProtonInstaller {
     public static final String IDENTIFIER = "proton-11.0-7-arm64ec";
     private static final String DOWNLOAD_URL =
-            "https://github.com/GameNative/proton-wine/releases/download/proton-11.0-7-20261221/proton-11.0-7-arm64ec.tar.zst";
+            "https://github.com/stevenmx2/winlator-imagefs-v2/releases/download/proton11-zstd22-58ce04c/proton-11.0-7-arm64ec.tar.zst";
     private static final long EXPECTED_SIZE = 108041859L;
     private static final String EXPECTED_SHA256 =
             "0f53fcbc0517a106b37c243eae68648c292932b5c540611ac02dcc0fff4673fb";
