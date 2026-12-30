@@ -79,6 +79,9 @@ public final class WinlatorTew2ContainerFactory {
                 throw new Exception("El paquete AdrenoTools seleccionado no está instalado o está incompleto: " + driverId);
             }
             actualVersion = GPUInformation.getStartupVulkanVersion(driverId, context, libraryFile);
+            if (actualVersion == null || "Unknown".equalsIgnoreCase(actualVersion)) {
+                actualVersion = readDeclaredVulkanVersion(new File(driverDir, "meta.json"));
+            }
         }
         if (actualVersion == null || !actualVersion.matches("[0-9]+\\.[0-9]+\\.[0-9]+")) {
             throw new Exception("No se pudo verificar la versión Vulkan real del driver " + driverId
@@ -90,6 +93,21 @@ public final class WinlatorTew2ContainerFactory {
                 + ";blacklistedExtensions=;maxDeviceMemory=0;presentMode=mailbox;syncFrame=0"
                 + ";disablePresentWait=0;resourceType=auto;bcnEmulation=auto"
                 + ";bcnEmulationType=compute;bcnEmulationCache=0;gpuName=Device";
+    }
+
+    private static String readDeclaredVulkanVersion(File metaFile) {
+        try (java.io.FileInputStream in = new java.io.FileInputStream(metaFile)) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = in.read(buffer)) != -1) {
+                if (out.size() + count > 65536) return null;
+                out.write(buffer, 0, count);
+            }
+            JSONObject meta = new JSONObject(new String(out.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
+            String value = meta.optString("driverVersion", "").replace("Vulkan", "").trim();
+            return value.matches("[0-9]+.[0-9]+.[0-9]+") ? value : null;
+        } catch (Exception ignored) { return null; }
     }
 
     private static void applyPinnedPerformanceProfile(Container container) throws Exception {
