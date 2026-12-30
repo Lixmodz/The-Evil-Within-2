@@ -341,3 +341,22 @@ The full `imagefs.tar.zst` is not tracked in the source tree: upstream's Gradle 
 The pinned upstream Gradle `downloadProton` task declares `proton-11.0-7-arm64ec.tar.zst` as 108,427,229 bytes with SHA-256 `c66a0cc66f9010576d9453c502d2e8e0d80c7d35766a9e6e46ed1baccbd59bb3`. The separate `ProtonPackageManager` registry declares the same identifier/archive family as 108,435,031 bytes with SHA-256 `c73d8280ddcae2818e7c8a8af5799ae32ec1d694e0ba11fb4f474c0121cda44a`. These are conflicting manifests and must not be mixed. The TEW2 migration should use the Gradle asset's exact verified bytes if reproducing the upstream `wine_entries` installation path, or keep the separately pinned Proton 11.0-3 package on its own independent size/hash contract. Do not silently substitute one manifest for the other.
 
 The tracked asset inventory and manifests were read from the pinned upstream commit. This is an audit only; the TEW2 APK still does not include the upstream asset manager/resource set, and no ImageFS version marker or playable container is enabled by this documentation change.
+
+## Progress checkpoint — Actions #202 and component inventory
+
+- Actions run #202 (commit `f82317e40925770eaab7cccc3cd308e3b88ec66f`) completed successfully. The TEW2 app compiles with the Winlator glibc base installer invoked after the pinned Bionic runtime package stage.
+- The base installer only downloads, verifies, safely extracts and stages the pinned ImageFS archive. It intentionally does not write `.winlator/.img_version`, create a container, or claim a complete Winlator installation.
+- The 14 ARM64 helper shared libraries are packaged in the APK under `jniLibs/arm64-v8a`; this is not equivalent to installing the guest Wine/driver components or compiling the Winlator engine.
+- The pinned upstream `arrays.xml` declares only `proton-11.0-7-arm64ec` as its built-in Wine entry. TEW2 must therefore add and resolve its own explicit `proton-11.0-3-arm64ec` profile in the contents/profile layer; simply copying the upstream array or accepting its default would violate the TEW2 runtime pin.
+- The upstream ImageFS completion sequence installs Wine entries, graphics-driver entries and fallback components before creating version 26 metadata. The base-only TEW2 stage is not allowed to create that marker.
+
+### Next implementation gate
+
+Before attempting a container adapter, inventory and port the smallest complete contents/profile/imagefs installation path that:
+1. Registers the pinned TEW2 Proton 11.0-3 ARM64EC profile without silently selecting 11.0-7.
+2. Installs/validates required guest utilities and graphics fallback components from the pinned upstream manifests.
+3. Preserves the existing ImageFS and HOME on interruption, with staging/rollback.
+4. Produces version metadata only through a fully validated installation sequence.
+5. Exposes a narrow TEW2-only API; no generic container or game picker is brought into the app.
+
+Until this gate is met, `WinlatorContainerPreflight` must continue to fail closed and `JUGAR` must remain disabled.
