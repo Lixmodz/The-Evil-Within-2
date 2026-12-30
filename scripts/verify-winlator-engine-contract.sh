@@ -112,13 +112,10 @@ grep -q 'Tew2WinlatorApplication' app/src/main/java/app/tew2/android/WinlatorCon
 # Android Library resource IDs are non-final; the upstream Java sources must
 # use integer comparisons rather than switch case labels for R.id values.
 PATCH_SCRIPT="scripts/patch-winlator-library-res-ids.sh"
-PROTON_PATCH="scripts/patch-winlator-tew2-proton-profile.sh"
 test -f scripts/patch-winlator-native-graph.sh
-test -f "$PROTON_PATCH"
 grep -Fq "bash scripts/patch-winlator-native-graph.sh" .github/workflows/android.yml
-grep -Fq "bash scripts/patch-winlator-tew2-proton-profile.sh" .github/workflows/android.yml
 grep -Fq 'proton-11.0-3-arm64ec".equals(identifier)' "$JAVA/core/WineInfo.java"
-grep -Fq 'prefixPack.isFile()' "$JAVA/core/WineInfo.java"
+grep -Fq 'wine.canExecute()' "$JAVA/core/WineInfo.java"
 grep -q "ndkVersion '29.0.14206865'" winlator-engine/build.gradle
 grep -q "path new File(upstreamApp, 'src/main/cpp/CMakeLists.txt')" winlator-engine/build.gradle
 grep -q "abiFilters 'arm64-v8a'" winlator-engine/build.gradle
