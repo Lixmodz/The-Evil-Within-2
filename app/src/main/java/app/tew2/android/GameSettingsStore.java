@@ -39,6 +39,7 @@ public final class GameSettingsStore {
         touchCameraSensitivityPercent = Math.max(25, Math.min(300, touchCameraSensitivityPercent));
         json.put("touchCameraSensitivityPercent", touchCameraSensitivityPercent);
         json.put("fpsLimit", prefs.getString("fps", "30 FPS"));
+        json.put("showFpsOverlay", prefs.getBoolean("show_fps", false));
         json.put("vSync", "Activado".equals(prefs.getString("vsync", "Desactivado")));
         json.put("textureFiltering", prefs.getString("filter", "Bilineal"));
         json.put("vulkanDriver", prefs.getString("vulkanDriver", "turnip27.0.0"));
