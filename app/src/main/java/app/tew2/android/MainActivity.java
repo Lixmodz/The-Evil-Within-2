@@ -262,7 +262,7 @@ public class MainActivity extends Activity {
                             : "Base glibc verificada; todavía falta completar la instalación de componentes Winlator.";
                     if (runtimeDetails != null) {
                         runtimeDetails.setText(runtimeStatusMessage + "\n" + imageStatus
-                                + "\nCopiando los archivos validados del juego…");
+                                + "\nComprobando el destino del contenedor Winlator…");
                     }
                     GameFolderInstaller.install(MainActivity.this, gameFolder,
                             new GameFolderInstaller.Callback() {
