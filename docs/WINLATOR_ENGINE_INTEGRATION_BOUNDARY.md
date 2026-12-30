@@ -97,3 +97,24 @@ A first, deliberately limited Android library extraction is now present:
 - `WinlatorContainerPreflight` now verifies the upstream Application class is present and that the TEW2-owned adapter is the active Application.
 
 This is a Java/Kotlin + resources/assets extraction stage only. The upstream CMake targets and their transitive native dependencies are not yet built into the APK; the XServer manifest component is not yet merged; no engine container has been created or activated. The native-library, ImageFS, Proton, container, shortcut and XServer launch gates therefore remain closed. The debug APK build must complete successfully before even this source-extraction stage is considered build-verified.
+
+
+## Native build audit — pinned upstream revision
+
+The upstream native build has now been inspected at the pinned revision, including its root CMake file and key subdirectories.
+
+Confirmed build requirements:
+- Upstream declares CMake minimum 3.22.1 and its Android Gradle build pins NDK `29.0.14206865`.
+- The upstream root CMake declares the runtime libraries `winlator`, `fakeinput`, `vulkan_renderer`, and `VkLayer_vulkan_pacer`.
+- The Vulkan renderer pulls in WFG and LSFG/DXBC translation, ZeroFG host code, AdrenoTools and shader compilation.
+- The separate `ludashix11` target reuses Vulkan renderer sources and links Android, Vulkan, EGL/GLES, AdrenoTools, WFG and ZeroFG.
+- The root CMake unconditionally adds OpenXR, patchelf, AdrenoTools, WFG, LSFG import, Ludashi X11 and the Rust `ludashisteam` client. The Rust client requires Cargo and the Android NDK linker. It is not safe to enable this root CMake in TEW2 as-is without either supplying the Rust toolchain and every transitive dependency or maintaining a reviewed TEW2-specific native build graph.
+- The only declared Git submodule in upstream `.gitmodules` is `app/src/main/cpp/adrenotools`, sourced from `Pipetto-crypto/libadrenotools`. The upstream root CMake directly adds this directory, so recursive submodule checkout is required.
+
+Toolchain correction:
+- TEW2's Android workflow previously installed NDK `27.2.12479018`.
+- Upstream `app/build.gradle` explicitly pins NDK `29.0.14206865`.
+- TEW2 now installs and pins NDK `29.0.14206865` for its own Android native build, and the engine contract script checks both declarations.
+- This corrects the toolchain mismatch; it does not mean upstream native targets have been integrated.
+
+Native integration remains gated. The current TEW2 CMake is still the app's own helper build; do not claim that it emits the upstream Winlator libraries. The next implementation must build the minimal coherent XServer/Vulkan dependency graph, determine whether Steam Rust support is actually required for this fixed offline TEW2 launch path, and verify the resulting packaged ARM64 libraries before opening the launch gate.
