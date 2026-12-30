@@ -102,6 +102,7 @@ jobs:
           grep -q 'TarCompressorUtils.extract' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
           grep -q 'imageFs.createImgVersionFile(26)' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
           grep -q 'Files.isSymbolicLink(versionFile.toPath())' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
+          grep -q 'opt.toPath().startsWith(root.toPath())' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
           grep -q 'WinlatorImageFsCompletionInstaller.complete' app/src/main/java/app/tew2/android/MainActivity.java
           if grep -q 'clearRootDir' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java; then
             echo "TEW2 ImageFS completion must never clear the staged root."
@@ -152,6 +153,7 @@ jobs:
           grep -q 'getCanonicalFile()' app/src/main/java/app/tew2/android/WinlatorProtonProfile.java
           grep -q 'canonicalWine.canExecute()' app/src/main/java/app/tew2/android/WinlatorProtonProfile.java
           grep -q 'prefixPack.txz' app/src/main/java/app/tew2/android/WinlatorProtonProfile.java
+          grep -q 'opt.toPath().startsWith(root.toPath())' app/src/main/java/app/tew2/android/WinlatorProtonProfile.java
           grep -q 'stagedPrefixPack' app/src/main/java/app/tew2/android/WinlatorProtonInstaller.java
           grep -q 'WinlatorProtonProfile.inspect(root)' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
           grep -q 'TEW2 fixed Proton profile resolver' docs/WINLATOR-INTEGRATION.md
