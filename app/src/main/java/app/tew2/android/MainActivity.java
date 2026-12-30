@@ -41,6 +41,7 @@ public class MainActivity extends Activity {
     private LinearLayout content;
     private Button homeTab;
     private Button settingsTab;
+    private Button headerAction;
     private int gold = Color.rgb(151, 177, 198);
     private int background = Color.rgb(13, 17, 23);
     private int panel = Color.rgb(28, 36, 46);
@@ -72,6 +73,7 @@ public class MainActivity extends Activity {
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         Button settings = navButton("⚙");
+        headerAction = settings;
         settings.setTextSize(22);
         settings.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         settings.setTextColor(0xFFE6D6B8);
@@ -109,6 +111,9 @@ public class MainActivity extends Activity {
     }
 
     private void showHome() {
+        headerAction.setText("⚙");
+        headerAction.setContentDescription("Abrir configuración");
+        headerAction.setOnClickListener(v -> showSettings());
         content.removeAllViews();
         LinearLayout layout = new LinearLayout(this);
         layout.setOrientation(LinearLayout.HORIZONTAL);
@@ -145,15 +150,10 @@ public class MainActivity extends Activity {
         layout.addView(artwork, new LinearLayout.LayoutParams(0, -1, 0.94f));
 
         LinearLayout launchPanel = card();
-        launchPanel.setBackground(panelBackground());
+        launchPanel.setBackgroundColor(Color.TRANSPARENT);
         launchPanel.setGravity(Gravity.TOP);
         launchPanel.setPadding(dp(16), dp(20), dp(16), dp(16));
-        TextView panelTitle = text("Configuración de lanzamiento", 17, 0xFFF1F1F4, true);
-        launchPanel.addView(panelTitle, matchWrap());
-        TextView description = text("Selecciona la carpeta original del juego para preparar el inicio.",
-                12, 0xFFB7C0CC, false);
-        description.setPadding(0, 4, 0, 10);
-        launchPanel.addView(description, matchWrap());
+        // Clean launch panel: omit redundant title and folder instructions.
 
         View divider = new View(this);
         divider.setBackgroundColor(0xFF27324A);
@@ -170,16 +170,10 @@ public class MainActivity extends Activity {
         folderName.setEllipsize(TextUtils.TruncateAt.END);
         folderName.setPadding(0, 4, 0, 3);
         launchPanel.addView(folderName, matchWrap());
-        folderDetails = text("Debe contener TEW2.exe y los archivos originales de The Evil Within 2.",
-                11, 0xFFADB8C6, false);
-        folderDetails.setMaxLines(2);
-        folderDetails.setEllipsize(TextUtils.TruncateAt.END);
-        launchPanel.addView(folderDetails, matchWrap());
-        gameMetadata = text("TEW2.exe · Pendiente de verificación", 10, 0xFF9BA9BC, true);
-        gameMetadata.setPadding(0, dp(5), 0, dp(5));
-        gameMetadata.setSingleLine(true);
-        gameMetadata.setEllipsize(TextUtils.TruncateAt.END);
-        launchPanel.addView(gameMetadata, matchWrap());
+        folderDetails = text("", 1, Color.TRANSPARENT, false);
+        folderDetails.setVisibility(View.GONE);
+        gameMetadata = text("", 1, Color.TRANSPARENT, false);
+        gameMetadata.setVisibility(View.GONE);
 
         Button choose = actionButton("▣  SELECCIONAR CARPETA");
         choose.setTextSize(12);
@@ -227,13 +221,20 @@ public class MainActivity extends Activity {
 
     private void showSettings() {
         content.removeAllViews();
-        Button back = actionButton("←  VOLVER AL INICIO");
-        back.setTextSize(13);
-        back.setOnClickListener(v -> showHome());
-        LinearLayout.LayoutParams backLp = new LinearLayout.LayoutParams(-1, dp(46));
-        backLp.bottomMargin = dp(10);
-        content.addView(back, backLp);
-        addHeading("Configuración");
+        headerAction.setText("←");
+        headerAction.setContentDescription("Volver al inicio");
+        headerAction.setOnClickListener(v -> showHome());
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
+        LinearLayout settingsBody = new LinearLayout(this);
+        settingsBody.setOrientation(LinearLayout.VERTICAL);
+        settingsBody.setPadding(dp(4), dp(4), dp(4), dp(16));
+        scroll.addView(settingsBody, new ScrollView.LayoutParams(-1, -2));
+        LinearLayout shellContent = content;
+        content = settingsBody;
+        shellContent.addView(scroll, new LinearLayout.LayoutParams(-1, -1));
+        addHeading("AJUSTES DEL JUEGO");
         addSetting("Calidad gráfica", "quality", new String[]{"Baja", "Media", "Alta"}, "Media");
         addSetting("Resolución", "resolution", new String[]{"540p", "720p", "900p", "1080p"}, "720p");
         addSetting("Escalador de resolución", "renderScale", new String[]{"60%", "70%", "80%", "90%", "100%"}, "100%");
@@ -262,6 +263,8 @@ public class MainActivity extends Activity {
         if (!options.contains(selected)) selected = "System";
         Button value = smallButton(selected);
         final String[] choices = options.toArray(new String[0]);
+        value.setSingleLine(true);
+        value.setEllipsize(TextUtils.TruncateAt.END);
         value.setOnClickListener(v -> new AlertDialog.Builder(this)
                 .setTitle("Seleccionar driver Vulkan")
                 .setItems(choices, (dialog, which) -> {
@@ -269,6 +272,7 @@ public class MainActivity extends Activity {
                     getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                             .putString("vulkanDriver", choice).apply();
                     value.setText(choice);
+                    value.setSelected(true);
                     try { GameSettingsStore.save(this); }
                     catch (Exception error) {
                         new AlertDialog.Builder(this).setMessage(error.getMessage())
@@ -300,12 +304,15 @@ public class MainActivity extends Activity {
         row.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
         String selected = getSharedPreferences(PREFS, MODE_PRIVATE).getString(key, defaultValue);
         Button value = smallButton(selected);
+        value.setSingleLine(true);
+        value.setEllipsize(TextUtils.TruncateAt.END);
         value.setOnClickListener(v -> new AlertDialog.Builder(this)
             .setTitle(label)
             .setItems(choices, (dialog, which) -> {
                 String choice = choices[which];
                 getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(key, choice).apply();
                 value.setText(choice);
+                value.setSelected(true);
                 try {
                     GameSettingsStore.save(this);
                 } catch (Exception error) {
@@ -314,7 +321,9 @@ public class MainActivity extends Activity {
                         .setPositiveButton("ACEPTAR", null).show();
                 }
             }).setNegativeButton("Cancelar", null).show());
-        row.addView(value, new LinearLayout.LayoutParams(-2, 48));
+        value.setSingleLine(true);
+        value.setEllipsize(TextUtils.TruncateAt.END);
+        row.addView(value, new LinearLayout.LayoutParams(dp(128), dp(44)));
         content.addView(row, matchWrap());
     }
 
@@ -618,8 +627,9 @@ public class MainActivity extends Activity {
     }
 
     private void addHeading(String value) {
-        TextView heading = text(value, 20, Color.WHITE, true);
-        heading.setPadding(4, 18, 4, 12);
+        TextView heading = text(value, 18, 0xFFE6D6B8, true);
+        heading.setPadding(4, 12, 4, 16);
+        heading.setLetterSpacing(0.06f);
         content.addView(heading, matchWrap());
     }
 
