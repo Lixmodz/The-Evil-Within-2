@@ -27,7 +27,8 @@ import java.util.concurrent.Executors;
 public final class DxvkInstaller {
     private static final String VERSION = "2.6-2-gplasync";
     private static final String PACKAGE_URL = "https://github.com/StevenMXZ/Winlator-Contents/raw/refs/heads/main/DXVK/dxvk-2.6-2-gplasync.wcp";
-    private static final long PACKAGE_SIZE = 10312443L;
+    // Same upstream file through the raw host, used only if GitHub's redirect endpoint fails.
+    private static final String PACKAGE_FALLBACK_URL = "https://raw.githubusercontent.com/StevenMXZ/Winlator-Contents/refs/heads/main/DXVK/dxvk-2.6-2-gplasync.wcp";
     private static final long MAX_EXTRACTED_BYTES = 256L * 1024L * 1024L;
 
     public interface Callback {
@@ -72,7 +73,7 @@ public final class DxvkInstaller {
         deleteTree(work);
         if (!work.mkdirs() && !work.isDirectory()) throw new Exception("No se pudo crear el área temporal.");
         File archive = new File(work, "dxvk-2.6-2-gplasync.wcp");
-        report(callback, "Descargando DXVK " + VERSION + " desde runtime-v1…");
+        report(callback, "Descargando DXVK " + VERSION + " desde Winlator-Contents…");
         download(archive, callback);
         if (archive.length() <= 0) throw new Exception("El paquete DXVK está vacío.");
         String actual = sha256(archive);
@@ -83,7 +84,7 @@ public final class DxvkInstaller {
         if (!x64.mkdirs() && !x64.isDirectory()) throw new Exception("No se pudo crear la carpeta x64.");
         Set<String> extracted = new HashSet<>();
         long extractedBytes = 0;
-        report(callback, "Paquete DXVK con tamaño esperado. Extrayendo bibliotecas x64…");
+        report(callback, "Descarga DXVK recibida. Extrayendo bibliotecas x64…");
         try (InputStream raw = new BufferedInputStream(new FileInputStream(archive));
              InputStream gzip = new ZstdCompressorInputStream(raw);
              TarArchiveInputStream tar = new TarArchiveInputStream(gzip)) {
@@ -117,7 +118,7 @@ public final class DxvkInstaller {
         profile.put("component", "DXVK");
         profile.put("version", VERSION);
         profile.put("architecture", "x86_64");
-        profile.put("source", "runtime-v1");
+        profile.put("source", "StevenMXZ/Winlator-Contents");
         profile.put("archiveSha256", actual);
         profile.put("activation", "pending-wine-prefix");
         try (FileOutputStream out = new FileOutputStream(new File(staging, "profile.json"))) {
@@ -142,30 +143,63 @@ public final class DxvkInstaller {
     }
 
     private static void download(File destination, Callback callback) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(PACKAGE_URL).openConnection();
-        connection.setConnectTimeout(25000);
-        connection.setReadTimeout(120000);
-        connection.setInstanceFollowRedirects(true);
-        connection.setRequestProperty("User-Agent", "TEW2-Android-DXVKInstaller");
-        try {
-            int status = connection.getResponseCode();
-            if (status != 200) throw new Exception("Descarga DXVK HTTP " + status + ".");
-            long total = connection.getContentLengthLong();
-            if (total > 0 && total > 128L * 1024L * 1024L) throw new Exception("El paquete DXVK supera el límite de descarga permitido.");
-            long received = 0;
-            try (InputStream in = new BufferedInputStream(connection.getInputStream());
-                 OutputStream out = new BufferedOutputStream(new FileOutputStream(destination))) {
-                byte[] buffer = new byte[32768];
-                int n;
-                while ((n = in.read(buffer)) != -1) {
-                    out.write(buffer, 0, n);
-                    received += n;
-                    if (total > 0) report(callback, "Descargando DXVK… " + Math.min(100, received * 100L / total) + "%");
+        String[] sources = new String[] { PACKAGE_URL, PACKAGE_FALLBACK_URL };
+        Exception lastError = null;
+        File partial = new File(destination.getParentFile(), destination.getName() + ".part");
+        for (String source : sources) {
+            HttpURLConnection connection = null;
+            try {
+                if (partial.exists()) partial.delete();
+                report(callback, "Conectando con el servidor de DXVK…");
+                connection = (HttpURLConnection) new URL(source).openConnection();
+                connection.setConnectTimeout(30000);
+                connection.setReadTimeout(180000);
+                connection.setInstanceFollowRedirects(true);
+                connection.setRequestMethod("GET");
+                connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) TEW2-DXVKInstaller");
+                connection.setRequestProperty("Accept", "application/octet-stream, */*");
+                int status = connection.getResponseCode();
+                if (status != HttpURLConnection.HTTP_OK) {
+                    throw new Exception("servidor respondió HTTP " + status);
                 }
+                long total = connection.getContentLengthLong();
+                if (total > 0 && total > 128L * 1024L * 1024L) {
+                    throw new Exception("el paquete supera el límite de descarga");
+                }
+                long received = 0;
+                try (InputStream in = new BufferedInputStream(connection.getInputStream());
+                     OutputStream out = new BufferedOutputStream(new FileOutputStream(partial))) {
+                    byte[] buffer = new byte[32768];
+                    int n;
+                    while ((n = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, n);
+                        received += n;
+                        if (received > 128L * 1024L * 1024L) {
+                            throw new Exception("la descarga supera el límite permitido");
+                        }
+                        if (total > 0) report(callback, "Descargando DXVK… " + Math.min(100, received * 100L / total) + "%");
+                    }
+                }
+                if (received < 4) throw new Exception("el servidor devolvió un archivo incompleto");
+                try (InputStream check = new FileInputStream(partial)) {
+                    int a = check.read(), b = check.read(), d = check.read(), e = check.read();
+                    if (a != 0x28 || b != 0xB5 || d != 0x2F || e != 0xFD) {
+                        throw new Exception("el archivo recibido no tiene formato WCP/Zstandard");
+                    }
+                }
+                if (destination.exists()) destination.delete();
+                if (!partial.renameTo(destination)) throw new Exception("no se pudo guardar el archivo descargado");
+                report(callback, "DXVK descargado correctamente.");
+                return;
+            } catch (Exception error) {
+                lastError = error;
+                partial.delete();
+            } finally {
+                if (connection != null) connection.disconnect();
             }
-        } finally {
-            connection.disconnect();
         }
+        throw new Exception("No se pudo descargar DXVK desde los dos accesos del mismo repositorio: "
+                + (lastError == null ? "error desconocido" : lastError.getMessage()));
     }
 
     private static String sha256(File file) throws Exception {
