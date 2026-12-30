@@ -59,7 +59,7 @@ public final class WinlatorTew2Launcher {
             Container container = manager.getContainerById(containerId);
             if (container == null || !"The Evil Within 2".equals(container.getName())
                     || !WinlatorProtonProfile.IDENTIFIER.equals(container.getWineVersion())) {
-                return fail("El ID no corresponde al contenedor TEW2 con Proton 11.0-3 ARM64EC.");
+                return fail("El ID no corresponde al contenedor TEW2 con Proton 11.0-7 ARM64EC.");
             }
 
             File shortcutFile = new File(expectedContainer,
