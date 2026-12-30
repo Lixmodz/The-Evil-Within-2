@@ -121,9 +121,6 @@ grep -q 'Tew2WinlatorApplication' app/src/main/java/app/tew2/android/WinlatorCon
 # Android Library resource IDs are non-final; the upstream Java sources must
 # use integer comparisons rather than switch case labels for R.id values.
 PATCH_SCRIPT="scripts/patch-winlator-library-res-ids.sh"
-CAMERA_PATCH="scripts/patch-winlator-tew2-camera-touch.sh"
-test -f "$CAMERA_PATCH"
-grep -Fq "bash scripts/patch-winlator-tew2-camera-touch.sh" .github/workflows/android.yml
 test -f scripts/patch-winlator-native-graph.sh
 grep -Fq "bash scripts/patch-winlator-native-graph.sh" .github/workflows/android.yml
 grep -Fq 'proton-11.0-7-arm64ec".equals(identifier)' "$JAVA/core/WineInfo.java"
@@ -143,14 +140,7 @@ for source in \
 done
 grep -q 'int itemId = item.getItemId()' "$ENGINE/app/src/main/java/com/winlator/cmod/MainActivity.java"
 grep -q 'checkedId == R.id.rbParallaxOff' "$ENGINE/app/src/main/java/com/winlator/cmod/BigPictureActivity.java"
-grep -q 'tew2_camera_touch' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
-test -f "$ENGINE/app/src/main/java/com/winlator/cmod/widget/Tew2CameraTouchView.java"
-grep -q 'finishGesture(false)' "$ENGINE/app/src/main/java/com/winlator/cmod/widget/Tew2CameraTouchView.java"
 
-grep -q 'new Tew2CameraTouchView(' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
-grep -q 'winHandler.mouseEvent(MouseEventFlags.MOVE, outX, outY, 0)' "$ENGINE/app/src/main/java/com/winlator/cmod/widget/Tew2CameraTouchView.java"
-grep -q 'winHandler.mouseEvent(MouseEventFlags.LEFTDOWN, 0, 0, 0)' "$ENGINE/app/src/main/java/com/winlator/cmod/widget/Tew2CameraTouchView.java"
-grep -q 'onTap()' app/src/main/java/app/tew2/android/TouchCameraInput.java
 
 grep -q 'TEW2_BUILD_STEAM_RUST' "$ENGINE/app/src/main/cpp/CMakeLists.txt"
 grep -q 'TEW2: skipping optional Ludashi Steam Rust client' "$ENGINE/app/src/main/cpp/CMakeLists.txt"
