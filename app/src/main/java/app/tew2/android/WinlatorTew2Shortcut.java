@@ -89,14 +89,11 @@ public final class WinlatorTew2Shortcut {
             else if ("900p".equals(resolution)) screenSize = "1600x900";
             else if ("1080p".equals(resolution)) screenSize = "1920x1080";
             boolean vsync = "Activado".equals(settings.getString("vsync", "Desactivado"));
-            String driverChoice = settings.getString("vulkanDriver", "turnip27.0.0");
-            String driverVersion = driverChoice == null || driverChoice.isEmpty()
-                    || "System".equalsIgnoreCase(driverChoice) ? "System" : driverChoice;
-            String presentMode = vsync ? "fifo" : "immediate";
+            String driverVersion = "turnip27.0.0";
             String graphicsConfig = "vulkanVersion=1.3;version=" + driverVersion
-                    + ";blacklistedExtensions=;maxDeviceMemory=0;presentMode=" + presentMode + ";syncFrame=0"
+                    + ";blacklistedExtensions=;maxDeviceMemory=0;presentMode=mailbox;syncFrame=0"
                     + ";disablePresentWait=0;resourceType=auto;bcnEmulation=auto"
-                    + ";bcnEmulationType=compute;bcnEmulationCache=0;gpuName=Adreno 830";
+                    + ";bcnEmulationType=compute;bcnEmulationCache=0;gpuName=Device";
             String data = "[Desktop Entry]\n"
                     + "Type=Application\n"
                     + "Name=The Evil Within 2\n"
@@ -111,7 +108,7 @@ public final class WinlatorTew2Shortcut {
                     + "screenSize=" + screenSize + "\n"
                     + "graphicsDriver=wrapper\n"
                     + "graphicsDriverConfig=" + graphicsConfig + "\n"
-                    + "rendererPresentMode=" + (vsync ? "fifo" : "immediate") + "\n";
+                    + "rendererPresentMode=fifo\n";
             try (FileOutputStream output = new FileOutputStream(temporary)) {
                 output.write(data.getBytes(StandardCharsets.UTF_8));
                 output.getFD().sync();
