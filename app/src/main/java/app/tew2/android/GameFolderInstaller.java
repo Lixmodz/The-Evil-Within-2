@@ -203,7 +203,7 @@ public final class GameFolderInstaller {
             callbackDone(callback, true,
                     "The Evil Within 2 (2017) copiado y validado en el contenedor Proton 11.0-3. "
                             + shortcut.message
-                            + " El inicio del juego sigue pendiente de integrar XServer, renderer, audio y controles.",
+                            + " La preparación estática terminó; JUGAR puede iniciar la primera prueba real de XServer, Wine, Vulkan, audio y controles.",
                     destination);
         } catch (Exception error) {
             deleteTree(staging);
