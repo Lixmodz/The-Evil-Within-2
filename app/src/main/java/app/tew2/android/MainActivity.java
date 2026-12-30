@@ -246,6 +246,7 @@ public class MainActivity extends Activity {
         TextView note = text("La resolución, el driver Vulkan y V-Sync se aplican al siguiente inicio. El escalador y los filtros avanzados quedan guardados; su aplicación real requiere conectar esos controles al renderizador.", 12, 0xFFAAAAAA, false);
         note.setPadding(8, 16, 8, 10);
         content.addView(note, matchWrap());
+        content = shellContent;
     }
 
 
