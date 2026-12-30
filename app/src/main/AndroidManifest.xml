@@ -2,6 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <application
+        android:name=".Tew2WinlatorApplication"
         android:allowBackup="false"
         android:label="The Evil Within 2"
         android:theme="@android:style/Theme.Material.NoActionBar"
