@@ -143,6 +143,7 @@ public final class WinlatorTew2Shortcut {
             String expectedExec = "Exec=wine \"" + EXEC_PATH + "\"";
             String expectedId = "[Extra Data]\ncontainer_id=" + containerId;
             if (!text.contains(expectedExec) || !text.contains(expectedId)
+                    || !text.contains("hideCursor=1")
                     || !hasValidControlsProfile(imageRoot, text)
                     || text.contains("wfm.exe") || text.contains("steam://")
                     || text.contains("http://") || text.contains("https://")) {
