@@ -93,6 +93,7 @@ jobs:
           grep -q 'AdrenotoolsManager' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
           grep -q 'TarCompressorUtils.extract' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
           grep -q 'imageFs.createImgVersionFile(26)' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
+          grep -q 'Files.isSymbolicLink(versionFile.toPath())' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
           grep -q 'WinlatorImageFsCompletionInstaller.complete' app/src/main/java/app/tew2/android/MainActivity.java
           if grep -q 'clearRootDir' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java; then
             echo "TEW2 ImageFS completion must never clear the staged root."
