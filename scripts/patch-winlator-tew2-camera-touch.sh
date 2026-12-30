@@ -4,6 +4,7 @@ set -euo pipefail
 ENGINE="engine/winlator-ludashi"
 SOURCE="$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
 CAMERA="$ENGINE/app/src/main/java/com/winlator/cmod/widget/Tew2CameraTouchView.java"
+FILE_UTILS="$ENGINE/app/src/main/java/com/winlator/cmod/core/FileUtils.java"
 test -f "$SOURCE"
 
 python3 - "$SOURCE" "$CAMERA" <<'PY'
@@ -13,6 +14,15 @@ import sys
 path = Path(sys.argv[1])
 camera_path = Path(sys.argv[2])
 source = path.read_text(encoding="utf-8")
+file_utils_path = Path(sys.argv[1]).parent / "core" / "FileUtils.java"
+file_utils = file_utils_path.read_text(encoding="utf-8")
+old_dirname = "        int index = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\\\'));\n        return path.substring(0, index);"
+new_dirname = "        int index = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\\\'));\n        // A bare executable name has no parent separator; use current directory.\n        if (index < 0) return \".\";\n        return path.substring(0, index);"
+if new_dirname not in file_utils:
+    if old_dirname not in file_utils:
+        raise SystemExit("FileUtils.getDirname patch point mismatch")
+    file_utils = file_utils.replace(old_dirname, new_dirname, 1)
+    file_utils_path.write_text(file_utils, encoding="utf-8")
 
 camera_source = """package com.winlator.cmod.widget;
 
@@ -191,5 +201,8 @@ for expected in (
 ):
     if expected not in camera_source:
         raise SystemExit("Missing TEW2 camera input marker: " + expected)
-print("TEW2 direct camera-touch overlay: patched")
+patched_file_utils = file_utils_path.read_text(encoding="utf-8")
+if 'if (index < 0) return ".";' not in patched_file_utils:
+    raise SystemExit("FileUtils.getDirname fallback was not applied")
+print("TEW2 camera-touch overlay and safe dirname fallback: patched")
 PY
