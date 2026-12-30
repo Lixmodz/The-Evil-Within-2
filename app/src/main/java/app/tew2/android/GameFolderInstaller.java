@@ -90,7 +90,7 @@ public final class GameFolderInstaller {
                     throw new Exception("Juego rechazado. Esta app solo permite The Evil Within 2 (2017): "
                             + identity.message);
                 }
-                progress(callback, "Validando Proton 11.0-3 y creando el contenedor fijo TEW2…");
+                progress(callback, "Validando Proton 11.0-7 y creando el contenedor fijo TEW2…");
                 WinlatorTew2ContainerFactory.createOrActivate(app, container -> {
                     if (!container.ready) {
                         callbackDone(callback, false, container.message, null);
@@ -234,7 +234,7 @@ public final class GameFolderInstaller {
             }
             deleteTree(backup);
             callbackDone(callback, true,
-                    "The Evil Within 2 (2017) copiado y validado en el contenedor Proton 11.0-3. "
+                    "The Evil Within 2 (2017) copiado y validado en el contenedor Proton 11.0-7. "
                             + shortcut.message
                             + " La preparación estática terminó; JUGAR puede iniciar la primera prueba real de XServer, Wine, Vulkan, audio y controles.",
                     destination);
