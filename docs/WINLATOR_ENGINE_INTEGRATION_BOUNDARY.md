@@ -118,3 +118,15 @@ Toolchain correction:
 - This corrects the toolchain mismatch; it does not mean upstream native targets have been integrated.
 
 Native integration remains gated. The current TEW2 CMake is still the app's own helper build; do not claim that it emits the upstream Winlator libraries. The next implementation must build the minimal coherent XServer/Vulkan dependency graph, determine whether Steam Rust support is actually required for this fixed offline TEW2 launch path, and verify the resulting packaged ARM64 libraries before opening the launch gate.
+
+
+## First native CMake integration attempt
+
+The pinned upstream Java source contains a static loader for `ludashix11` in `NativeX11View`, so the alternate X11 library is retained in the first native build rather than excluded speculatively. The main XServer path also contains optional Steam Java integration, but TEW2's fixed direct Proton shortcut does not use the upstream Steam Rust protocol client.
+
+A guarded build switch was added to the pinned upstream CMake source:
+- `TEW2_BUILD_STEAM_RUST` defaults to OFF for TEW2.
+- When OFF, CMake skips `ludashi-steam-client`, the Rust Cargo build dependency on `winlator`, and the optional `steam_optional` shared library.
+- All other upstream targets remain in the native graph for this first build, including `winlator`, `fakeinput`, `vulkan_renderer`, `VkLayer_vulkan_pacer`, `ludashix11`, OpenXR, AdrenoTools, WFG, LSFG and ZeroFG.
+
+The `:winlator-engine` Android Library now declares upstream CMake as its external native build, pins NDK 29.0.14206865, and restricts the first native build to arm64-v8a. This is the first actual attempt to compile upstream native targets into the TEW2 APK. CI must now establish whether the complete transitive graph builds successfully; a successful build alone still does not prove device launch.
