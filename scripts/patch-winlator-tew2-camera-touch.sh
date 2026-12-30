@@ -36,8 +36,18 @@ replacement = """        rootView.addView(touchpadView);
             } catch (NumberFormatException ignored) { }
             cameraSensitivity = Math.max(25, Math.min(300, cameraSensitivity));
             CameraTouchView cameraTouchView = new CameraTouchView(this,
-                    (dx, dy) -> winHandler.mouseEvent(MouseEventFlags.MOVE, dx, dy, 0),
-                    cameraSensitivity);
+                    new app.tew2.android.TouchCameraInput.RelativeMouseSink() {
+                        @Override
+                        public void onRelativeMove(int dx, int dy) {
+                            winHandler.mouseEvent(MouseEventFlags.MOVE, dx, dy, 0);
+                        }
+
+                        @Override
+                        public void onTap() {
+                            winHandler.mouseEvent(MouseEventFlags.LEFTDOWN, 0, 0, 0);
+                            winHandler.mouseEvent(MouseEventFlags.LEFTUP, 0, 0, 0);
+                        }
+                    }, cameraSensitivity);
             rootView.addView(cameraTouchView, new FrameLayout.LayoutParams(
                     FrameLayout.LayoutParams.MATCH_PARENT,
                     FrameLayout.LayoutParams.MATCH_PARENT));
@@ -58,6 +68,8 @@ for expected in (
     'getBooleanExtra("tew2_camera_touch", false)',
     "new CameraTouchView(this,",
     "winHandler.mouseEvent(MouseEventFlags.MOVE, dx, dy, 0)",
+    "winHandler.mouseEvent(MouseEventFlags.LEFTDOWN, 0, 0, 0)",
+    "winHandler.mouseEvent(MouseEventFlags.LEFTUP, 0, 0, 0)",
 ):
     if expected not in source:
         raise SystemExit("Missing TEW2 camera-touch patch marker: " + expected)
