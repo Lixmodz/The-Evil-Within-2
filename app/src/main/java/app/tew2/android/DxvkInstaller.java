@@ -103,11 +103,14 @@ public final class DxvkInstaller {
                         archIndex = i;
                     }
                 }
-                if (archIndex < 0 || parts.length - archIndex != 2) continue;
+                // Some WCP builds add one or more subdirectories below the architecture
+                // folder (for example x64/dlls/). Match the architecture segment anywhere
+                // in the path and identify DLLs by their final path component.
+                if (archIndex < 0) continue;
                 String originalName = parts[parts.length - 1];
                 if (!originalName.toLowerCase(Locale.US).endsWith(".dll")) continue;
                 String lowerName = originalName.toLowerCase(Locale.US);
-                // Normalize the two required DXVK DLL names so case differences do not fail validation.
+                // Keep required DLL names canonical regardless of archive path/case.
                 String filename = (lowerName.equals("d3d11.dll") || lowerName.equals("dxgi.dll"))
                         ? lowerName : originalName;
                 if (entry.getSize() < 1 || entry.getSize() > 64L * 1024L * 1024L) throw new Exception("Una biblioteca DXVK tiene un tamaño no permitido.");
