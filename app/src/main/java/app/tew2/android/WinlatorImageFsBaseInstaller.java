@@ -196,7 +196,7 @@ public final class WinlatorImageFsBaseInstaller {
             if (!file.isFile() || file.length() == 0) return false;
         }
         // Ludashi's bundled base Wine and this launcher’s fixed TEW2 Proton
-        // profile are Proton 11.0-7 ARM64EC is the single fixed runtime.
+        // Proton 11.0-7 ARM64EC is the single fixed Winlator runtime.
         File baseProton = new File(root, "opt/proton-11.0-7-arm64ec");
         
         File basePrefixPack = new File(baseProton, "prefixPack.txz");
