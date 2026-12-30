@@ -180,10 +180,16 @@ for expected in (
     "import com.winlator.cmod.widget.Tew2CameraTouchView;",
     'getBooleanExtra("tew2_camera_touch", false)',
     "new Tew2CameraTouchView(",
-    "winHandler.mouseEvent(MouseEventFlags.MOVE, outX, outY, 0)",
-    "winHandler.mouseEvent(MouseEventFlags.LEFTDOWN, 0, 0, 0)",
 ):
     if expected not in source:
         raise SystemExit("Missing TEW2 camera-touch patch marker: " + expected)
+
+for expected in (
+    "winHandler.mouseEvent(MouseEventFlags.MOVE, outX, outY, 0)",
+    "winHandler.mouseEvent(MouseEventFlags.LEFTDOWN, 0, 0, 0)",
+    "winHandler.mouseEvent(MouseEventFlags.LEFTUP, 0, 0, 0)",
+):
+    if expected not in camera_source:
+        raise SystemExit("Missing TEW2 camera input marker: " + expected)
 print("TEW2 direct camera-touch overlay: patched")
 PY
