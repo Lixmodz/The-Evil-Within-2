@@ -89,4 +89,22 @@ if grep -q 'com.winlator.cmod.MainActivity' "$TEW2_MANIFEST"; then
   exit 1
 fi
 
+
+# Verify the first staged Java/Kotlin extraction without merging upstream's
+# generic application manifest or claiming that native engine targets exist.
+test -f winlator-engine/build.gradle
+test -f winlator-engine/src/main/AndroidManifest.xml
+grep -q "id 'com.android.library'" winlator-engine/build.gradle
+grep -q "id 'org.jetbrains.kotlin.android'" winlator-engine/build.gradle
+grep -q "new File(upstreamApp, 'src/main/java')" winlator-engine/build.gradle
+grep -q "new File(upstreamApp, 'src/main/res')" winlator-engine/build.gradle
+grep -q "new File(upstreamApp, 'src/main/assets')" winlator-engine/build.gradle
+grep -q "include(\":winlator-engine\")" settings.gradle
+grep -q "implementation project(':winlator-engine')" app/build.gradle
+grep -q 'android:name=".Tew2WinlatorApplication"' app/src/main/AndroidManifest.xml
+grep -q 'UiStrings.install(this)' app/src/main/java/app/tew2/android/Tew2WinlatorApplication.java
+grep -q 'ExternalController.initializeBlockedDevices(this)' app/src/main/java/app/tew2/android/Tew2WinlatorApplication.java
+grep -q 'WinlatorLogcatLogger.syncAppSession(this)' app/src/main/java/app/tew2/android/Tew2WinlatorApplication.java
+grep -q 'Tew2WinlatorApplication' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
+
 echo "Winlator integration contract verified: Java entry points, assets, native XServer/Vulkan targets, and destructive ImageFS installer."
