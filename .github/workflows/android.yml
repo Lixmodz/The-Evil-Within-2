@@ -148,6 +148,10 @@ jobs:
           grep -q 'wfm.exe' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
           echo "Pinned Winlator source, display activity, Vulkan build target and license notices are present."
 
+      - name: Verify Winlator engine integration boundary
+        shell: bash
+        run: bash scripts/verify-winlator-engine-contract.sh
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
