@@ -232,6 +232,12 @@ public final class BionicPrefixInstaller {
                         if (normalizedRel.equalsIgnoreCase("dosdevices/z:") && target.equals("/")) {
                             // Standard Wine Z: maps to the Linux filesystem root.
                             links.add(new PendingLink(output, "/"));
+                        } else if (normalizedRel.equalsIgnoreCase("dosdevices/z:")
+                                && target.equals("/data/user/0/com.winlator.cmod/files/imagefs/home/xuser/../../..")) {
+                            // The source prefix was created under Winlator's
+                            // old ImageFS. Remap Z: to this app's Bionic
+                            // ImageFS root, not to the old absolute path.
+                            links.add(new PendingLink(output, "../../../../"));
                         } else if (normalizedRel.equalsIgnoreCase("dosdevices/d:")
                                 && target.equals("/storage/emulated/0/Download")) {
                             // After the extracted .wine directory is moved to
