@@ -73,6 +73,7 @@ public final class WinlatorTew2Launcher {
             intent.putExtra("shortcut_path", shortcut.desktopFile.getAbsolutePath());
             intent.putExtra("shortcut_name", "The Evil Within 2");
             intent.putExtra("tew2_camera_touch", true);
+            intent.putExtra("tew2_disable_sidebar", true);
             activity.startActivity(intent);
             return new Result(true, "XServer de Winlator recibió el contenedor TEW2 y su acceso directo fijo.");
         } catch (Exception error) {
