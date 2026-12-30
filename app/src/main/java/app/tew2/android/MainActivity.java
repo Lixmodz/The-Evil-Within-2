@@ -321,8 +321,8 @@ public class MainActivity extends Activity {
                                             : "COPIA DEL JUEGO INCOMPLETA\n")
                                             + runtimeStatusMessage + "\n" + imageStatus
                                             + "\n" + proton.message + "\n" + copyMessage
-                                            + "\nJUGAR sigue bloqueado hasta integrar ContainerManager, "
-                                            + "XServer, Vulkan, audio y controles.");
+                                            + "\nContenedor Proton y copia del juego preparados. JUGAR sigue bloqueado "
+                                            + "hasta conectar XServer, renderer Vulkan, audio, controles y el lanzador real.");
                                 }
                                 if (!ready) {
                                     runtimePreparationStarted = false;
