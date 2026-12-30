@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     private String runtimeStatusMessage = "";
     private TextView folderName;
     private TextView folderDetails;
+    private TextView gameBadge;
     private TextView runtimeDetails;
     private LinearLayout content;
     private Button homeTab;
@@ -111,19 +112,19 @@ public class MainActivity extends Activity {
         cover.setImageResource(R.drawable.tew2_cover);
         cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
         coverFrame.addView(cover, new FrameLayout.LayoutParams(-1, -1));
-        TextView state = text(validGameFolder ? "LISTO" : "SELECCIONA EL JUEGO", 10,
+        gameBadge = text(validGameFolder ? "LISTO" : "SELECCIONA EL JUEGO", 10,
                 validGameFolder ? 0xFFB9F0C9 : 0xFFFFD18A, true);
-        state.setSingleLine(true);
-        state.setPadding(12, 7, 12, 7);
+        gameBadge.setSingleLine(true);
+        gameBadge.setPadding(12, 7, 12, 7);
         GradientDrawable badge = new GradientDrawable();
         badge.setColor(validGameFolder ? 0xE51D5138 : 0xE55B421F);
         badge.setCornerRadius(18);
         badge.setStroke(1, validGameFolder ? 0xFF65B985 : 0xFFB58A4B);
-        state.setBackground(badge);
+        gameBadge.setBackground(badge);
         FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(-2, -2,
                 Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
         badgeLp.bottomMargin = 12;
-        coverFrame.addView(state, badgeLp);
+        coverFrame.addView(gameBadge, badgeLp);
         artwork.addView(coverFrame, new LinearLayout.LayoutParams(-1, 0, 1f));
         layout.addView(artwork, new LinearLayout.LayoutParams(0, -1, 0.94f));
 
@@ -200,7 +201,6 @@ public class MainActivity extends Activity {
 
     private void showSettings() {
         content.removeAllViews();
-        setTabState(false);
         addHeading("Configuración");
         addSetting("Calidad gráfica", "quality", new String[]{"Baja", "Media", "Alta"}, "Media");
         addSetting("Resolución", "resolution", new String[]{"540p", "720p", "900p", "1080p"}, "720p");
@@ -477,8 +477,20 @@ public class MainActivity extends Activity {
     }
 
     private void updateFolder(String name, String details) {
-        if (folderName != null) {\n            folderName.setText(name);\n            folderName.setTextColor(validGameFolder ? 0xFF9ED6B1 : 0xFFFFC77A);\n        }
+        if (folderName != null) {
+            folderName.setText(name);
+            folderName.setTextColor(validGameFolder ? 0xFF9ED6B1 : 0xFFFFC77A);
+        }
         if (folderDetails != null) folderDetails.setText(details);
+        if (gameBadge != null) {
+            gameBadge.setText(validGameFolder ? "LISTO" : "SELECCIONA EL JUEGO");
+            GradientDrawable badge = new GradientDrawable();
+            badge.setColor(validGameFolder ? 0xE51D5138 : 0xE55B421F);
+            badge.setCornerRadius(18);
+            badge.setStroke(1, validGameFolder ? 0xFF65B985 : 0xFFB58A4B);
+            gameBadge.setBackground(badge);
+            gameBadge.setTextColor(validGameFolder ? 0xFFB9F0C9 : 0xFFFFD18A);
+        }
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
