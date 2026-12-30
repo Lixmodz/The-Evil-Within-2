@@ -1,5 +1,10 @@
 package app.tew2.android;
 
+import android.content.Context;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -31,7 +36,7 @@ public final class WinlatorTew2Shortcut {
 
     private WinlatorTew2Shortcut() {}
 
-    public static Result create(File imageRoot, int containerId, File gameDirectory) {
+    public static Result create(Context context, File imageRoot, int containerId, File gameDirectory) {
         if (imageRoot == null || containerId < 1 || gameDirectory == null) {
             return fail("Faltan datos del contenedor TEW2.");
         }
@@ -72,6 +77,7 @@ public final class WinlatorTew2Shortcut {
             if (temporary.exists() && !temporary.delete()) {
                 return fail("No se pudo limpiar el archivo temporal del acceso directo.");
             }
+            int controlsProfileId = Tew2ControlsProfileInstaller.ensureProfile(context);
             String data = "[Desktop Entry]\n"
                     + "Type=Application\n"
                     + "Name=The Evil Within 2\n"
@@ -80,7 +86,8 @@ public final class WinlatorTew2Shortcut {
                     + "Terminal=false\n"
                     + "StartupNotify=true\n"
                     + "\n[Extra Data]\n"
-                    + "container_id=" + containerId + "\n";
+                    + "container_id=" + containerId + "\n"
+                    + "controlsProfile=" + controlsProfileId + "\n";
             try (FileOutputStream output = new FileOutputStream(temporary)) {
                 output.write(data.getBytes(StandardCharsets.UTF_8));
                 output.getFD().sync();
@@ -132,6 +139,7 @@ public final class WinlatorTew2Shortcut {
             String expectedExec = "Exec=wine \"" + EXEC_PATH + "\"";
             String expectedId = "[Extra Data]\ncontainer_id=" + containerId;
             if (!text.contains(expectedExec) || !text.contains(expectedId)
+                    || !hasValidControlsProfile(imageRoot, text)
                     || text.contains("wfm.exe") || text.contains("steam://")
                     || text.contains("http://") || text.contains("https://")) {
                 return fail("El acceso directo fue modificado o no apunta al TEW2 fijo.");
@@ -140,6 +148,46 @@ public final class WinlatorTew2Shortcut {
                     actualShortcut, executable);
         } catch (Exception error) {
             return fail("No se pudo validar el acceso directo: " + error.getMessage());
+        }
+    }
+
+    private static boolean hasValidControlsProfile(File imageRoot, String desktopText) {
+        try {
+            int id = 0;
+            for (String line : desktopText.split("\\r?\\n")) {
+                if (line.startsWith("controlsProfile=")) {
+                    id = Integer.parseInt(line.substring("controlsProfile=".length()).trim());
+                    break;
+                }
+            }
+            if (id < 1 || imageRoot.getParentFile() == null) return false;
+            File profiles = new File(imageRoot.getParentFile(), "profiles").getCanonicalFile();
+            File profile = new File(profiles, "controls-" + id + ".icp").getCanonicalFile();
+            if (!profile.toPath().startsWith(profiles.toPath()) || !profile.isFile()) return false;
+            JSONObject json = new JSONObject(java.nio.file.Files.readString(profile.toPath()));
+            if (!"The Evil Within 2".equals(json.optString("name"))) return false;
+            JSONArray elements = json.optJSONArray("elements");
+            if (elements == null) return false;
+            boolean leftStick = false;
+            for (int i = 0; i < elements.length(); i++) {
+                JSONObject element = elements.optJSONObject(i);
+                if (element == null) continue;
+                String type = element.optString("type", "");
+                JSONArray bindings = element.optJSONArray("bindings");
+                boolean mouseMove = false;
+                boolean movement = false;
+                if (bindings != null) for (int j = 0; j < bindings.length(); j++) {
+                    String binding = bindings.optString(j, "");
+                    if (binding.startsWith("MOUSE_MOVE_")) mouseMove = true;
+                    if ("KEY_W".equals(binding) || "KEY_A".equals(binding)
+                            || "KEY_S".equals(binding) || "KEY_D".equals(binding)) movement = true;
+                }
+                if (("STICK".equals(type) || "DYNAMIC_STICK".equals(type)) && mouseMove) return false;
+                if (("STICK".equals(type) || "DYNAMIC_STICK".equals(type)) && movement) leftStick = true;
+            }
+            return leftStick;
+        } catch (Exception invalid) {
+            return false;
         }
     }
 
