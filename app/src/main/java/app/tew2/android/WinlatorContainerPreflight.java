@@ -132,12 +132,16 @@ public final class WinlatorContainerPreflight {
     private static void verifyEngineJavaContract(Context context, List<String> blockers) {
         try {
             ClassLoader loader = context.getClassLoader();
-            Class<?> applicationClass = Class.forName(
+            Class<?> upstreamApplicationClass = Class.forName(
                     "com.winlator.cmod.WinlatorApplication", false, loader);
-            if (!Application.class.isAssignableFrom(applicationClass)) {
-                blockers.add("WinlatorApplication no hereda de android.app.Application.");
-            } else if (!applicationClass.isInstance(context.getApplicationContext())) {
-                blockers.add("La aplicación Android todavía no inicializa WinlatorApplication.");
+            if (!Application.class.isAssignableFrom(upstreamApplicationClass)) {
+                blockers.add("La clase Application original de Winlator no conserva su contrato.");
+            }
+            Class<?> applicationClass = Class.forName(
+                    "app.tew2.android.Tew2WinlatorApplication", false, loader);
+            if (!Application.class.isAssignableFrom(applicationClass)
+                    || !applicationClass.isInstance(context.getApplicationContext())) {
+                blockers.add("La aplicación Android no está usando el adaptador TEW2 de inicialización Winlator.");
             }
 
             Class<?> xServer = Class.forName(
