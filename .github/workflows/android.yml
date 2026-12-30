@@ -103,7 +103,8 @@ jobs:
           grep -q '".img_version"' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
           grep -q 'OsConstants.S_ISLNK(mode)' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
           grep -q 'WinlatorContainerPreflight.inspect(app)' app/src/main/java/app/tew2/android/GameFolderInstaller.java
-          grep -q 'ContainerManager y su perfil Proton 11.0-3 ARM64EC' app/src/main/java/app/tew2/android/GameFolderInstaller.java
+          grep -q 'WinlatorTew2ContainerFactory.createOrActivate(app, container ->' app/src/main/java/app/tew2/android/GameFolderInstaller.java
+          grep -q 'WinlatorTew2Shortcut.create' app/src/main/java/app/tew2/android/GameFolderInstaller.java
           grep -q 'First container-contract implementation' docs/XSERVER-MIGRATION-AUDIT.md
           grep -q 'WinlatorProtonProfile.inspect(root)' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
           grep -q 'proton-11.0-3-arm64ec' app/src/main/java/app/tew2/android/WinlatorProtonProfile.java
