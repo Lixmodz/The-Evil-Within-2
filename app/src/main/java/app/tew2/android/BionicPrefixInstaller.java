@@ -227,14 +227,19 @@ public final class BionicPrefixInstaller {
                     if (target.isEmpty()) throw new Exception("Enlace simbólico vacío.");
                     if (target.startsWith("/")) {
                         String rel = root.relativize(outputPath).toString().replace('\\', '/');
-                        // Wine prefixes may spell the DOS Z: drive letter
-                        // with either case. Keep the exception exact and do
-                        // not allow any other absolute symlink target.
-                        if (!(rel.equalsIgnoreCase("dosdevices/z:") && target.equals("/"))) {
+                        if (rel.equalsIgnoreCase("dosdevices/z:") && target.equals("/")) {
+                            // Standard Wine Z: maps to the Linux filesystem root.
+                            links.add(new PendingLink(output, "/"));
+                        } else if (rel.equalsIgnoreCase("dosdevices/d:")
+                                && target.equals("/storage/emulated/0/Download")) {
+                            // The upstream prefix was created on a different
+                            // Android device. Map D: to this app's staged TEW2
+                            // directory instead of preserving a host path.
+                            links.add(new PendingLink(output, "../../games/TheEvilWithin2"));
+                        } else {
                             throw new Exception("Enlace absoluto no permitido en prefixPack: "
                                     + rel + " -> " + target);
                         }
-                        links.add(new PendingLink(output, "/"));
                     } else {
                         Path resolved = outputPath.getParent().resolve(target).normalize();
                         if (!resolved.startsWith(root)) throw new Exception("Enlace simbólico fuera del prefijo rechazado.");
