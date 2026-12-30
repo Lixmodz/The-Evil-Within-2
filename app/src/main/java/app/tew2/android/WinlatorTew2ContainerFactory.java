@@ -46,13 +46,13 @@ public final class WinlatorTew2ContainerFactory {
     private static final String CONTAINER_NAME = "The Evil Within 2";
     private static final String SCREEN_SIZE = "1280x720";
     private static final String FEXCORE_VERSION = "2611";
-    private static final String DXVK_VERSION = "2.6-2-gplasync";
+    private static final String DXVK_VERSION = "2.3.1";
 
     private static String performanceDxvkConfig() {
         return "version=" + DXVK_VERSION
                 + ",framerate=0,async=0,asyncCache=0"
                 + ",vkd3dVersion=None,vkd3dLevel=12_1"
-                + ",ddrawrapper=none,csmt=3,gpuName=Adreno 830"
+                + ",ddrawrapper=none,csmt=3,gpuName=NVIDIA GeForce GTX 480"
                 + ",videoMemorySize=2048,strict_shader_math=1"
                 + ",OffscreenRenderingMode=fbo,renderer=gl";
     }
