@@ -100,6 +100,8 @@ grep -q "new File(upstreamApp, 'src/main/java')" winlator-engine/build.gradle
 grep -q "new File(upstreamApp, 'src/main/res')" winlator-engine/build.gradle
 grep -q "new File(upstreamApp, 'src/main/assets')" winlator-engine/build.gradle
 grep -q "include(\":winlator-engine\")" settings.gradle
+grep -q "ndkVersion '29.0.14206865'" app/build.gradle
+grep -q "ndk;29.0.14206865" .github/workflows/android.yml
 grep -q "implementation project(':winlator-engine')" app/build.gradle
 grep -q 'android:name=".Tew2WinlatorApplication"' app/src/main/AndroidManifest.xml
 grep -q 'UiStrings.install(this)' app/src/main/java/app/tew2/android/Tew2WinlatorApplication.java
