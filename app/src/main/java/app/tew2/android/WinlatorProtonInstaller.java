@@ -90,13 +90,17 @@ public final class WinlatorProtonInstaller {
                 if (wine.isFile()) {
                     WinlatorProtonProfile.Result existingProfile =
                             WinlatorProtonProfile.inspect(canonicalImageRoot);
-                    if (!existingProfile.valid) {
-                        throw new Exception("La instalación Proton existente no sirve para ContainerManager: "
+                    if (existingProfile.valid) {
+                        finish(callback, new Result(true,
+                                "Proton 11.0-3 ARM64EC y sus DLL comunes ya están verificados en ImageFS.", target));
+                        return;
+                    }
+                    backup = new File(opt, "." + IDENTIFIER + ".invalid-backup");
+                    deleteTree(backup);
+                    if (!target.renameTo(backup)) {
+                        throw new Exception("El perfil Proton existente está incompleto y no se pudo apartar para repararlo: "
                                 + existingProfile.message);
                     }
-                    finish(callback, new Result(true,
-                            "Proton 11.0-3 ARM64EC y sus DLL comunes ya están verificados en ImageFS.", target));
-                    return;
                 }
 
                 File cache = new File(app.getCacheDir(), "winlator-runtime");
@@ -105,9 +109,13 @@ public final class WinlatorProtonInstaller {
                 }
                 archive = new File(cache, "proton-wine-11.0-3-arm64ec.wcp.xz.part");
                 staging = new File(opt, "." + IDENTIFIER + ".staging");
-                backup = new File(opt, "." + IDENTIFIER + ".backup");
+                if (backup == null) backup = new File(opt, "." + IDENTIFIER + ".backup");
                 deleteTree(staging);
-                deleteTree(backup);
+                if (backup.exists() && !target.exists()) {
+                    // Keep an invalid prior profile staged until the replacement passes validation.
+                } else {
+                    deleteTree(backup);
+                }
 
                 progress(callback, "Descargando Proton 11.0-3 compatible con Winlator…");
                 downloadVerified(archive, callback);
