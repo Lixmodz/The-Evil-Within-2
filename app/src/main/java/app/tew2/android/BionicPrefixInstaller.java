@@ -238,6 +238,16 @@ public final class BionicPrefixInstaller {
                             // HOME/.wine, this relative target resolves to
                             // HOME/games/TheEvilWithin2 without a host path.
                             links.add(new PendingLink(output, "../../../games/TheEvilWithin2"));
+                        } else if (normalizedRel.equalsIgnoreCase("dosdevices/e:")
+                                && target.equals("/data/data/com.winlator.cmod/storage")) {
+                            // Remap Winlator's old private storage drive to
+                            // this app's own private files/storage directory.
+                            File appStorage = new File(context.getFilesDir(), "storage");
+                            if (!appStorage.isDirectory() && !appStorage.mkdirs()
+                                    && !appStorage.isDirectory()) {
+                                throw new Exception("No se pudo crear el almacenamiento privado para E:.");
+                            }
+                            links.add(new PendingLink(output, "../../../../../storage"));
                         } else {
                             throw new Exception("Enlace absoluto no permitido en prefixPack: "
                                     + rel + " -> " + target);
