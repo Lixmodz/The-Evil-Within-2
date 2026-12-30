@@ -83,7 +83,7 @@ public final class WinlatorTew2Shortcut {
             if (temporary.exists() && !temporary.delete()) {
                 return fail("No se pudo limpiar el archivo temporal del acceso directo.");
             }
-            int controlsProfileId = 4; // Winlator-Ludashi original PC Gamepad profile.
+            int controlsProfileId = 3; // Winlator-Ludashi original Virtual Gamepad profile.
             SharedPreferences settings = context.getSharedPreferences("tew2_settings", Context.MODE_PRIVATE);
             String resolution = settings.getString("resolution", "720p");
             String screenSize = "1280x720";
@@ -118,7 +118,6 @@ public final class WinlatorTew2Shortcut {
                     + "\n[Extra Data]\n"
                     + "container_id=" + containerId + "\n"
                     + "controlsProfile=" + controlsProfileId + "\n"
-                    + "disableXinput=0\n"
                     + "hideCursor=1\n"
                     + "screenSize=" + screenSize + "\n"
                     + "graphicsDriver=wrapper\n"
@@ -191,14 +190,14 @@ public final class WinlatorTew2Shortcut {
 
     private static boolean hasValidControlsProfile(File imageRoot, String desktopText) {
         try {
-            if (!desktopText.contains("controlsProfile=4")) return false;
+            if (!desktopText.contains("controlsProfile=3")) return false;
             File profiles = new File(imageRoot.getParentFile(), "profiles").getCanonicalFile();
-            File profile = new File(profiles, "controls-4.icp").getCanonicalFile();
+            File profile = new File(profiles, "controls-3.icp").getCanonicalFile();
             if (!profile.toPath().startsWith(profiles.toPath()) || !profile.isFile()
                     || java.nio.file.Files.isSymbolicLink(profile.toPath())) return false;
             JSONObject json = new JSONObject(new String(
                     java.nio.file.Files.readAllBytes(profile.toPath()), StandardCharsets.UTF_8));
-            return "PC Gamepad".equals(json.optString("name"));
+            return "Virtual Gamepad".equals(json.optString("name"));
         } catch (Exception invalid) {
             return false;
         }
