@@ -31,6 +31,10 @@ jobs:
         shell: bash
         run: bash scripts/patch-winlator-native-graph.sh
 
+      - name: Keep selected AdrenoTools driver active when native probe is Unknown
+        shell: bash
+        run: bash scripts/patch-winlator-adrenotools-selection.sh
+
       - name: Verify pinned Winlator runtime asset inventory
         shell: bash
         run: bash scripts/verify-winlator-assets.sh
