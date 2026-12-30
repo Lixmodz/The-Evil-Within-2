@@ -103,9 +103,18 @@ public final class WinlatorTew2Shortcut {
                     throw new Exception("El paquete AdrenoTools seleccionado está incompleto: " + graphicsDriverId);
                 }
             }
-            // Match Ludashi: shortcut creation does not probe Vulkan. XServer
-            // detects the actual driver at startup and sets WRAPPER_VK_VERSION.
-            String graphicsConfig = "vulkanVersion=1.3;version=" + graphicsDriverId
+            // Match Ludashi: shortcut creation does not probe Vulkan. Keep the
+            // selected package's API major/minor; XServer validates and loads it.
+            String vulkanVersion = "1.3";
+            if (!graphicsDriverId.isEmpty()) {
+                AdrenotoolsManager manager = new AdrenotoolsManager(context);
+                String packageVersion = manager.getDriverVersion(graphicsDriverId);
+                if (packageVersion != null && packageVersion.matches("[0-9]+\\.[0-9]+\\.[0-9]+")) {
+                    String[] parts = packageVersion.split("\\.");
+                    vulkanVersion = parts[0] + "." + parts[1];
+                }
+            }
+            String graphicsConfig = "vulkanVersion=" + vulkanVersion + ";version=" + graphicsDriverId
                     + ";blacklistedExtensions=;maxDeviceMemory=0;presentMode=mailbox;syncFrame=0"
                     + ";disablePresentWait=0;resourceType=auto;bcnEmulation=auto"
                     + ";bcnEmulationType=compute;bcnEmulationCache=0;gpuName=Device";
