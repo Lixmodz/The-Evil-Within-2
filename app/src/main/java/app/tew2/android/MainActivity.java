@@ -202,6 +202,23 @@ public class MainActivity extends Activity {
         if (identity.valid) {
             validGameFolder = true;
             updateFolder(root.getName(), "The Evil Within 2 (2017) reconocido. Juego exclusivo; no se aceptan otros títulos.");
+            java.io.File installed = GameFolderInstaller.findInstalled(this);
+            if (installed != null) {
+                preparedGameDirectory = installed;
+                if (playButton != null) {
+                    playButton.setEnabled(true);
+                    playButton.setAlpha(1.0f);
+                }
+                if (runtimeDetails != null) {
+                    runtimeDetails.setText("The Evil Within 2 ya está instalado y validado en el contenedor.\nNo se volverá a copiar al abrir la app.");
+                }
+                return;
+            }
+            preparedGameDirectory = null;
+            if (playButton != null) {
+                playButton.setEnabled(false);
+                playButton.setAlpha(0.45f);
+            }
             startRuntimePreparation();
         } else {
             getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove("game_folder").apply();
