@@ -49,6 +49,7 @@ public final class WinlatorTew2ContainerFactory {
     private static final String CONTAINER_NAME = "The Evil Within 2";
     private static final String SCREEN_SIZE = "1280x720";
     private static final String FEXCORE_VERSION = "2611";
+    private static final String FEXCORE_PRESET = FEXCorePreset.INTERMEDIATE;
     private static final String DXVK_VERSION = "2.6-2-gplasync";
 
     private static String performanceDxvkConfig() {
@@ -103,7 +104,7 @@ public final class WinlatorTew2ContainerFactory {
         if (container == null) throw new Exception("Container TEW2 no disponible.");
         container.setEmulator(Container.DEFAULT_EMULATOR);
         container.setFEXCoreVersion(FEXCORE_VERSION);
-        container.setFEXCorePreset(FEXCorePreset.PERFORMANCE);
+        container.setFEXCorePreset(FEXCORE_PRESET);
         container.setDXWrapper(Container.DEFAULT_DXWRAPPER);
         container.setDXWrapperConfig(performanceDxvkConfig());
         container.saveData();
@@ -186,7 +187,7 @@ public final class WinlatorTew2ContainerFactory {
                 data.put("dxwrapper", Container.DEFAULT_DXWRAPPER);
                 data.put("dxwrapperConfig", performanceDxvkConfig());
                 data.put("fexcoreVersion", FEXCORE_VERSION);
-                data.put("fexcorePreset", FEXCorePreset.PERFORMANCE);
+                data.put("fexcorePreset", FEXCORE_PRESET);
                 data.put("audioDriver", Container.DEFAULT_AUDIO_DRIVER);
                 data.put("wincomponents", Container.DEFAULT_WINCOMPONENTS);
                 data.put("drives", Container.DEFAULT_DRIVES);
