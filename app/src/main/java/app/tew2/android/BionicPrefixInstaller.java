@@ -227,8 +227,12 @@ public final class BionicPrefixInstaller {
                     if (target.isEmpty()) throw new Exception("Enlace simbólico vacío.");
                     if (target.startsWith("/")) {
                         String rel = root.relativize(outputPath).toString().replace('\\', '/');
-                        if (!(rel.equals("dosdevices/z:") && target.equals("/"))) {
-                            throw new Exception("Solo se permite el enlace z: estándar hacia /.");
+                        // Wine prefixes may spell the DOS Z: drive letter
+                        // with either case. Keep the exception exact and do
+                        // not allow any other absolute symlink target.
+                        if (!(rel.equalsIgnoreCase("dosdevices/z:") && target.equals("/"))) {
+                            throw new Exception("Enlace absoluto no permitido en prefixPack: "
+                                    + rel + " -> " + target);
                         }
                         links.add(new PendingLink(output, "/"));
                     } else {
