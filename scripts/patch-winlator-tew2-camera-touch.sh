@@ -184,6 +184,43 @@ if replacement not in source:
         raise SystemExit(f"XServer touch overlay insertion point mismatch: {count}")
     source = source.replace(needle, replacement, 1)
 
+# TEW2 hides the pointer and disables Winlator's four-finger/back sidebar routes.
+old_sidebar = """        touchpadView.setFourFingersTapCallback(() -> {
+            if (!drawerLayout.isDrawerOpen(GravityCompat.START))
+                drawerLayout.openDrawer(GravityCompat.START);
+        });"""
+new_sidebar = """        if (!getIntent().getBooleanExtra(\"tew2_disable_sidebar\", false)) {
+            touchpadView.setFourFingersTapCallback(() -> {
+                if (!drawerLayout.isDrawerOpen(GravityCompat.START))
+                    drawerLayout.openDrawer(GravityCompat.START);
+            });
+        }"""
+if new_sidebar not in source:
+    if source.count(old_sidebar) != 1:
+        raise SystemExit("XServer four-finger sidebar patch point mismatch")
+    source = source.replace(old_sidebar, new_sidebar, 1)
+
+old_back = """    public void onBackPressed() {
+        if (environment != null) {"""
+new_back = """    public void onBackPressed() {
+        if (getIntent().getBooleanExtra(\"tew2_disable_sidebar\", false)) {
+            moveTaskToBack(true)
+            return;
+        }
+        if (environment != null) {"""
+if new_back not in source:
+    if source.count(old_back) != 1:
+        raise SystemExit("XServer Back-key sidebar patch point mismatch")
+    source = source.replace(old_back, new_back, 1)
+
+old_cursor = '            isCursorHidden = shortcut.getExtra("hideCursor").equals("1");'
+new_cursor = '''            isCursorHidden = shortcut.getExtra("hideCursor").equals("1")
+                    || getIntent().getBooleanExtra("tew2_hide_cursor", false);'''
+if new_cursor not in source:
+    if source.count(old_cursor) != 1:
+        raise SystemExit("XServer cursor visibility patch point mismatch")
+    source = source.replace(old_cursor, new_cursor, 1)
+
 path.write_text(source, encoding="utf-8")
 source = path.read_text(encoding="utf-8")
 for expected in (
