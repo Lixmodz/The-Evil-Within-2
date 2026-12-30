@@ -66,7 +66,7 @@ public final class TouchCameraInput {
                 if (!active) return false;
                 int index = event.findPointerIndex(activePointerId);
                 if (index < 0) {
-                    finishGesture();
+                    finishGesture(false);
                     return true;
                 }
                 float x = event.getX(index);
@@ -84,12 +84,14 @@ public final class TouchCameraInput {
             }
             case MotionEvent.ACTION_POINTER_UP: {
                 int index = event.getActionIndex();
-                if (active && event.getPointerId(index) == activePointerId) finishGesture();
+                if (active && event.getPointerId(index) == activePointerId) finishGesture(false);
                 return active;
             }
             case MotionEvent.ACTION_UP:
+                if (active) finishGesture(true);
+                return true;
             case MotionEvent.ACTION_CANCEL:
-                if (active) finishGesture();
+                if (active) finishGesture(false);
                 return true;
             default:
                 return active;
@@ -98,7 +100,7 @@ public final class TouchCameraInput {
 
     /** Call when the camera surface loses focus or the XServer display is torn down. */
     public void cancel() {
-        if (active) finishGesture();
+        if (active) finishGesture(false);
     }
 
     private void dispatchRelative(float dx, float dy) {
@@ -112,8 +114,8 @@ public final class TouchCameraInput {
         if (outX != 0 || outY != 0) sink.onRelativeMove(outX, outY);
     }
 
-    private void finishGesture() {
-        boolean wasTap = !dragging;
+    private void finishGesture(boolean allowTap) {
+        boolean wasTap = allowTap && !dragging;
         active = false;
         dragging = false;
         activePointerId = MotionEvent.INVALID_POINTER_ID;
