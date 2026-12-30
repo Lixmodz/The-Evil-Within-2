@@ -18,6 +18,7 @@ public final class Tew2ControlsProfileInstaller {
     private Tew2ControlsProfileInstaller() {}
 
     public static int ensureProfile(Context context) throws Exception {
+        InputControlsManager.getProfilesDir(context);
         File baseProfileFile = ControlsProfile.getProfileFile(context, 4);
         if (!baseProfileFile.isFile()) {
             FileUtils.copy(context, "inputcontrols/profiles/controls-4.icp", baseProfileFile);
