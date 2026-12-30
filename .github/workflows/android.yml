@@ -114,6 +114,18 @@ jobs:
           grep -q 'new Intent(activity, XServerDisplayActivity.class)' app/src/main/java/app/tew2/android/WinlatorTew2Launcher.java
           grep -q 'putExtra("shortcut_path"' app/src/main/java/app/tew2/android/WinlatorTew2Launcher.java
           grep -q 'putExtra("tew2_camera_touch", true)' app/src/main/java/app/tew2/android/WinlatorTew2Launcher.java
+          test -f "$ENGINE/app/src/main/java/com/winlator/cmod/widget/Tew2CameraTouchView.java"
+          grep -q 'getBooleanExtra("tew2_camera_touch", false)' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
+          grep -q 'winHandler.mouseEvent(MouseEventFlags.MOVE, outX, outY, 0)' "$ENGINE/app/src/main/java/com/winlator/cmod/widget/Tew2CameraTouchView.java"
+          python3 - "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java" <<'PYVERIFY'
+          from pathlib import Path
+          import sys
+          source = Path(sys.argv[1]).read_text(encoding="utf-8")
+          camera = source.find("rootView.addView(cameraTouchView")
+          controls = source.find("inputControlsView = new InputControlsView")
+          if camera < 0 or controls < 0 or camera >= controls:
+              raise SystemExit("TEW2 camera touch must be layered below the Winlator control overlay")
+          PYVERIFY
           grep -q 'setSensitivityPercent' app/src/main/java/app/tew2/android/TouchCameraInput.java
           grep -q 'onTap()' app/src/main/java/app/tew2/android/TouchCameraInput.java
           grep -q 'finishGesture(false)' app/src/main/java/app/tew2/android/TouchCameraInput.java
