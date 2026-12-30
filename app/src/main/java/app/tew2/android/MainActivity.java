@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
         content.addView(gameCard, matchWrap());
 
         LinearLayout runtimeCard = card();
-        runtimeDetails = text("Runtime fijo: Proton 11.0-3 ARM64EC · DXVK 2.6.1 · FEXCore\nSe preparará automáticamente al reconocer el juego.", 12, 0xFFB7B7B7, false);
+        runtimeDetails = text("Runtime fijo: Proton 11.0-7 ARM64EC · DXVK 2.6.1 · FEXCore\nSe preparará automáticamente al reconocer el juego.", 12, 0xFFB7B7B7, false);
         runtimeCard.addView(runtimeDetails);
         content.addView(runtimeCard, matchWrap());
 
@@ -286,7 +286,7 @@ public class MainActivity extends Activity {
     private void installWinlatorProtonThenCheckGame(String imageStatus) {
         if (runtimeDetails != null) {
             runtimeDetails.setText(runtimeStatusMessage + "\n" + imageStatus
-                    + "\nInstalando Proton 11.0-3 ARM64EC en imagefs/opt…");
+                    + "\nInstalando Proton 11.0-7 ARM64EC en imagefs/opt…");
         }
         WinlatorProtonInstaller.install(this, new WinlatorProtonInstaller.Callback() {
             @Override public void onProgress(String message) {
