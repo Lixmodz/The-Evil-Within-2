@@ -22,6 +22,10 @@ jobs:
         shell: bash
         run: bash scripts/patch-winlator-tew2-camera-touch.sh
 
+      - name: Replace TEW2 launch splash with corner spinner
+        shell: bash
+        run: bash scripts/patch-winlator-tew2-launch-indicator.sh
+
       - name: Patch TEW2 native graph to skip optional Steam Rust client
         shell: bash
         run: bash scripts/patch-winlator-native-graph.sh
@@ -126,6 +130,8 @@ jobs:
           grep -q 'putExtra("tew2_camera_touch", true)' app/src/main/java/app/tew2/android/WinlatorTew2Launcher.java
           test -f "$ENGINE/app/src/main/java/com/winlator/cmod/widget/Tew2CameraTouchView.java"
           grep -q 'getBooleanExtra("tew2_camera_touch", false)' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
+          grep -q 'LaunchCorner' "$ENGINE/app/src/main/java/com/winlator/cmod/core/PreloaderDialog.java"
+          grep -q 'android:id="@+id/LaunchCorner"' "$ENGINE/app/src/main/res/layout/preloader_dialog.xml"
           grep -q 'winHandler.mouseEvent(MouseEventFlags.MOVE, outX, outY, 0)' "$ENGINE/app/src/main/java/com/winlator/cmod/widget/Tew2CameraTouchView.java"
           python3 - "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java" <<'PYVERIFY'
           from pathlib import Path
