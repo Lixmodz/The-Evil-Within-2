@@ -30,9 +30,9 @@ import java.util.concurrent.Executors;
 
 public final class ProtonInstaller {
     private static final String VERSION = "11.0-3-arm64ec";
-    private static final String PACKAGE_URL = "https://github.com/GameNative/proton-wine/releases/download/proton-11.0-3-20261229/proton-11.0-3-arm64ec.wcp";
-    private static final String SHA256 = "2c4ac9a76fea23798b531db64ba3bfab97496afbc8e83af296a56847b5c2b9bc";
-    private static final long PACKAGE_SIZE = 119112401L;
+    private static final String PACKAGE_URL = "https://github.com/Lixmodz/The-Evil-Within-2/releases/download/runtime-v1/proton-11.0-3-arm64ec.wcp";
+    private static final String SHA256 = "10891c3fd67ee563871c6533da59c091fcbf4245f59dfc4702354949fc37a4e6";
+    private static final long PACKAGE_SIZE = 118642731L;
     private static final long MIN_FREE_BYTES = 1400L * 1024L * 1024L;
 
     public interface Callback {
