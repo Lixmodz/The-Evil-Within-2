@@ -22,6 +22,8 @@ public class MainActivity extends Activity {
     private static final int PICK_GAME_FOLDER = 4101;
     private static final String PREFS = "tew2_settings";
     private Uri gameFolder;
+    private java.io.File preparedGameDirectory;
+    private Button playButton;
     private boolean validGameFolder;
     private boolean runtimePreparationStarted;
     private boolean runtimePackagesStaged;
@@ -116,13 +118,21 @@ public class MainActivity extends Activity {
         runtimeCard.addView(runtimeDetails);
         content.addView(runtimeCard, matchWrap());
 
-        Button play = actionButton("▶  JUGAR");
-        play.setEnabled(false);
-        play.setAlpha(0.45f);
-        play.setOnClickListener(v -> new AlertDialog.Builder(this)
-            .setMessage("El entorno de ejecución todavía no está listo. JUGAR se habilitará cuando Proton, DXVK, FEXCore y el arranque del juego estén integrados y validados.")
-            .setPositiveButton("ACEPTAR", null).show());
-        content.addView(play, matchWrap());
+        playButton = actionButton("▶  JUGAR");
+        playButton.setEnabled(false);
+        playButton.setAlpha(0.45f);
+        playButton.setOnClickListener(v -> {
+            WinlatorTew2Launcher.Result launch =
+                    WinlatorTew2Launcher.launch(this, preparedGameDirectory);
+            if (!launch.started) {
+                new AlertDialog.Builder(this).setMessage(launch.message)
+                        .setPositiveButton("ACEPTAR", null).show();
+            } else if (runtimeDetails != null) {
+                runtimeDetails.setText(launch.message
+                        + "\\nEl inicio se envió a XServer; todavía falta validar gameplay real.");
+            }
+        });
+        content.addView(playButton, matchWrap());
         TextView hint = text("El botón JUGAR aparecerá habilitado cuando la carpeta sea reconocida y el runtime esté preparado.", 11, 0xFF888888, false);
         hint.setGravity(Gravity.CENTER);
         hint.setPadding(8, 10, 8, 10);
@@ -316,6 +326,15 @@ public class MainActivity extends Activity {
                         @Override public void onComplete(boolean ready, String copyMessage,
                                                           java.io.File gameDirectory) {
                             runOnUiThread(() -> {
+                                if (ready) {
+                                    preparedGameDirectory = gameDirectory;
+                                    if (playButton != null) {
+                                        // Keep JUGAR locked until XServer rendering,
+                                        // audio and TEW2 touch-camera input are validated.
+                                        playButton.setEnabled(false);
+                                        playButton.setAlpha(0.45f);
+                                    }
+                                }
                                 if (runtimeDetails != null) {
                                     runtimeDetails.setText((ready ? "ARCHIVOS DEL JUEGO COPIADOS\n"
                                             : "COPIA DEL JUEGO INCOMPLETA\n")
