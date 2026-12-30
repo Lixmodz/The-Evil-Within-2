@@ -77,7 +77,7 @@ public final class WinlatorContainerPreflight {
 
         WinlatorProtonProfile.Result proton = WinlatorProtonProfile.inspect(root);
         if (!proton.valid) {
-            blockers.add(proton.message + " No se permite recurrir al Proton predeterminado 11.0-7.");
+            blockers.add(proton.message + " No se permite recurrir a otro perfil Wine.");
         }
 
         verifyEngineJavaContract(context, blockers);
