@@ -243,7 +243,6 @@ public class MainActivity extends Activity {
         addSetting("Calidad gráfica", "quality", new String[]{"Baja", "Media", "Alta"}, "Media");
         addSetting("Resolución", "resolution", new String[]{"540p", "720p", "900p", "1080p"}, "720p");
         addSetting("Escalador de resolución", "renderScale", new String[]{"60%", "70%", "80%", "90%", "100%"}, "100%");
-        addSetting("Sensibilidad táctil de cámara", "touchCameraSensitivity", new String[]{"50%", "75%", "100%", "125%", "150%", "200%"}, "100%");
         addSetting("Límite de FPS", "fps", new String[]{"30 FPS", "45 FPS", "60 FPS", "Sin límite"}, "30 FPS");
         addFpsOverlaySetting();
         addSetting("V-Sync", "vsync", new String[]{"Desactivado", "Activado"}, "Desactivado");
