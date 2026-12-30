@@ -1,6 +1,7 @@
 package app.tew2.android;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -12,6 +13,7 @@ import com.winlator.cmod.contents.ContentsManager;
 import com.winlator.cmod.fexcore.FEXCorePreset;
 import com.winlator.cmod.core.Callback;
 import com.winlator.cmod.core.WineInfo;
+import com.winlator.cmod.core.GPUInformation;
 
 import org.json.JSONObject;
 
@@ -48,15 +50,46 @@ public final class WinlatorTew2ContainerFactory {
     private static final String SCREEN_SIZE = "1280x720";
     private static final String FEXCORE_VERSION = "2611";
     private static final String DXVK_VERSION = "2.6-2-gplasync";
-    private static final String TURNIP_DRIVER_ID = "turnip27.0.0";
 
     private static String performanceDxvkConfig() {
         return "version=" + DXVK_VERSION
-                + ",framerate=0,async=0,asyncCache=0"
+                + ",framerate=0,async=1,asyncCache=1"
                 + ",vkd3dVersion=None,vkd3dLevel=12_1"
                 + ",ddrawrapper=none,csmt=3,gpuName=NVIDIA GeForce GTX 480"
                 + ",videoMemorySize=2048,strict_shader_math=1"
                 + ",OffscreenRenderingMode=fbo,renderer=gl";
+    }
+
+    private static String buildGraphicsDriverConfig(Context context, String driverId) throws Exception {
+        if (driverId == null || driverId.trim().isEmpty()) {
+            throw new Exception("No hay un driver Vulkan seleccionado.");
+        }
+        String actualVersion;
+        String configDriverId = driverId;
+        if ("System".equalsIgnoreCase(driverId)) {
+            configDriverId = "";
+            actualVersion = GPUInformation.getStartupVulkanVersion("System", context, null);
+        } else {
+            AdrenotoolsManager manager = new AdrenotoolsManager(context);
+            String library = manager.ensureDriverLibrary(driverId);
+            File driverDir = new File(manager.getDriverPath(driverId));
+            File libraryFile = new File(driverDir, library);
+            if (library.isEmpty() || !driverDir.isDirectory()
+                    || !new File(driverDir, "meta.json").isFile() || !libraryFile.isFile()) {
+                throw new Exception("El paquete AdrenoTools seleccionado no está instalado o está incompleto: " + driverId);
+            }
+            actualVersion = GPUInformation.getStartupVulkanVersion(driverId, context, libraryFile);
+        }
+        if (actualVersion == null || !actualVersion.matches("[0-9]+\\.[0-9]+\\.[0-9]+")) {
+            throw new Exception("No se pudo verificar la versión Vulkan real del driver " + driverId
+                    + " (detectada: " + actualVersion + ").");
+        }
+        String[] parts = actualVersion.split("\\.");
+        String apiVersion = parts[0] + "." + parts[1];
+        return "vulkanVersion=" + apiVersion + ";version=" + configDriverId
+                + ";blacklistedExtensions=;maxDeviceMemory=0;presentMode=mailbox;syncFrame=0"
+                + ";disablePresentWait=0;resourceType=auto;bcnEmulation=auto"
+                + ";bcnEmulationType=compute;bcnEmulationCache=0;gpuName=Device";
     }
 
     private static void applyPinnedPerformanceProfile(Container container) throws Exception {
@@ -86,19 +119,12 @@ public final class WinlatorTew2ContainerFactory {
                     throw new Exception("El perfil Proton no contiene los archivos que ContainerManager necesita.");
                 }
 
-                // Resolve Turnip through Winlator-Ludashi's real AdrenotoolsManager.
-                // The bundled .tzst is only a package source; XServer receives the
-                // extracted directory and library name from the shortcut driver ID.
-                AdrenotoolsManager adrenotools = new AdrenotoolsManager(app);
-                String turnipLibrary = adrenotools.ensureDriverLibrary(TURNIP_DRIVER_ID);
-                File turnipDirectory = new File(adrenotools.getDriverPath(TURNIP_DRIVER_ID));
-                if (turnipLibrary == null || turnipLibrary.isEmpty()
-                        || !turnipDirectory.isDirectory()
-                        || !new File(turnipDirectory, "meta.json").isFile()
-                        || !new File(turnipDirectory, turnipLibrary).isFile()) {
-                    throw new Exception("Winlator no pudo extraer/registrar Turnip "
-                            + TURNIP_DRIVER_ID + " mediante AdrenotoolsManager.");
-                }
+                // Mirror Winlator-Ludashi: resolve the user's selected AdrenoTools
+                // package, probe its actual Vulkan API version, and pin the same ID
+                // into both the container renderer and wrapper configuration.
+                SharedPreferences settings = app.getSharedPreferences("tew2_settings", Context.MODE_PRIVATE);
+                String selectedDriver = settings.getString("vulkanDriver", "turnip27.0.0");
+                String graphicsDriverConfig = buildGraphicsDriverConfig(app, selectedDriver);
 
                 ContentsManager contents = new ContentsManager(app);
                 // WineInfo resolves non-default Proton packages through the
@@ -133,6 +159,10 @@ public final class WinlatorTew2ContainerFactory {
 
                 if (existing != null) {
                     applyPinnedPerformanceProfile(existing);
+                    existing.setRendererDriverId(selectedDriver);
+                    existing.setGraphicsDriver(Container.DEFAULT_GRAPHICS_DRIVER);
+                    existing.setGraphicsDriverConfig(graphicsDriverConfig);
+                    existing.saveData();
                     manager.activateContainer(existing);
                     deliver(callback, success(imageRoot, existing));
                     return;
@@ -144,7 +174,8 @@ public final class WinlatorTew2ContainerFactory {
                 data.put("wineVersion", identifier);
                 data.put("envVars", Container.DEFAULT_ENV_VARS);
                 data.put("graphicsDriver", Container.DEFAULT_GRAPHICS_DRIVER);
-                data.put("graphicsDriverConfig", Container.DEFAULT_GRAPHICSDRIVERCONFIG);
+                data.put("graphicsDriverConfig", graphicsDriverConfig);
+                data.put("rendererDriverId", selectedDriver);
                 data.put("dxwrapper", Container.DEFAULT_DXWRAPPER);
                 data.put("dxwrapperConfig", performanceDxvkConfig());
                 data.put("fexcoreVersion", FEXCORE_VERSION);
@@ -168,6 +199,10 @@ public final class WinlatorTew2ContainerFactory {
                                 }
                                 try {
                                     applyPinnedPerformanceProfile(created);
+                                    created.setRendererDriverId(selectedDriver);
+                                    created.setGraphicsDriver(Container.DEFAULT_GRAPHICS_DRIVER);
+                                    created.setGraphicsDriverConfig(graphicsDriverConfig);
+                                    created.saveData();
                                     manager.activateContainer(created);
                                     deliver(callback, success(imageRoot, created));
                                 } catch (Exception error) {
