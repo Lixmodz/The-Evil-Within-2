@@ -14,6 +14,10 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Patch Winlator library resource ID switches
+        shell: bash
+        run: bash scripts/patch-winlator-library-res-ids.sh
+
       - name: Verify pinned Winlator runtime asset inventory
         shell: bash
         run: bash scripts/verify-winlator-assets.sh
