@@ -1,6 +1,84 @@
+import java.net.URL
+import java.security.MessageDigest
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+
 plugins {
     id 'com.android.application'
 }
+
+
+/*
+ * Winlator-Ludashi 5.0 ARM64 component helpers.
+ * Each payload is pinned by SHA-256; Gradle packages them as arm64-v8a
+ * jniLibs so Android extracts them into ApplicationInfo.nativeLibraryDir.
+ */
+def winlatorComponentTools = [
+    "lib7zz.so": "b6a59359e4a9288ecafea3a953f54cd2a206599b99426fb14ed208d586feb936",
+    "libboost_atomic.so": "2688e1c2d33a4211632268c9064d027c7ddfc812a0b5bdcbbce93d63db5ec847",
+    "libboost_container.so": "7223dd2cc1e3d93f945ee762399d1bdd19157d049d30ca1d7c49f5ac0e48cb12",
+    "libboost_filesystem.so": "b4ac8fce086e7d0e921ba81c0f9877eead2b8a483b0025b0804096c9dace44e6",
+    "libboost_iostreams.so": "9dc46c33ba4fc88aa62a39454621be7f2163d4487ef7c0fd53402696958cbd2c",
+    "libboost_program_options.so": "06ed4d32d1ef33d6021adafe2ef51e4d45cf9e989a651a8e6ed069b280fd47b5",
+    "libboost_random.so": "f6af88369e6ab97075373922644d3147879687ec42146c6a6ba8dad13751fd28",
+    "libboost_regex.so": "66853ad3f8e3f2a10447fc3d5585a5a26344ea8948453cb95d489c8a48bb4273",
+    "libbz2.so": "5926def9852daa4f37328ba922260ab523f27dd78adfbf612d2767f3851b5def",
+    "libc++_shared.so": "e09c2f45cf4cf8ae574f94b6c2650d99ead0d332d5396f6613f062a2d2d73540",
+    "libiconv.so": "8cb9bccf191feedc7c5e3fda1320c7d948b6667587e6a1103e6f0a67123dc850",
+    "libinnoextract.so": "81461ee8a9e7b3654ea7164776a5637ccc97f603026e9bfbc919c8a0ad67f2a2",
+    "liblzma.so": "b3af26bcb46b9d742667712b3739da98bad2b9e97b820cfd54db2b468e30a81c",
+    "libz.so": "0098ea70690900d8c842d84639a10d10b850b833cd206fbd5802871b5ce32f33"
+]
+def winlatorComponentDir = layout.buildDirectory.dir("generated/winlator-component-tools/arm64-v8a")
+tasks.register("downloadWinlatorComponentTools") {
+    outputs.dir(winlatorComponentDir)
+    inputs.properties(winlatorComponentTools)
+    doLast {
+        File outputDir = winlatorComponentDir.get().asFile
+        outputDir.mkdirs()
+        winlatorComponentTools.each { name, expectedSha ->
+            File target = new File(outputDir, name)
+            def sha256 = { File file ->
+                MessageDigest digest = MessageDigest.getInstance("SHA-256")
+                file.withInputStream { input ->
+                    byte[] buffer = new byte[65536]
+                    int count
+                    while ((count = input.read(buffer)) != -1) digest.update(buffer, 0, count)
+                }
+                digest.digest().encodeHex().toString()
+            }
+            if (target.isFile() && sha256(target) == expectedSha) return
+            File partial = new File(outputDir, name + ".part")
+            Exception lastFailure = null
+            boolean downloaded = false
+            for (int attempt = 1; attempt <= 3 && !downloaded; attempt++) {
+                try {
+                    partial.delete()
+                    URL source = new URL("https://raw.githubusercontent.com/Other-backup/winlator-imagefs-v2/ludashi-components/component-tools/arm64-v8a/" + name)
+                    def connection = source.openConnection()
+                    connection.setConnectTimeout(30000)
+                    connection.setReadTimeout(120000)
+                    connection.setRequestProperty("User-Agent", "TEW2-Android-runtime-builder")
+                    connection.getInputStream().withCloseable { input ->
+                        partial.withOutputStream { output -> output << input }
+                    }
+                    if (!partial.isFile() || sha256(partial) != expectedSha) {
+                        throw new GradleException("Winlator component SHA-256 mismatch: " + name)
+                    }
+                    Files.move(partial.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                    downloaded = true
+                } catch (Exception error) {
+                    lastFailure = error
+                } finally {
+                    partial.delete()
+                }
+                if (!downloaded && attempt < 3) Thread.sleep(3000L * attempt)
+            }
+            if (!downloaded) throw new GradleException("Could not obtain verified Winlator component: " + name, lastFailure)
+        }
+    }
+}
+
 
 android {
     namespace 'app.tew2.android'
@@ -20,7 +98,10 @@ android {
             version '3.22.1'
         }
     }
+    sourceSets.main.jniLibs.srcDir(winlatorComponentDir)
 }
+
+ tasks.named("preBuild").configure { dependsOn("downloadWinlatorComponentTools") }
 
 dependencies {
     implementation 'androidx.documentfile:documentfile:1.0.1'
