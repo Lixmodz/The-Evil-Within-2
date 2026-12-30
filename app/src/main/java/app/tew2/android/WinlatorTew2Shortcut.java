@@ -89,8 +89,9 @@ public final class WinlatorTew2Shortcut {
             else if ("900p".equals(resolution)) screenSize = "1600x900";
             else if ("1080p".equals(resolution)) screenSize = "1920x1080";
             boolean vsync = "Activado".equals(settings.getString("vsync", "Desactivado"));
-            String driverChoice = settings.getString("vulkanDriver", "Turnip 27.0.0-R3");
-            String driverVersion = driverChoice.startsWith("Turnip") ? "turnip27.0.0" : "System";
+            String driverChoice = settings.getString("vulkanDriver", "turnip27.0.0");
+            String driverVersion = driverChoice == null || driverChoice.isEmpty()
+                    || "System".equalsIgnoreCase(driverChoice) ? "System" : driverChoice;
             String graphicsConfig = "vulkanVersion=1.3;version=" + driverVersion
                     + ";blacklistedExtensions=;maxDeviceMemory=0;presentMode=mailbox;syncFrame=0"
                     + ";disablePresentWait=0;resourceType=auto;bcnEmulation=auto"
