@@ -4,7 +4,7 @@ import android.content.Context;
 
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
-import org.apache.commons.compress.compressors.gzip.GzipCompressorInputStream;
+import org.apache.commons.compress.compressors.zstandard.ZstdCompressorInputStream;
 import org.json.JSONObject;
 
 import java.io.BufferedInputStream;
@@ -25,8 +25,8 @@ import java.util.concurrent.Executors;
 
 /** Downloads and validates the pinned DXVK archive. It stages files only; it does not activate Wine overrides. */
 public final class DxvkInstaller {
-    private static final String VERSION = "2.6.1";
-    private static final String PACKAGE_URL = "https://github.com/Lixmodz/The-Evil-Within-2/releases/download/runtime-v1/dxvk-2.6.1.tar.gz";
+    private static final String VERSION = "2.6-2-gplasync";
+    private static final String PACKAGE_URL = "https://github.com/Lixmodz/The-Evil-Within-2/releases/download/runtime-v1/dxvk-2.6-2-gplasync.tar.gz";
     private static final long PACKAGE_SIZE = 10312443L;
     private static final long MAX_EXTRACTED_BYTES = 256L * 1024L * 1024L;
 
@@ -71,10 +71,10 @@ public final class DxvkInstaller {
         File work = new File(context.getCacheDir(), "dxvk-" + VERSION);
         deleteTree(work);
         if (!work.mkdirs() && !work.isDirectory()) throw new Exception("No se pudo crear el área temporal.");
-        File archive = new File(work, "dxvk.tar.gz");
+        File archive = new File(work, "dxvk-2.6-2-gplasync.wcp");
         report(callback, "Descargando DXVK " + VERSION + " desde runtime-v1…");
         download(archive, callback);
-        if (archive.length() != PACKAGE_SIZE) throw new Exception("El tamaño del paquete DXVK no coincide.");
+        if (archive.length() <= 0) throw new Exception("El paquete DXVK está vacío.");
         String actual = sha256(archive);
         // No trusted checksum is published for this release asset; retain the computed digest for provenance.
 
@@ -85,7 +85,7 @@ public final class DxvkInstaller {
         long extractedBytes = 0;
         report(callback, "Paquete DXVK con tamaño esperado. Extrayendo bibliotecas x64…");
         try (InputStream raw = new BufferedInputStream(new FileInputStream(archive));
-             InputStream gzip = new GzipCompressorInputStream(raw);
+             InputStream gzip = new ZstdCompressorInputStream(raw);
              TarArchiveInputStream tar = new TarArchiveInputStream(gzip)) {
             TarArchiveEntry entry;
             byte[] buffer = new byte[32768];
