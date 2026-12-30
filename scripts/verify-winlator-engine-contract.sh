@@ -112,6 +112,12 @@ grep -q 'Tew2WinlatorApplication' app/src/main/java/app/tew2/android/WinlatorCon
 # Android Library resource IDs are non-final; the upstream Java sources must
 # use integer comparisons rather than switch case labels for R.id values.
 PATCH_SCRIPT="scripts/patch-winlator-library-res-ids.sh"
+test -f scripts/patch-winlator-native-graph.sh
+grep -Fq "bash scripts/patch-winlator-native-graph.sh" .github/workflows/android.yml
+grep -q "ndkVersion '29.0.14206865'" winlator-engine/build.gradle
+grep -q "TEW2_BUILD_STEAM_RUST=OFF" winlator-engine/build.gradle
+grep -q "path new File(upstreamApp, 'src/main/cpp/CMakeLists.txt')" winlator-engine/build.gradle
+grep -q "abiFilters 'arm64-v8a'" winlator-engine/build.gradle
 test -f "$PATCH_SCRIPT"
 grep -Fq "bash scripts/patch-winlator-library-res-ids.sh" .github/workflows/android.yml
 for source in \
@@ -125,4 +131,6 @@ done
 grep -q 'int itemId = item.getItemId()' "$ENGINE/app/src/main/java/com/winlator/cmod/MainActivity.java"
 grep -q 'checkedId == R.id.rbParallaxOff' "$ENGINE/app/src/main/java/com/winlator/cmod/BigPictureActivity.java"
 
-echo "Winlator integration contract verified: Java entry points, assets, native XServer/Vulkan targets, and destructive ImageFS installer."
+grep -q 'TEW2_BUILD_STEAM_RUST' "$ENGINE/app/src/main/cpp/CMakeLists.txt"
+grep -q 'TEW2: skipping optional Ludashi Steam Rust client' "$ENGINE/app/src/main/cpp/CMakeLists.txt"
+echo "Winlator integration contract verified: Java entry points, native CMake graph, ARM64 ABI and guarded optional Steam Rust client."
