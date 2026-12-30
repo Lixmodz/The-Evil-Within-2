@@ -204,7 +204,7 @@ old_back = """    public void onBackPressed() {
         if (environment != null) {"""
 new_back = """    public void onBackPressed() {
         if (getIntent().getBooleanExtra(\"tew2_disable_sidebar\", false)) {
-            moveTaskToBack(true)
+            moveTaskToBack(true);
             return;
         }
         if (environment != null) {"""
