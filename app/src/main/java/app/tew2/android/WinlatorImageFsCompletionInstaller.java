@@ -82,6 +82,9 @@ public final class WinlatorImageFsCompletionInstaller {
                 progress(callback, "Instalando el runtime Wine base requerido por Winlator…");
                 String[] wineEntries = app.getResources().getStringArray(R.array.wine_entries);
                 File opt = new File(root, "opt").getCanonicalFile();
+                if (!opt.toPath().startsWith(root.toPath()) || opt.equals(root)) {
+                    throw new Exception("La carpeta imagefs/opt sale de la raíz privada de ImageFS.");
+                }
                 if (!opt.isDirectory() && !opt.mkdirs()) {
                     throw new Exception("No se pudo preparar imagefs/opt.");
                 }
