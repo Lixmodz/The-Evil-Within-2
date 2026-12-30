@@ -71,11 +71,14 @@ public final class WinlatorTew2ContainerFactory {
                 ContainerManager manager = new ContainerManager(app);
                 Container existing = null;
                 for (Container candidate : manager.getContainers()) {
-                    if (CONTAINER_NAME.equals(candidate.getName())
-                            && identifier.equals(candidate.getWineVersion())) {
-                        existing = candidate;
-                        break;
+                    if (!CONTAINER_NAME.equals(candidate.getName())) continue;
+                    if (!identifier.equals(candidate.getWineVersion())) {
+                        throw new Exception("Ya existe un contenedor TEW2 con un perfil Wine distinto; no se creará otro ni se cambiará su runtime.");
                     }
+                    if (existing != null) {
+                        throw new Exception("Hay más de un contenedor TEW2; se requiere resolver el duplicado antes de continuar.");
+                    }
+                    existing = candidate;
                 }
 
                 if (existing != null) {
