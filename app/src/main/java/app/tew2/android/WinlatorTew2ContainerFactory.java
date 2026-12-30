@@ -7,6 +7,7 @@ import android.os.Looper;
 import com.winlator.cmod.container.Container;
 import com.winlator.cmod.container.ContainerManager;
 import com.winlator.cmod.contents.ContentProfile;
+import com.winlator.cmod.contents.AdrenotoolsManager;
 import com.winlator.cmod.contents.ContentsManager;
 import com.winlator.cmod.fexcore.FEXCorePreset;
 import com.winlator.cmod.core.Callback;
@@ -47,6 +48,7 @@ public final class WinlatorTew2ContainerFactory {
     private static final String SCREEN_SIZE = "1280x720";
     private static final String FEXCORE_VERSION = "2611";
     private static final String DXVK_VERSION = "2.3.1";
+    private static final String TURNIP_DRIVER_ID = "turnip27.0.0";
 
     private static String performanceDxvkConfig() {
         return "version=" + DXVK_VERSION
@@ -82,6 +84,20 @@ public final class WinlatorTew2ContainerFactory {
                 if (!expectedWine.isFile() || !expectedWine.canExecute()
                         || !new File(proton.packageDirectory, "prefixPack.txz").isFile()) {
                     throw new Exception("El perfil Proton no contiene los archivos que ContainerManager necesita.");
+                }
+
+                // Resolve Turnip through Winlator-Ludashi's real AdrenotoolsManager.
+                // The bundled .tzst is only a package source; XServer receives the
+                // extracted directory and library name from the shortcut driver ID.
+                AdrenotoolsManager adrenotools = new AdrenotoolsManager(app);
+                String turnipLibrary = adrenotools.ensureDriverLibrary(TURNIP_DRIVER_ID);
+                File turnipDirectory = new File(adrenotools.getDriverPath(TURNIP_DRIVER_ID));
+                if (turnipLibrary == null || turnipLibrary.isEmpty()
+                        || !turnipDirectory.isDirectory()
+                        || !new File(turnipDirectory, "meta.json").isFile()
+                        || !new File(turnipDirectory, turnipLibrary).isFile()) {
+                    throw new Exception("Winlator no pudo extraer/registrar Turnip "
+                            + TURNIP_DRIVER_ID + " mediante AdrenotoolsManager.");
                 }
 
                 ContentsManager contents = new ContentsManager(app);
