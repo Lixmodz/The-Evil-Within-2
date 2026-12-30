@@ -232,7 +232,13 @@ its container ID, active HOME, executable path, and game identity all match.
 
 WinlatorTew2Launcher now contains the guarded Intent bridge to the upstream
 XServerDisplayActivity, passing the validated container ID and desktop
-shortcut path. The home screen keeps JUGAR disabled until the remaining
-renderer, audio, touch-camera integration, and real gameplay validation are
-complete. A successful APK build or an Intent handoff alone is not a gameplay
-test.
+shortcut path. The TEW2 launch Intent enables an engine-owned transparent
+Tew2CameraTouchView above the touchpad and below the game-control overlay.
+Finger drags become relative WinHandler mouse movement, tap gestures become
+mouse clicks, cancelled gestures do not click, and sensitivity comes from the
+launcher preference. This is source-level integration; touch behavior still
+requires device testing.
+
+The home screen keeps JUGAR disabled until renderer startup, audio behavior,
+control interaction, and real gameplay have been validated on device. A
+successful APK build or an Intent handoff alone is not a gameplay test.
