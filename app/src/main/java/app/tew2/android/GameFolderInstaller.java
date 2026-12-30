@@ -6,19 +6,18 @@ import android.os.StatFs;
 
 import androidx.documentfile.provider.DocumentFile;
 
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.FileInputStream;
-import java.nio.charset.StandardCharsets;
-import org.json.JSONObject;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Validates the selected TEW2 folder and guards its future installation target.
- * Copying is intentionally disabled until the real Winlator ContainerManager
- * creates the fixed TEW2 container and activates its HOME directory.
+ * Installs only the validated TEW2 folder into the fixed Proton-backed
+ * Winlator container. The copy is transactional and never targets a guessed HOME.
  */
 public final class GameFolderInstaller {
     private static final long EXTRA_SPACE = 512L * 1024L * 1024L;
@@ -48,32 +47,171 @@ public final class GameFolderInstaller {
     public static void install(Context context, Uri treeUri, Callback callback) {
         Context app = context.getApplicationContext();
         new Thread(() -> {
-            File destination = null;
             try {
                 DocumentFile root = DocumentFile.fromTreeUri(app, treeUri);
-                if (root == null || !root.isDirectory()) throw new Exception("No se puede abrir la carpeta seleccionada.");
+                if (root == null || !root.isDirectory()) {
+                    throw new Exception("No se puede abrir la carpeta seleccionada.");
+                }
                 GameIdentityValidator.Result identity = GameIdentityValidator.validate(root);
                 if (!identity.valid) {
-                    throw new Exception("Juego rechazado. Esta app solo permite The Evil Within 2 (2017): " + identity.message);
+                    throw new Exception("Juego rechazado. Esta app solo permite The Evil Within 2 (2017): "
+                            + identity.message);
                 }
-                WinlatorContainerPreflight.Result container = WinlatorContainerPreflight.inspect(app);
-                if (!container.ready) {
-                    throw new Exception("Contenedor Winlator no listo: " + container.message
-                            + " La copia del juego queda detenida para no instalarlo en HOME incorrecto.");
-                }
-                // Container migration is intentionally fail-closed until the real
-                // ContainerManager factory and fixed TEW2 shortcut are wired.
-                throw new Exception("ImageFS y HOME activo detectados, pero falta conectar la creación "
-                        + "del contenedor TEW2 con ContainerManager y su perfil Proton 11.0-3 ARM64EC. "
-                        + "No se copiará el juego a una ruta provisional.");
-            } catch (Exception e) {
+                progress(callback, "Validando Proton 11.0-3 y creando el contenedor fijo TEW2…");
+                WinlatorTew2ContainerFactory.createOrActivate(app, container -> {
+                    if (!container.ready) {
+                        callbackDone(callback, false, container.message, null);
+                        return;
+                    }
+                    WinlatorContainerPreflight.Result preflight =
+                            WinlatorContainerPreflight.inspect(app);
+                    if (!preflight.ready) {
+                        callbackDone(callback, false,
+                                "El contenedor se creó, pero la comprobación final falló:\n"
+                                        + preflight.message, null);
+                        return;
+                    }
+                    new Thread(() -> {
+                        try {
+                            copyIntoContainer(app, root, container, callback);
+                        } catch (Exception error) {
+                            callbackDone(callback, false,
+                                    "No se pudo instalar The Evil Within 2: "
+                                            + error.getClass().getSimpleName() + ": "
+                                            + String.valueOf(error.getMessage()), null);
+                        }
+                    }, "TEW2-Game-Copy").start();
+                });
+            } catch (Exception error) {
                 callbackDone(callback, false, "No se pudo preparar la carpeta del juego: "
-                        + e.getClass().getSimpleName() + ": " + String.valueOf(e.getMessage()), null);
+                        + error.getClass().getSimpleName() + ": "
+                        + String.valueOf(error.getMessage()), null);
             }
         }, "TEW2-GameFolderInstaller").start();
     }
 
-    private static long collect(DocumentFile dir, String relative, int depth, List<Entry> entries) throws Exception {
+    private static void copyIntoContainer(Context context, DocumentFile sourceRoot,
+                                          WinlatorTew2ContainerFactory.Result container,
+                                          Callback callback) throws Exception {
+        File imageRoot = new File(context.getFilesDir(), "imagefs").getCanonicalFile();
+        File home = new File(imageRoot, "home").getCanonicalFile();
+        File expectedContainer = new File(home, "xuser-" + container.containerId).getCanonicalFile();
+        if (container.containerId < 1 || !expectedContainer.isDirectory()
+                || container.containerRoot == null
+                || !container.containerRoot.getCanonicalFile().equals(expectedContainer)) {
+            throw new Exception("ContainerManager devolvió un HOME que no coincide con el ID TEW2.");
+        }
+        File activeHome = new File(home, "xuser");
+        if (!java.nio.file.Files.isSymbolicLink(activeHome.toPath())
+                || !activeHome.getCanonicalFile().equals(expectedContainer)) {
+            throw new Exception("El alias home/xuser no apunta al contenedor TEW2 activo.");
+        }
+
+        List<Entry> entries = new ArrayList<>();
+        long totalBytes = collect(sourceRoot, "", 0, entries);
+        if (entries.isEmpty()) throw new Exception("La carpeta del juego está vacía.");
+        File parent = new File(expectedContainer, "games").getCanonicalFile();
+        if (!parent.toPath().startsWith(expectedContainer.toPath())) {
+            throw new Exception("La ruta games sale del HOME TEW2.");
+        }
+        if (!parent.isDirectory() && !parent.mkdirs()) {
+            throw new Exception("No se pudo crear la carpeta games del contenedor.");
+        }
+        StatFs stat = new StatFs(parent.getAbsolutePath());
+        long available = stat.getAvailableBytes();
+        if (totalBytes > Long.MAX_VALUE - EXTRA_SPACE || available < totalBytes + EXTRA_SPACE) {
+            throw new Exception("Espacio insuficiente en el almacenamiento privado del contenedor. "
+                    + "Se requieren " + formatBytes(totalBytes + EXTRA_SPACE)
+                    + " y hay " + formatBytes(available) + " disponibles.");
+        }
+
+        File destination = new File(parent, "TheEvilWithin2");
+        File staging = new File(parent, ".TheEvilWithin2.staging");
+        File backup = new File(parent, ".TheEvilWithin2.backup");
+        assertChild(parent, destination);
+        assertChild(parent, staging);
+        assertChild(parent, backup);
+        deleteTree(staging);
+        deleteTree(backup);
+        if (!staging.mkdirs()) throw new Exception("No se pudo crear la carpeta temporal de instalación.");
+
+        long copied = 0;
+        try {
+            for (Entry entry : entries) {
+                File output = new File(staging, entry.relative).getCanonicalFile();
+                assertChild(staging, output);
+                if (entry.directory) {
+                    if (!output.isDirectory() && !output.mkdirs()) {
+                        throw new Exception("No se pudo crear " + entry.relative);
+                    }
+                    continue;
+                }
+                File outputParent = output.getParentFile();
+                if (outputParent == null || (!outputParent.isDirectory() && !outputParent.mkdirs())) {
+                    throw new Exception("No se pudo crear la ruta de " + entry.relative);
+                }
+                try (InputStream input = new BufferedInputStream(
+                             context.getContentResolver().openInputStream(entry.source.getUri()));
+                     FileOutputStream raw = new FileOutputStream(output);
+                     BufferedOutputStream out = new BufferedOutputStream(raw)) {
+                    if (input == null) throw new Exception("No se pudo leer " + entry.relative);
+                    byte[] buffer = new byte[1024 * 1024];
+                    int count;
+                    long fileBytes = 0;
+                    while ((count = input.read(buffer)) != -1) {
+                        out.write(buffer, 0, count);
+                        fileBytes += count;
+                        copied += count;
+                        if (callback != null) {
+                            progress(callback, "Copiando TEW2: " + formatBytes(copied)
+                                    + " / " + formatBytes(totalBytes));
+                        }
+                    }
+                    out.flush();
+                    raw.getFD().sync();
+                    if (entry.size > 0 && fileBytes != entry.size) {
+                        throw new Exception("El tamaño copiado no coincide: " + entry.relative);
+                    }
+                }
+            }
+
+            GameIdentityValidator.Result stagedIdentity = GameIdentityValidator.validate(staging);
+            if (!stagedIdentity.valid) {
+                throw new Exception("La copia no conserva la identidad de The Evil Within 2: "
+                        + stagedIdentity.message);
+            }
+
+            if (destination.exists() && !destination.renameTo(backup)) {
+                throw new Exception("No se pudo respaldar la instalación TEW2 anterior.");
+            }
+            if (!staging.renameTo(destination)) {
+                if (backup.exists()) backup.renameTo(destination);
+                throw new Exception("No se pudo activar la carpeta final del juego.");
+            }
+
+            WinlatorTew2Shortcut.Result shortcut = WinlatorTew2Shortcut.create(
+                    imageRoot, container.containerId, destination);
+            if (!shortcut.valid) {
+                deleteTree(destination);
+                if (backup.exists()) backup.renameTo(destination);
+                throw new Exception("La copia terminó, pero el acceso directo fijo no pasó la validación: "
+                        + shortcut.message);
+            }
+            deleteTree(backup);
+            callbackDone(callback, true,
+                    "The Evil Within 2 (2017) copiado y validado en el contenedor Proton 11.0-3. "
+                            + shortcut.message
+                            + " El inicio del juego sigue pendiente de integrar XServer, renderer, audio y controles.",
+                    destination);
+        } catch (Exception error) {
+            deleteTree(staging);
+            if (backup.exists() && !destination.exists()) backup.renameTo(destination);
+            throw error;
+        }
+    }
+
+    private static long collect(DocumentFile dir, String relative, int depth,
+                                List<Entry> entries) throws Exception {
         if (depth > MAX_DEPTH) throw new Exception("La estructura de carpetas es demasiado profunda.");
         long total = 0;
         for (DocumentFile child : dir.listFiles()) {
@@ -85,7 +223,9 @@ public final class GameFolderInstaller {
             String path = relative.isEmpty() ? name : relative + "/" + name;
             if (child.isDirectory()) {
                 entries.add(new Entry(child, path, true, 0));
-                total += collect(child, path, depth + 1, entries);
+                long nested = collect(child, path, depth + 1, entries);
+                if (total > Long.MAX_VALUE - nested) throw new Exception("Tamaño total fuera de rango.");
+                total += nested;
             } else if (child.isFile()) {
                 long size = child.length();
                 entries.add(new Entry(child, path, false, size));
@@ -99,36 +239,32 @@ public final class GameFolderInstaller {
         return total;
     }
 
-    private static boolean containsPkr(File base) {
-        File[] files = base.listFiles();
-        if (files == null) return false;
-        for (File file : files) {
-            if (file.isFile() && file.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".pkr")) return true;
+    private static void assertChild(File parent, File child) throws Exception {
+        File canonicalParent = parent.getCanonicalFile();
+        File canonicalChild = child.getCanonicalFile();
+        if (!canonicalChild.toPath().startsWith(canonicalParent.toPath())
+                || canonicalChild.equals(canonicalParent)) {
+            throw new Exception("Ruta de instalación fuera del directorio permitido.");
         }
-        return false;
     }
 
-    private static void updateRuntimeConfig(File files, File gameDirectory) throws Exception {
-        File configFile = new File(files, "runtime-config-bionic.json");
-        JSONObject config = new JSONObject();
-        if (configFile.isFile()) {
-            try (FileInputStream in = new FileInputStream(configFile)) {
-                byte[] bytes = new byte[(int) Math.min(configFile.length(), 128 * 1024)];
-                int count = in.read(bytes);
-                if (count > 0) config = new JSONObject(new String(bytes, 0, count, StandardCharsets.UTF_8));
+    private static void deleteTree(File file) {
+        if (file == null || !file.exists()) return;
+        try {
+            if (java.nio.file.Files.isSymbolicLink(file.toPath())) {
+                java.nio.file.Files.deleteIfExists(file.toPath());
+                return;
             }
+        } catch (Exception ignored) { return; }
+        if (file.isDirectory()) {
+            File[] children = file.listFiles();
+            if (children != null) for (File child : children) deleteTree(child);
         }
-        config.put("gameDirectory", gameDirectory.getAbsolutePath());
-        config.put("gameExecutable", new File(gameDirectory, "TEW2.exe").getAbsolutePath());
-        File temp = new File(files, "runtime-config-bionic.json.new");
-        try (FileOutputStream out = new FileOutputStream(temp)) {
-            out.write(config.toString(2).getBytes(StandardCharsets.UTF_8));
-            out.getFD().sync();
-        }
-        if (!temp.renameTo(configFile)) {
-            temp.delete();
-            throw new Exception("No se pudo guardar la ruta de juego en la configuración Bionic.");
-        }
+        file.delete();
+    }
+
+    private static void progress(Callback callback, String message) {
+        if (callback != null) callback.onProgress(message);
     }
 
     private static void callbackDone(Callback callback, boolean ready, String message, File directory) {
@@ -136,16 +272,9 @@ public final class GameFolderInstaller {
     }
 
     private static String formatBytes(long bytes) {
-        if (bytes >= 1024L * 1024L * 1024L) return String.format(java.util.Locale.US, "%.2f GB", bytes / (1024d * 1024d * 1024d));
-        return String.format(java.util.Locale.US, "%.0f MB", bytes / (1024d * 1024d));
-    }
-
-    private static void deleteTree(File file) {
-        if (file == null || !file.exists()) return;
-        if (file.isDirectory()) {
-            File[] children = file.listFiles();
-            if (children != null) for (File child : children) deleteTree(child);
+        if (bytes >= 1024L * 1024L * 1024L) {
+            return String.format(java.util.Locale.US, "%.2f GB", bytes / (1024d * 1024d * 1024d));
         }
-        file.delete();
+        return String.format(java.util.Locale.US, "%.0f MB", bytes / (1024d * 1024d));
     }
 }
