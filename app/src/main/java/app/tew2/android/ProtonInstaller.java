@@ -29,10 +29,10 @@ import java.util.Locale;
 import java.util.concurrent.Executors;
 
 public final class ProtonInstaller {
-    private static final String VERSION = "11.0-3-arm64ec";
-    private static final String PACKAGE_URL = "https://github.com/Lixmodz/The-Evil-Within-2/releases/download/runtime-v1/proton-11.0-3-arm64ec.wcp";
-    private static final String SHA256 = "10891c3fd67ee563871c6533da59c091fcbf4245f59dfc4702354949fc37a4e6";
-    private static final long PACKAGE_SIZE = 118642731L;
+    private static final String VERSION = "11.0-7-arm64ec";
+    private static final String PACKAGE_URL = "https://github.com/Lixmodz/The-Evil-Within-2/releases/download/runtime-v1/proton-11.0-7-arm64ec.wcp";
+    private static final String SHA256 = "3c4d2c1f1473570b84f186c17fc1fc8cfb47b9d285ba5b004ee981e09f1b008c";
+    private static final long PACKAGE_SIZE = 94590448L;
     private static final long MIN_FREE_BYTES = 1400L * 1024L * 1024L;
 
     public interface Callback {
@@ -97,7 +97,7 @@ public final class ProtonInstaller {
         deleteRecursively(work);
         if (!work.mkdirs() && !work.isDirectory()) throw new Exception("No se pudo crear el área temporal.");
         File archive = new File(work, "proton.wcp");
-        report(callback, "Descargando Proton 11.0-3 ARM64EC…");
+        report(callback, "Descargando Proton 11.0-7 ARM64EC…");
         download(archive, callback);
 
         if (archive.length() != PACKAGE_SIZE) throw new Exception("El tamaño del paquete Proton no coincide.");
@@ -119,7 +119,7 @@ public final class ProtonInstaller {
         if (!"Proton".equalsIgnoreCase(profile.optString("type", ""))) throw new Exception("El perfil no corresponde a Proton.");
         String versionName = profile.optString("versionName", "");
         int versionCode = profile.optInt("versionCode", -1);
-        if (!versionName.toLowerCase(Locale.US).contains("11.0-3") || !versionName.toLowerCase(Locale.US).contains("arm64ec")
+        if (!versionName.toLowerCase(Locale.US).contains("11.0-7") || !versionName.toLowerCase(Locale.US).contains("arm64ec")
                 || versionCode < 0) {
             throw new Exception("La versión, arquitectura o código declarados en profile.json no coinciden.");
         }
@@ -183,7 +183,7 @@ public final class ProtonInstaller {
                 while ((n = in.read(buffer)) != -1) {
                     out.write(buffer, 0, n);
                     received += n;
-                    if (total > 0) report(callback, "Descargando Proton 11.0-3… " + Math.min(100, received * 100L / total) + "%");
+                    if (total > 0) report(callback, "Descargando Proton 11.0-7… " + Math.min(100, received * 100L / total) + "%");
                 }
             }
         } finally {
