@@ -123,14 +123,39 @@ public final class FexCoreInstaller {
     }
 
     private static void download(File destination, Callback callback) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(URL_WCP).openConnection();
+        Exception primaryFailure;
+        try {
+            downloadFrom(URL_WCP, destination, callback, false);
+            return;
+        } catch (Exception e) {
+            primaryFailure = e;
+            if (destination.exists()) destination.delete();
+        }
+
+        // GitHub's release browser URL can intermittently return 404 to
+        // Android clients. Retry the same immutable release asset via API.
+        String apiAssetUrl = "https://api.github.com/repos/Lixmodz/The-Evil-Within-2/releases/assets/966685405";
+        try {
+            downloadFrom(apiAssetUrl, destination, callback, true);
+        } catch (Exception fallbackFailure) {
+            if (destination.exists()) destination.delete();
+            throw new Exception("Descarga FEXCore falló por ambas rutas. Principal: "
+                    + primaryFailure.getMessage() + "; alternativa GitHub API: "
+                    + fallbackFailure.getMessage());
+        }
+    }
+
+    private static void downloadFrom(String source, File destination, Callback callback,
+                                     boolean apiAsset) throws Exception {
+        HttpURLConnection connection = (HttpURLConnection) new URL(source).openConnection();
         connection.setConnectTimeout(20000);
         connection.setReadTimeout(90000);
         connection.setInstanceFollowRedirects(true);
         connection.setRequestProperty("User-Agent", "TEW2-Android-FEXCoreInstaller");
+        if (apiAsset) connection.setRequestProperty("Accept", "application/octet-stream");
         try {
             int status = connection.getResponseCode();
-            if (status != 200) throw new Exception("Descarga HTTP " + status + ".");
+            if (status != 200) throw new Exception("HTTP " + status + " en " + source);
             long total = connection.getContentLengthLong();
             long received = 0;
             try (InputStream in = new BufferedInputStream(connection.getInputStream());
