@@ -87,6 +87,7 @@ android {
     defaultConfig {
         applicationId 'app.tew2.android'
         minSdk 28
+        ndkVersion '29.0.14206865'
         targetSdk 28
         versionCode 8
         versionName '0.6.0'
