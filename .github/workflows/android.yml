@@ -18,6 +18,10 @@ jobs:
         shell: bash
         run: bash scripts/patch-winlator-library-res-ids.sh
 
+      - name: Register the pinned TEW2 Proton profile in Winlator
+        shell: bash
+        run: bash scripts/patch-winlator-tew2-proton-profile.sh
+
       - name: Patch TEW2 native graph to skip optional Steam Rust client
         shell: bash
         run: bash scripts/patch-winlator-native-graph.sh
