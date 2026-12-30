@@ -151,7 +151,7 @@ public final class DxvkInstaller {
             int status = connection.getResponseCode();
             if (status != 200) throw new Exception("Descarga DXVK HTTP " + status + ".");
             long total = connection.getContentLengthLong();
-            if (total > 0 && total != PACKAGE_SIZE) throw new Exception("El servidor anunció un tamaño inesperado para DXVK.");
+            if (total > 0 && total > 128L * 1024L * 1024L) throw new Exception("El paquete DXVK supera el límite de descarga permitido.");
             long received = 0;
             try (InputStream in = new BufferedInputStream(connection.getInputStream());
                  OutputStream out = new BufferedOutputStream(new FileOutputStream(destination))) {
