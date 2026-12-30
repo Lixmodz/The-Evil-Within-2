@@ -67,13 +67,14 @@ public final class WinlatorProtonInstaller {
                 File marker = new File(new File(imageRoot, ".winlator"), ".img_version");
                 File usrBin = new File(imageRoot, "usr/bin");
                 File usrLib = new File(imageRoot, "usr/lib");
-                if (!imageRoot.isDirectory() || !marker.isFile()
-                        || !usrBin.isDirectory() || !usrLib.isDirectory()) {
-                    throw new Exception("Primero debe instalarse el ImageFS glibc completo de Winlator.");
-                }
-                String version = readFirstLine(marker);
-                if (!"26".equals(version.trim())) {
-                    throw new Exception("El ImageFS no corresponde a Winlator-Ludashi 5.0 (versión 26).");
+                File etc = new File(imageRoot, "etc");
+                boolean completeImageFs = marker.isFile()
+                        && "26".equals(readFirstLine(marker).trim());
+                boolean recognizedBaseStage = isRecognizedBaseStage(imageRoot);
+                if (!imageRoot.isDirectory() || !usrBin.isDirectory()
+                        || !usrLib.isDirectory() || !etc.isDirectory()
+                        || (!completeImageFs && !recognizedBaseStage)) {
+                    throw new Exception("Se requiere el ImageFS glibc completo o la base Winlator 5.0 verificada; no se instalará Proton en una ruta no reconocida.");
                 }
 
                 File opt = new File(imageRoot, "opt");
@@ -137,6 +138,19 @@ public final class WinlatorProtonInstaller {
                 if (archive != null) archive.delete();
             }
         }, "TEW2-Winlator-Proton-Installer").start();
+    }
+
+    private static boolean isRecognizedBaseStage(File imageRoot) {
+        File marker = new File(imageRoot, ".tew2-winlator-imagefs-base-staged");
+        if (!marker.isFile() || java.nio.file.Files.isSymbolicLink(marker.toPath())) return false;
+        try (java.io.BufferedReader reader =
+                     new java.io.BufferedReader(new java.io.FileReader(marker))) {
+            return "source=Winlator-Ludashi 5.0".equals(reader.readLine())
+                    && "archive_sha256=6d2ef38912d3818d8d6deb7ced2fcd69fcd6618012e526ee6b770f313e9c40b5".equals(reader.readLine())
+                    && reader.readLine() == null;
+        } catch (Exception invalidMarker) {
+            return false;
+        }
     }
 
     private static String readFirstLine(File file) throws Exception {
