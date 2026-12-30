@@ -204,5 +204,35 @@ for expected in (
 patched_file_utils = file_utils_path.read_text(encoding="utf-8")
 if 'if (index < 0) return ".";' not in patched_file_utils:
     raise SystemExit("FileUtils.getDirname fallback was not applied")
-print("TEW2 camera-touch overlay and safe dirname fallback: patched")
+launcher_path = Path(sys.argv[1]).parent / "xenvironment" / "components" / "GuestProgramLauncherComponent.java"
+launcher = launcher_path.read_text(encoding="utf-8")
+old_versions = """        if (shortcut != null) {
+            wowbox64Version = shortcut.getExtra("box64Version", shortcut.container.getBox64Version());
+            fexcoreVersion = shortcut.getExtra("fexcoreVersion", shortcut.container.getFEXCoreVersion());
+        }
+
+        Log.d("GuestProgramLauncherComponent", "box64Version in use: " + wowbox64Version);"""
+new_versions = """        if (shortcut != null) {
+            wowbox64Version = shortcut.getExtra("box64Version", shortcut.container.getBox64Version());
+            fexcoreVersion = shortcut.getExtra("fexcoreVersion", shortcut.container.getFEXCoreVersion());
+        }
+
+        // ARM64EC containers may not have legacy emulator versions saved yet.
+        if (wowbox64Version == null || wowbox64Version.isEmpty())
+            wowbox64Version = com.winlator.cmod.core.DefaultVersion.WOWBOX64;
+        if (fexcoreVersion == null || fexcoreVersion.isEmpty())
+            fexcoreVersion = com.winlator.cmod.core.DefaultVersion.FEXCORE;
+
+        Log.d("GuestProgramLauncherComponent", "box64Version in use: " + wowbox64Version);"""
+if new_versions not in launcher:
+    if old_versions not in launcher:
+        raise SystemExit("GuestProgramLauncherComponent runtime-version patch point mismatch")
+    launcher = launcher.replace(old_versions, new_versions, 1)
+    launcher_path.write_text(launcher, encoding="utf-8")
+patched_launcher = launcher_path.read_text(encoding="utf-8")
+if "wowbox64Version = com.winlator.cmod.core.DefaultVersion.WOWBOX64;" not in patched_launcher:
+    raise SystemExit("WOWBox64 default fallback was not applied")
+if "fexcoreVersion = com.winlator.cmod.core.DefaultVersion.FEXCORE;" not in patched_launcher:
+    raise SystemExit("FEXCore default fallback was not applied")
+print("TEW2 camera-touch, safe dirname, and ARM64EC runtime defaults: patched")
 PY
