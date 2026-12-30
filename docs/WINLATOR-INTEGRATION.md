@@ -255,7 +255,7 @@ A direct read of the pinned engine sources found that placing the TEW2 Proton ar
 - `WineInfo.fromIdentifier(...)` first recognizes the engine's main profile, then checks the bundled `wine_entries` and package manager. If the requested identifier is not recognized, its final fallback constructs the engine's main Wine profile.
 - In this pinned revision, `WineInfo.MAIN_WINE_VERSION` and `ProtonPackageManager.DEFAULT_IDENTIFIER` both point to `proton-11.0-7-arm64ec`; the bundled resource list also includes 11.0-7, not 11.0-3.
 
-Therefore, an unmodified `ContainerManager` can silently resolve a requested 11.0-7 identifier to the default 11.0-7 profile even when the 11.0-3 files exist. The current TEW2 WCP installer does not patch the engine registry, and the engine is not yet compiled into the TEW2 APK.
+Therefore, an unmodified `ContainerManager` can silently resolve a requested 11.0-7 identifier to another profile even when the 11.0-3 files exist. The current TEW2 WCP installer does not patch the engine registry, and the engine is not yet compiled into the TEW2 APK.
 
 ### Required fix before container creation
 
