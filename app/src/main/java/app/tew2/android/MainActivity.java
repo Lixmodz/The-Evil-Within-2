@@ -153,7 +153,7 @@ public class MainActivity extends Activity {
         content.removeAllViews();
         setTabState(false);
         addHeading("Configuración");
-        addSetting("Calidad gráfica", "quality", new String[]{"Baja", "Media", "Alta", "Personalizada"}, "Media");
+        addSetting("Calidad gráfica", "quality", new String[]{"Baja", "Media", "Alta"}, "Media");
         addSetting("Resolución", "resolution", new String[]{"540p", "720p", "900p", "1080p"}, "720p");
         addSetting("Escalador de resolución", "renderScale", new String[]{"60%", "70%", "80%", "90%", "100%"}, "100%");
         addSetting("Sensibilidad táctil de cámara", "touchCameraSensitivity", new String[]{"50%", "75%", "100%", "125%", "150%", "200%"}, "100%");
@@ -161,7 +161,7 @@ public class MainActivity extends Activity {
         addSetting("V-Sync", "vsync", new String[]{"Desactivado", "Activado"}, "Desactivado");
         addSetting("Filtrado de texturas", "filter", new String[]{"Bilineal", "Trilineal", "Anisotrópico 4x", "Anisotrópico 8x", "Anisotrópico 16x"}, "Bilineal");
         addSetting("Driver Vulkan", "vulkanDriver", new String[]{"Turnip 27.0.0-R3", "Driver del sistema"}, "Turnip 27.0.0-R3");
-        TextView note = text("Los ajustes se guardan en el dispositivo. El escalador guarda el porcentaje elegido, pero todavía no modifica los píxeles renderizados: falta conectarlo al motor gráfico de Winlator y validar el resultado dentro del juego.", 12, 0xFFAAAAAA, false);
+        TextView note = text("La resolución, el driver Vulkan y V-Sync se aplican al siguiente inicio. El escalador y los filtros avanzados quedan guardados; su aplicación real requiere conectar esos controles al renderizador.", 12, 0xFFAAAAAA, false);
         note.setPadding(8, 16, 8, 10);
         content.addView(note, matchWrap());
     }
