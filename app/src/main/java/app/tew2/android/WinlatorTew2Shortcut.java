@@ -83,7 +83,7 @@ public final class WinlatorTew2Shortcut {
             if (temporary.exists() && !temporary.delete()) {
                 return fail("No se pudo limpiar el archivo temporal del acceso directo.");
             }
-            int controlsProfileId = Tew2ControlsProfileInstaller.ensureProfile(context);
+            int controlsProfileId = 4; // Winlator-Ludashi original PC Gamepad profile.
             SharedPreferences settings = context.getSharedPreferences("tew2_settings", Context.MODE_PRIVATE);
             String resolution = settings.getString("resolution", "720p");
             String screenSize = "1280x720";
@@ -191,44 +191,14 @@ public final class WinlatorTew2Shortcut {
 
     private static boolean hasValidControlsProfile(File imageRoot, String desktopText) {
         try {
-            int id = 0;
-            for (String line : desktopText.split("\\r?\\n")) {
-                if (line.startsWith("controlsProfile=")) {
-                    id = Integer.parseInt(line.substring("controlsProfile=".length()).trim());
-                    break;
-                }
-            }
-            if (id < 1 || imageRoot.getParentFile() == null) return false;
+            if (!desktopText.contains("controlsProfile=4")) return false;
             File profiles = new File(imageRoot.getParentFile(), "profiles").getCanonicalFile();
-            File profile = new File(profiles, "controls-" + id + ".icp").getCanonicalFile();
+            File profile = new File(profiles, "controls-4.icp").getCanonicalFile();
             if (!profile.toPath().startsWith(profiles.toPath()) || !profile.isFile()
                     || java.nio.file.Files.isSymbolicLink(profile.toPath())) return false;
             JSONObject json = new JSONObject(new String(
                     java.nio.file.Files.readAllBytes(profile.toPath()), StandardCharsets.UTF_8));
-            if (!"The Evil Within 2".equals(json.optString("name"))) return false;
-            JSONArray elements = json.optJSONArray("elements");
-            if (elements == null) return false;
-            boolean leftStick = false;
-            boolean rightStick = false;
-            boolean gamepadButtons = false;
-            for (int i = 0; i < elements.length(); i++) {
-                JSONObject element = elements.optJSONObject(i);
-                if (element == null) continue;
-                String type = element.optString("type", "");
-                JSONArray bindings = element.optJSONArray("bindings");
-                if (bindings == null) continue;
-                boolean left = false;
-                boolean right = false;
-                for (int j = 0; j < bindings.length(); j++) {
-                    String binding = bindings.optString(j, "");
-                    if (binding.startsWith("GAMEPAD_LEFT_THUMB_")) left = true;
-                    if (binding.startsWith("GAMEPAD_RIGHT_THUMB_")) right = true;
-                    if (binding.startsWith("GAMEPAD_BUTTON_")) gamepadButtons = true;
-                }
-                if (("STICK".equals(type) || "DYNAMIC_STICK".equals(type)) && left) leftStick = true;
-                if (("STICK".equals(type) || "DYNAMIC_STICK".equals(type)) && right) rightStick = true;
-            }
-            return leftStick && rightStick && gamepadButtons;
+            return "PC Gamepad".equals(json.optString("name"));
         } catch (Exception invalid) {
             return false;
         }
