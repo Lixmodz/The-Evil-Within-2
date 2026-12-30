@@ -35,6 +35,7 @@ public class MainActivity extends Activity {
     private TextView folderName;
     private TextView folderDetails;
     private TextView gameBadge;
+    private TextView gameMetadata;
     private TextView runtimeDetails;
     private LinearLayout content;
     private Button homeTab;
@@ -70,10 +71,19 @@ public class MainActivity extends Activity {
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         Button settings = navButton("⚙");
-        settings.setTextSize(21);
+        settings.setTextSize(22);
+        settings.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         settings.setTextColor(0xFFE6D6B8);
+        settings.setContentDescription("Abrir configuración");
+        GradientDrawable settingsBg = new GradientDrawable();
+        settingsBg.setColor(0x66303B50);
+        settingsBg.setCornerRadius(dp(14));
+        settingsBg.setStroke(1, 0xFF52617A);
+        settings.setBackground(settingsBg);
         settings.setOnClickListener(v -> showSettings());
-        header.addView(settings, new LinearLayout.LayoutParams(52, 48));
+        LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(dp(44), dp(44));
+        settingsLp.rightMargin = dp(8);
+        header.addView(settings, settingsLp);
         LinearLayout heading = new LinearLayout(this);
         heading.setOrientation(LinearLayout.VERTICAL);
         heading.setGravity(Gravity.CENTER);
@@ -112,6 +122,11 @@ public class MainActivity extends Activity {
         cover.setImageResource(R.drawable.tew2_cover);
         cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
         coverFrame.addView(cover, new FrameLayout.LayoutParams(-1, -1));
+        View topScrim = new View(this);
+        GradientDrawable scrim = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xD9000000, 0x66000000, 0x00000000});
+        topScrim.setBackground(scrim);
+        coverFrame.addView(topScrim, new FrameLayout.LayoutParams(-1, dp(76), Gravity.TOP));
         gameBadge = text(validGameFolder ? "LISTO" : "SELECCIONA EL JUEGO", 10,
                 validGameFolder ? 0xFFB9F0C9 : 0xFFFFD18A, true);
         gameBadge.setSingleLine(true);
@@ -130,7 +145,8 @@ public class MainActivity extends Activity {
 
         LinearLayout launchPanel = card();
         launchPanel.setBackground(panelBackground());
-        launchPanel.setGravity(Gravity.CENTER_VERTICAL);
+        launchPanel.setGravity(Gravity.TOP);
+        launchPanel.setPadding(dp(16), dp(20), dp(16), dp(16));
         TextView panelTitle = text("Configuración de lanzamiento", 17, 0xFFF1F1F4, true);
         launchPanel.addView(panelTitle, matchWrap());
         TextView description = text("Selecciona la carpeta original del juego para preparar el inicio.",
@@ -158,16 +174,23 @@ public class MainActivity extends Activity {
         folderDetails.setMaxLines(2);
         folderDetails.setEllipsize(TextUtils.TruncateAt.END);
         launchPanel.addView(folderDetails, matchWrap());
+        gameMetadata = text("TEW2.exe · Pendiente de verificación", 10, 0xFF9BA9BC, true);
+        gameMetadata.setPadding(0, dp(5), 0, dp(5));
+        gameMetadata.setSingleLine(true);
+        gameMetadata.setEllipsize(TextUtils.TruncateAt.END);
+        launchPanel.addView(gameMetadata, matchWrap());
 
         Button choose = actionButton("▣  SELECCIONAR CARPETA");
         choose.setTextSize(12);
+        choose.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        choose.setLetterSpacing(0f);
         choose.setSingleLine(true);
         choose.setEllipsize(TextUtils.TruncateAt.END);
         choose.setTextColor(0xFFE7EAF0);
         choose.setBackground(folderButtonBackground());
         choose.setOnClickListener(v -> chooseGameFolder());
-        LinearLayout.LayoutParams chooseLp = new LinearLayout.LayoutParams(-1, 46);
-        chooseLp.topMargin = 10;
+        LinearLayout.LayoutParams chooseLp = new LinearLayout.LayoutParams(-1, dp(48));
+        chooseLp.topMargin = dp(12);
         launchPanel.addView(choose, chooseLp);
 
         runtimeDetails = text("", 1, Color.TRANSPARENT, false);
@@ -175,6 +198,8 @@ public class MainActivity extends Activity {
 
         playButton = actionButton("▶  INICIAR JUEGO");
         playButton.setTextSize(15);
+        playButton.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        playButton.setLetterSpacing(0f);
         playButton.setSingleLine(true);
         playButton.setEllipsize(TextUtils.TruncateAt.END);
         playButton.setTextColor(0xFFFFE9B5);
@@ -190,8 +215,8 @@ public class MainActivity extends Activity {
                         .setPositiveButton("ACEPTAR", null).show();
             }
         });
-        LinearLayout.LayoutParams playLp = new LinearLayout.LayoutParams(-1, 56);
-        playLp.topMargin = 14;
+        LinearLayout.LayoutParams playLp = new LinearLayout.LayoutParams(-1, dp(60));
+        playLp.topMargin = dp(12);
         launchPanel.addView(playButton, playLp);
         LinearLayout.LayoutParams panelLp = new LinearLayout.LayoutParams(0, -1, 1.06f);
         panelLp.leftMargin = dp(18);
@@ -482,6 +507,10 @@ public class MainActivity extends Activity {
             folderName.setTextColor(validGameFolder ? 0xFF9ED6B1 : 0xFFFFC77A);
         }
         if (folderDetails != null) folderDetails.setText(details);
+        if (gameMetadata != null) {
+            gameMetadata.setText(validGameFolder ? "TEW2.exe · VERIFICADO" : "TEW2.exe · PENDIENTE DE VERIFICACIÓN");
+            gameMetadata.setTextColor(validGameFolder ? 0xFF9ED6B1 : 0xFF9BA9BC);
+        }
         if (gameBadge != null) {
             gameBadge.setText(validGameFolder ? "LISTO" : "SELECCIONA EL JUEGO");
             GradientDrawable badge = new GradientDrawable();
@@ -554,6 +583,8 @@ public class MainActivity extends Activity {
         Button button = new Button(this);
         button.setText(label);
         button.setTextSize(14);
+        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        button.setLetterSpacing(0f);
         button.setAllCaps(false);
         button.setTextColor(gold);
         button.setMinHeight(58);
