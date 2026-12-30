@@ -258,7 +258,7 @@ public class MainActivity extends Activity {
         java.util.ArrayList<String> options = manager.enumerateRendererDrivers();
         if (!options.contains("System")) options.add(0, "System");
         String selected = getSharedPreferences(PREFS, MODE_PRIVATE)
-                .getString("vulkanDriver", "System");
+                .getString("vulkanDriver", "turnip27.0.0");
         if (!options.contains(selected)) selected = "System";
         Button value = smallButton(selected);
         final String[] choices = options.toArray(new String[0]);
