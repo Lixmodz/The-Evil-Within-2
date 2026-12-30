@@ -47,7 +47,7 @@ public final class WinlatorTew2ContainerFactory {
     private static final String CONTAINER_NAME = "The Evil Within 2";
     private static final String SCREEN_SIZE = "1280x720";
     private static final String FEXCORE_VERSION = "2611";
-    private static final String DXVK_VERSION = "2.3.1-gplasync";
+    private static final String DXVK_VERSION = "2.6-2-gplasync";
     private static final String TURNIP_DRIVER_ID = "turnip27.0.0";
 
     private static String performanceDxvkConfig() {
