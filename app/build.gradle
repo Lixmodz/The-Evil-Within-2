@@ -26,7 +26,7 @@ def winlatorComponentTools = [
     "libc++_shared.so": "e09c2f45cf4cf8ae574f94b6c2650d99ead0d332d5396f6613f062a2d2d73540",
     "libiconv.so": "8cb9bccf191feedc7c5e3fda1320c7d948b6667587e6a1103e6f0a67123dc850",
     "libinnoextract.so": "81461ee8a9e7b3654ea7164776a5637ccc97f603026e9bfbc919c8a0ad67f2a2",
-    "liblzma.so": "b3af26bcb46b9d742667712b3739da98bad2b9e97b820cfd54db2b468e30a81c",
+    "liblzma.so": "b3af26bcb46b9d742667712b3739da98bad3b9e97b820cfd54db2b468e30a81c",
     "libz.so": "0098ea70690900d8c842d84639a10d10b850b833cd206fbd5802871b5ce32f33"
 ]
 def winlatorComponentDir = layout.buildDirectory.dir("generated/winlator-component-tools/arm64-v8a")
