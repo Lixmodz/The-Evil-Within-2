@@ -96,6 +96,8 @@ jobs:
           grep -q 'leftMovementStick' app/src/main/java/app/tew2/android/Tew2ControlsProfileInstaller.java
           grep -q 'controlsProfile=' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
           grep -q 'hasValidControlsProfile' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
+          grep -q 'Files.isSymbolicLink(profile.toPath())' app/src/main/java/app/tew2/android/WinlatorTew2Shortcut.java
+          grep -q 'Files.isSymbolicLink(profileFile.toPath())' app/src/main/java/app/tew2/android/Tew2ControlsProfileInstaller.java
           test -f app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
           grep -q 'OpenGLDriverManager.ensureZinkFallback' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
           grep -q 'AdrenotoolsManager' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
