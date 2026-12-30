@@ -65,37 +65,26 @@ public final class WinlatorTew2ContainerFactory {
             throw new Exception("No hay un driver Vulkan seleccionado.");
         }
 
-        // Keep the same policy as Winlator-Ludashi's XServerDisplayActivity:
-        // do not reject container creation when a vendor driver's startup probe
-        // reports Unknown. XServer performs the authoritative probe at launch,
-        // injects AdrenoTools variables only for a verified driver, and otherwise
-        // falls back to the system Vulkan driver.
+        // Same lifecycle as Winlator-Ludashi:
+        // the container stores the selected AdrenoTools ID and a wrapper API
+        // target; XServerDisplayActivity performs the real driver probe on
+        // startup, sets AdrenoTools environment variables only when verified,
+        // and falls back to Android's system Vulkan driver otherwise.
         String configDriverId = "System".equalsIgnoreCase(driverId) ? "" : driverId;
-        String actualVersion = "Unknown";
-        if ("System".equalsIgnoreCase(driverId)) {
-            actualVersion = GPUInformation.getStartupVulkanVersion("System", context, null);
-        } else {
+        if (!"System".equalsIgnoreCase(driverId)) {
             AdrenotoolsManager manager = new AdrenotoolsManager(context);
             String library = manager.ensureDriverLibrary(driverId);
             File driverDir = new File(manager.getDriverPath(driverId));
-            File libraryFile = new File(driverDir, library);
-            if (library.isEmpty() || !driverDir.isDirectory()
-                    || !new File(driverDir, "meta.json").isFile() || !libraryFile.isFile()) {
-                throw new Exception("El paquete AdrenoTools seleccionado no está instalado o está incompleto: " + driverId);
+            if (library == null || library.isEmpty() || !driverDir.isDirectory()
+                    || !new File(driverDir, "meta.json").isFile()
+                    || !new File(driverDir, library).isFile()) {
+                throw new Exception("El paquete AdrenoTools seleccionado está incompleto: " + driverId);
             }
-            actualVersion = GPUInformation.getStartupVulkanVersion(driverId, context, libraryFile);
         }
 
-        if (actualVersion == null || !actualVersion.matches("[0-9]+\\\\.[0-9]+\\\\.[0-9]+")) {
-            actualVersion = GPUInformation.getStartupVulkanVersion("System", context, null);
-        }
-        if (actualVersion == null || !actualVersion.matches("[0-9]+\\\\.[0-9]+\\\\.[0-9]+")) {
-            throw new Exception("Winlator no pudo obtener una versión Vulkan válida ni del driver seleccionado ni del sistema.");
-        }
-
-        String[] parts = actualVersion.split("\\\\.");
-        String apiVersion = parts[0] + "." + parts[1];
-        return "vulkanVersion=" + apiVersion + ";version=" + configDriverId
+        // Do not run GPUInformation here. Ludashi probes inside XServer at
+        // launch and does not block container creation when that probe is Unknown.
+        return "vulkanVersion=1.3;version=" + configDriverId
                 + ";blacklistedExtensions=;maxDeviceMemory=0;presentMode=mailbox;syncFrame=0"
                 + ";disablePresentWait=0;resourceType=auto;bcnEmulation=auto"
                 + ";bcnEmulationType=compute;bcnEmulationCache=0;gpuName=Device";
