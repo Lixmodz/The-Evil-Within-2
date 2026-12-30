@@ -6,6 +6,9 @@ import android.content.SharedPreferences;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import com.winlator.cmod.contents.AdrenotoolsManager;
+import com.winlator.cmod.core.GPUInformation;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -89,8 +92,10 @@ public final class WinlatorTew2Shortcut {
             else if ("900p".equals(resolution)) screenSize = "1600x900";
             else if ("1080p".equals(resolution)) screenSize = "1920x1080";
             boolean vsync = "Activado".equals(settings.getString("vsync", "Desactivado"));
-            String driverVersion = "turnip27.0.0";
-            String graphicsConfig = "vulkanVersion=1.3;version=" + driverVersion
+            String driverVersion = settings.getString("vulkanDriver", "turnip27.0.0");
+            String vulkanApiVersion = resolveVulkanApiVersion(context, driverVersion);
+            String graphicsDriverId = "System".equalsIgnoreCase(driverVersion) ? "" : driverVersion;
+            String graphicsConfig = "vulkanVersion=" + vulkanApiVersion + ";version=" + graphicsDriverId
                     + ";blacklistedExtensions=;maxDeviceMemory=0;presentMode=mailbox;syncFrame=0"
                     + ";disablePresentWait=0;resourceType=auto;bcnEmulation=auto"
                     + ";bcnEmulationType=compute;bcnEmulationCache=0;gpuName=Device";
@@ -125,6 +130,32 @@ public final class WinlatorTew2Shortcut {
         } catch (Exception error) {
             return fail("No se pudo crear el acceso directo fijo: " + error.getMessage());
         }
+    }
+
+    private static String resolveVulkanApiVersion(Context context, String driverId) throws Exception {
+        String actualVersion;
+        if (driverId == null || driverId.trim().isEmpty()) {
+            throw new Exception("No hay un driver Vulkan seleccionado.");
+        }
+        if ("System".equalsIgnoreCase(driverId)) {
+            actualVersion = GPUInformation.getStartupVulkanVersion("System", context, null);
+        } else {
+            AdrenotoolsManager manager = new AdrenotoolsManager(context);
+            String library = manager.ensureDriverLibrary(driverId);
+            File driverDirectory = new File(manager.getDriverPath(driverId));
+            File libraryFile = new File(driverDirectory, library);
+            if (library.isEmpty() || !driverDirectory.isDirectory()
+                    || !new File(driverDirectory, "meta.json").isFile() || !libraryFile.isFile()) {
+                throw new Exception("El driver seleccionado no está instalado o está incompleto: " + driverId);
+            }
+            actualVersion = GPUInformation.getStartupVulkanVersion(driverId, context, libraryFile);
+        }
+        if (actualVersion == null || !actualVersion.matches("[0-9]+\\.[0-9]+\\.[0-9]+")) {
+            throw new Exception("No se pudo verificar la versión Vulkan real del driver " + driverId
+                    + " (detectada: " + actualVersion + ").");
+        }
+        String[] parts = actualVersion.split("\\.");
+        return parts[0] + "." + parts[1];
     }
 
     public static Result inspect(File imageRoot, int containerId, File gameDirectory, File shortcut) {
