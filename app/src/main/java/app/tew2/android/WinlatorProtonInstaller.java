@@ -22,9 +22,8 @@ import java.util.Locale;
 /**
  * Installs the Winlator/CMOD-compatible Proton 11.0-7 ARM64EC archive.
  *
- * This is intentionally separate from ProtonInstaller: the .wcp package used
- * by the Bionic staging path is not the .wcp.xz Wine archive consumed by
- * Winlator's ImageFsInstaller and ProtonPackageManager.
+ * This is intentionally separate from ProtonInstaller: the Bionic .wcp package is separate from this Zstandard TAR runtime
+ * installed under ImageFS for Winlator's ContainerManager.
  */
 public final class WinlatorProtonInstaller {
     public static final String IDENTIFIER = "proton-11.0-7-arm64ec";
