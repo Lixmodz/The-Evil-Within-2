@@ -235,13 +235,13 @@ public class MainActivity extends Activity {
     private void stageWinlatorImageFsAndCopyGame() {
         if (runtimeDetails != null) {
             runtimeDetails.setText(runtimeStatusMessage
-                    + "\\nPreparando la base glibc oficial de Winlator-Ludashi…");
+                    + "\nPreparando la base glibc oficial de Winlator-Ludashi…");
         }
         WinlatorImageFsBaseInstaller.install(this, new WinlatorImageFsBaseInstaller.Callback() {
             @Override public void onProgress(String message) {
                 runOnUiThread(() -> {
                     if (runtimeDetails != null) {
-                        runtimeDetails.setText(runtimeStatusMessage + "\\n" + message);
+                        runtimeDetails.setText(runtimeStatusMessage + "\n" + message);
                     }
                 });
             }
@@ -251,7 +251,7 @@ public class MainActivity extends Activity {
                     if (!imageFs.staged) {
                         runtimePreparationStarted = false;
                         String message = "No se pudo preparar ImageFS glibc. " + imageFs.message
-                                + "\\nNo se modificó el ImageFS existente y JUGAR permanece bloqueado.";
+                                + "\nNo se modificó el ImageFS existente y JUGAR permanece bloqueado.";
                         if (runtimeDetails != null) runtimeDetails.setText(message);
                         new AlertDialog.Builder(MainActivity.this).setMessage(message)
                                 .setPositiveButton("ACEPTAR", null).show();
@@ -261,16 +261,16 @@ public class MainActivity extends Activity {
                             ? "ImageFS versión 26 detectado."
                             : "Base glibc verificada; todavía falta completar la instalación de componentes Winlator.";
                     if (runtimeDetails != null) {
-                        runtimeDetails.setText(runtimeStatusMessage + "\\n" + imageStatus
-                                + "\\nCopiando los archivos validados del juego…");
+                        runtimeDetails.setText(runtimeStatusMessage + "\n" + imageStatus
+                                + "\nCopiando los archivos validados del juego…");
                     }
                     GameFolderInstaller.install(MainActivity.this, gameFolder,
                             new GameFolderInstaller.Callback() {
                         @Override public void onProgress(String progress) {
                             runOnUiThread(() -> {
                                 if (runtimeDetails != null) {
-                                    runtimeDetails.setText(runtimeStatusMessage + "\\n"
-                                            + imageStatus + "\\n" + progress);
+                                    runtimeDetails.setText(runtimeStatusMessage + "\n"
+                                            + imageStatus + "\n" + progress);
                                 }
                             });
                         }
@@ -279,11 +279,11 @@ public class MainActivity extends Activity {
                                                           java.io.File gameDirectory) {
                             runOnUiThread(() -> {
                                 if (runtimeDetails != null) {
-                                    runtimeDetails.setText((ready ? "ARCHIVOS DEL JUEGO COPIADOS\\n"
-                                            : "COPIA DEL JUEGO INCOMPLETA\\n")
-                                            + runtimeStatusMessage + "\\n" + imageStatus
-                                            + "\\n" + copyMessage
-                                            + "\\nJUGAR sigue bloqueado hasta integrar ContainerManager, "
+                                    runtimeDetails.setText((ready ? "ARCHIVOS DEL JUEGO COPIADOS\n"
+                                            : "COPIA DEL JUEGO INCOMPLETA\n")
+                                            + runtimeStatusMessage + "\n" + imageStatus
+                                            + "\n" + copyMessage
+                                            + "\nJUGAR sigue bloqueado hasta integrar ContainerManager, "
                                             + "XServer, Vulkan, audio y controles.");
                                 }
                                 if (!ready) {
