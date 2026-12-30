@@ -109,8 +109,11 @@ public final class DxvkInstaller {
                 for (int i = 0; i < parts.length - 1; i++) {
                     String segment = parts[i].toLowerCase(Locale.US);
                     // Winlator WCP packages use both x64/ and x64-windows/ layouts.
+                    // In Winlator WCP packages, system32 contains 64-bit DLLs
+                    // and syswow64 contains 32-bit DLLs (Windows naming convention).
                     if (segment.equals("x64") || segment.equals("x64-windows")
-                            || segment.equals("x86_64") || segment.equals("x86_64-windows")) {
+                            || segment.equals("x86_64") || segment.equals("x86_64-windows")
+                            || segment.equals("system32")) {
                         archIndex = i;
                     }
                 }
