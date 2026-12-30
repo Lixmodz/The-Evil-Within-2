@@ -192,7 +192,7 @@ public final class GameFolderInstaller {
             }
 
             WinlatorTew2Shortcut.Result shortcut = WinlatorTew2Shortcut.create(
-                    imageRoot, container.containerId, destination);
+                    context, imageRoot, container.containerId, destination);
             if (!shortcut.valid) {
                 deleteTree(destination);
                 if (backup.exists()) backup.renameTo(destination);
