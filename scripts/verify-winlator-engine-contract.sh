@@ -107,4 +107,20 @@ grep -q 'ExternalController.initializeBlockedDevices(this)' app/src/main/java/ap
 grep -q 'WinlatorLogcatLogger.syncAppSession(this)' app/src/main/java/app/tew2/android/Tew2WinlatorApplication.java
 grep -q 'Tew2WinlatorApplication' app/src/main/java/app/tew2/android/WinlatorContainerPreflight.java
 
+# Android Library resource IDs are non-final; the upstream Java sources must
+# use integer comparisons rather than switch case labels for R.id values.
+PATCH_SCRIPT="scripts/patch-winlator-library-res-ids.sh"
+test -f "$PATCH_SCRIPT"
+grep -Fq "bash scripts/patch-winlator-library-res-ids.sh" .github/workflows/android.yml
+for source in \
+  "$ENGINE/app/src/main/java/com/winlator/cmod/MainActivity.java" \
+  "$ENGINE/app/src/main/java/com/winlator/cmod/BigPictureActivity.java"; do
+  if grep -q 'case R.id\.' "$source"; then
+    echo "Unconverted non-final resource ID switch remains in $source" >&2
+    exit 1
+  fi
+done
+grep -q 'int itemId = item.getItemId()' "$ENGINE/app/src/main/java/com/winlator/cmod/MainActivity.java"
+grep -q 'checkedId == R.id.rbParallaxOff' "$ENGINE/app/src/main/java/com/winlator/cmod/BigPictureActivity.java"
+
 echo "Winlator integration contract verified: Java entry points, assets, native XServer/Vulkan targets, and destructive ImageFS installer."
