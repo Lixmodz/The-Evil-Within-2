@@ -97,6 +97,7 @@ test -f winlator-engine/src/main/AndroidManifest.xml
 grep -q 'android:name="com.winlator.cmod.XServerDisplayActivity"' winlator-engine/src/main/AndroidManifest.xml
 grep -q 'android:exported="false"' winlator-engine/src/main/AndroidManifest.xml
 grep -q 'android:name="com.winlator.cmod.services.NotificationService"' winlator-engine/src/main/AndroidManifest.xml
+grep -Fq 'contents.syncContents();' app/src/main/java/app/tew2/android/WinlatorTew2ContainerFactory.java
 grep -q 'FOREGROUND_SERVICE_SPECIAL_USE' winlator-engine/src/main/AndroidManifest.xml
 if grep -q 'com.winlator.cmod.MainActivity' winlator-engine/src/main/AndroidManifest.xml; then
   echo "Winlator generic launcher must not be merged into TEW2." >&2
