@@ -97,6 +97,8 @@ public final class GameFolderInstaller {
         File home = new File(imageRoot, "home").getCanonicalFile();
         File expectedContainer = new File(home, "xuser-" + container.containerId).getCanonicalFile();
         if (container.containerId < 1 || !expectedContainer.isDirectory()
+                || !expectedContainer.toPath().startsWith(home.toPath())
+                || expectedContainer.equals(home)
                 || container.containerRoot == null
                 || !container.containerRoot.getCanonicalFile().equals(expectedContainer)) {
             throw new Exception("ContainerManager devolvió un HOME que no coincide con el ID TEW2.");
