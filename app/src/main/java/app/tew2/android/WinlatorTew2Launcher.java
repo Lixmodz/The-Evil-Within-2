@@ -64,8 +64,9 @@ public final class WinlatorTew2Launcher {
 
             File shortcutFile = new File(expectedContainer,
                     ".wine/drive_c/users/xuser/Desktop/" + WinlatorTew2Shortcut.FILE_NAME);
-            WinlatorTew2Shortcut.Result shortcut = WinlatorTew2Shortcut.inspect(
-                    imageRoot, containerId, game, shortcutFile);
+            // Regenerate the fixed shortcut from the current launcher settings before launch.
+            WinlatorTew2Shortcut.Result shortcut = WinlatorTew2Shortcut.create(
+                    activity, imageRoot, containerId, game);
             if (!shortcut.valid) return fail(shortcut.message);
 
             Intent intent = new Intent(activity, XServerDisplayActivity.class);
