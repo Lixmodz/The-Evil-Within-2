@@ -11,6 +11,7 @@ import android.view.ViewConfiguration;
 public final class TouchCameraInput {
     public interface RelativeMouseSink {
         void onRelativeMove(int deltaX, int deltaY);
+        default void onTap() { }
         default void onGestureEnd() { }
     }
 
@@ -112,11 +113,13 @@ public final class TouchCameraInput {
     }
 
     private void finishGesture() {
+        boolean wasTap = !dragging;
         active = false;
         dragging = false;
         activePointerId = MotionEvent.INVALID_POINTER_ID;
         pendingX = pendingY = 0f;
         fractionalX = fractionalY = 0f;
+        if (wasTap) sink.onTap();
         sink.onGestureEnd();
     }
 }
