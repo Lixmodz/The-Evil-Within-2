@@ -93,11 +93,23 @@ public final class DxvkInstaller {
             while ((entry = tar.getNextTarEntry()) != null) {
                 if (!tar.canReadEntryData(entry) || !entry.isFile()) continue;
                 String path = entry.getName().replace('\\', '/');
-                String normalized = "/" + path;
-                int markerIndex = normalized.lastIndexOf("/x64/");
-                if (markerIndex < 0) continue;
-                String filename = normalized.substring(markerIndex + 5);
-                if (filename.contains("/") || !filename.toLowerCase(Locale.US).endsWith(".dll")) continue;
+                String[] parts = path.split("/");
+                int archIndex = -1;
+                for (int i = 0; i < parts.length - 1; i++) {
+                    String segment = parts[i].toLowerCase(Locale.US);
+                    // Winlator WCP packages use both x64/ and x64-windows/ layouts.
+                    if (segment.equals("x64") || segment.equals("x64-windows")
+                            || segment.equals("x86_64") || segment.equals("x86_64-windows")) {
+                        archIndex = i;
+                    }
+                }
+                if (archIndex < 0 || parts.length - archIndex != 2) continue;
+                String originalName = parts[parts.length - 1];
+                if (!originalName.toLowerCase(Locale.US).endsWith(".dll")) continue;
+                String lowerName = originalName.toLowerCase(Locale.US);
+                // Normalize the two required DXVK DLL names so case differences do not fail validation.
+                String filename = (lowerName.equals("d3d11.dll") || lowerName.equals("dxgi.dll"))
+                        ? lowerName : originalName;
                 if (entry.getSize() < 1 || entry.getSize() > 64L * 1024L * 1024L) throw new Exception("Una biblioteca DXVK tiene un tamaño no permitido.");
                 extractedBytes += entry.getSize();
                 if (extractedBytes > MAX_EXTRACTED_BYTES) throw new Exception("El contenido extraído supera el límite de seguridad.");
