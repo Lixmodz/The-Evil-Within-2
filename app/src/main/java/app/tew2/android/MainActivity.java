@@ -38,6 +38,10 @@ public class MainActivity extends Activity {
     private TextView gameBadge;
     private TextView gameMetadata;
     private TextView runtimeDetails;
+    private ProgressBar preparationBar;
+    private TextView preparationPercent;
+    private TextView preparationStatus;
+    private int preparationPercentValue = 2;
     private LinearLayout content;
     private Button homeTab;
     private Button settingsTab;
@@ -382,7 +386,7 @@ public class MainActivity extends Activity {
         RuntimePackageCoordinator.prepare(this, new RuntimePackageCoordinator.Callback() {
             @Override public void onProgress(String message) {
                 runOnUiThread(() -> {
-                    if (runtimeDetails != null) runtimeDetails.setText(message);
+                    setPreparationProgress(message);
                 });
             }
 
@@ -408,14 +412,13 @@ public class MainActivity extends Activity {
 
     private void stageWinlatorImageFsAndCopyGame() {
         if (runtimeDetails != null) {
-            runtimeDetails.setText(runtimeStatusMessage
-                    + "\nPreparando la base glibc oficial de Winlator-Ludashi…");
+            setPreparationProgress("Preparando la base glibc oficial de Winlator-Ludashi…");
         }
         WinlatorImageFsBaseInstaller.install(this, new WinlatorImageFsBaseInstaller.Callback() {
             @Override public void onProgress(String message) {
                 runOnUiThread(() -> {
                     if (runtimeDetails != null) {
-                        runtimeDetails.setText(runtimeStatusMessage + "\n" + message);
+                        setPreparationProgress(message);
                     }
                 });
             }
@@ -435,8 +438,7 @@ public class MainActivity extends Activity {
                             ? "ImageFS versión 26 detectado."
                             : "Base glibc verificada; todavía falta completar la instalación de componentes Winlator.";
                     if (runtimeDetails != null) {
-                        runtimeDetails.setText(runtimeStatusMessage + "\n" + imageStatus
-                                + "\nComprobando el destino del contenedor Winlator…");
+                        setPreparationProgress("Comprobando el destino del contenedor Winlator…");
                     }
                     installWinlatorProtonThenCheckGame(imageStatus);
                 });
@@ -446,15 +448,13 @@ public class MainActivity extends Activity {
 
     private void installWinlatorProtonThenCheckGame(String imageStatus) {
         if (runtimeDetails != null) {
-            runtimeDetails.setText(runtimeStatusMessage + "\n" + imageStatus
-                    + "\nInstalando Proton 11.0-7 ARM64EC en imagefs/opt…");
+            setPreparationProgress("Instalando Proton 11.0-7 ARM64EC en imagefs/opt…");
         }
         WinlatorProtonInstaller.install(this, new WinlatorProtonInstaller.Callback() {
             @Override public void onProgress(String message) {
                 runOnUiThread(() -> {
                     if (runtimeDetails != null) {
-                        runtimeDetails.setText(runtimeStatusMessage + "\n"
-                                + imageStatus + "\n" + message);
+                        setPreparationProgress(message);
                     }
                 });
             }
@@ -472,18 +472,14 @@ public class MainActivity extends Activity {
                     }
 
                     if (runtimeDetails != null) {
-                        runtimeDetails.setText(runtimeStatusMessage + "\n" + imageStatus
-                                + "\n" + proton.message
-                                + "\nCompletando ImageFS sin borrar HOME ni Proton TEW2…");
+                        setPreparationProgress("Completando ImageFS sin borrar HOME ni Proton TEW2…");
                     }
                     WinlatorImageFsCompletionInstaller.complete(MainActivity.this,
                             new WinlatorImageFsCompletionInstaller.Callback() {
                         @Override public void onProgress(String progress) {
                             runOnUiThread(() -> {
                                 if (runtimeDetails != null) {
-                                    runtimeDetails.setText(runtimeStatusMessage + "\n"
-                                            + imageStatus + "\n" + proton.message
-                                            + "\n" + progress);
+                                    setPreparationProgress(progress);
                                 }
                             });
                         }
@@ -501,18 +497,14 @@ public class MainActivity extends Activity {
                                 }
 
                                 if (runtimeDetails != null) {
-                                    runtimeDetails.setText(runtimeStatusMessage + "\n" + imageStatus
-                                            + "\n" + proton.message + "\n" + imageFs.message
-                                            + "\nCreando el contenedor fijo y preparando The Evil Within 2…");
+                                    setPreparationProgress("Creando el contenedor fijo y preparando The Evil Within 2…");
                                 }
                                 GameFolderInstaller.install(MainActivity.this, gameFolder,
                                         new GameFolderInstaller.Callback() {
                                     @Override public void onProgress(String progress) {
                                         runOnUiThread(() -> {
                                             if (runtimeDetails != null) {
-                                                runtimeDetails.setText(runtimeStatusMessage + "\n"
-                                                        + imageStatus + "\n" + proton.message
-                                                        + "\n" + imageFs.message + "\n" + progress);
+                                                setPreparationProgress(progress);
                                             }
                                         });
                                     }
@@ -552,15 +544,78 @@ public class MainActivity extends Activity {
     }
 
     private void showPreparingScreen() {
+        preparationPercentValue = 2;
         content.removeAllViews();
         LinearLayout stage = new LinearLayout(this);
         stage.setGravity(Gravity.CENTER);
         stage.setOrientation(LinearLayout.VERTICAL);
+        stage.setPadding(dp(28), dp(20), dp(28), dp(20));
+
         ProgressBar spinner = new ProgressBar(this);
         spinner.setIndeterminate(true);
-        int size = (int) (54 * getResources().getDisplayMetrics().density);
+        int size = dp(48);
         stage.addView(spinner, new LinearLayout.LayoutParams(size, size));
+
+        TextView heading = text("PREPARANDO THE EVIL WITHIN 2", 15, 0xFFF1F1F4, true);
+        heading.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams headingLp = matchWrap();
+        headingLp.topMargin = dp(20);
+        stage.addView(heading, headingLp);
+
+        preparationStatus = text("Iniciando preparación…", 12, 0xFFB8C2D0, false);
+        preparationStatus.setGravity(Gravity.CENTER);
+        stage.addView(preparationStatus, matchWrap());
+
+        preparationBar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        preparationBar.setIndeterminate(false);
+        preparationBar.setMax(100);
+        preparationBar.setProgress(preparationPercentValue);
+        preparationBar.setProgressTintList(android.content.res.ColorStateList.valueOf(0xFFE0B45C));
+        preparationBar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0xFF344052));
+        LinearLayout.LayoutParams barLp = new LinearLayout.LayoutParams(-1, dp(9));
+        barLp.topMargin = dp(18);
+        stage.addView(preparationBar, barLp);
+
+        preparationPercent = text("2%", 13, 0xFFE6D6B8, true);
+        preparationPercent.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams percentLp = matchWrap();
+        percentLp.topMargin = dp(8);
+        stage.addView(preparationPercent, percentLp);
         content.addView(stage, new LinearLayout.LayoutParams(-1, -1));
+    }
+
+    private void setPreparationProgress(String message) {
+        if (preparationStatus == null) return;
+        String safe = message == null ? "Preparando componentes…" : message;
+        preparationStatus.setText(safe);
+        String lower = safe.toLowerCase(java.util.Locale.ROOT);
+        int target = preparationPercentValue;
+        if (lower.contains("proton")) target = Math.max(target, 12);
+        if (lower.contains("fexcore")) target = Math.max(target, 25);
+        if (lower.contains("dxvk")) target = Math.max(target, 38);
+        if (lower.contains("bionic") || lower.contains("imagefs")) target = Math.max(target, 48);
+        if (lower.contains("glibc") || lower.contains("controladores") || lower.contains("runtime wine")) target = Math.max(target, 62);
+        if (lower.contains("contenedor") || lower.contains("wine")) target = Math.max(target, 76);
+        if (lower.contains("copiando tew2")) target = Math.max(target, 82);
+
+        java.util.regex.Matcher progress = java.util.regex.Pattern
+                .compile("([0-9]+(?:\\.[0-9]+)?)\\s*/\\s*([0-9]+(?:\\.[0-9]+)?)\\s*(MB|GB|KB)",
+                        java.util.regex.Pattern.CASE_INSENSITIVE).matcher(safe);
+        if (progress.find()) {
+            try {
+                double current = Double.parseDouble(progress.group(1));
+                double total = Double.parseDouble(progress.group(2));
+                if (total > 0) {
+                    double fraction = Math.max(0d, Math.min(1d, current / total));
+                    int start = lower.contains("copiando tew2") ? 82 : 12;
+                    int finish = lower.contains("copiando tew2") ? 96 : 24;
+                    target = Math.max(target, start + (int) Math.floor(fraction * (finish - start)));
+                }
+            } catch (Exception ignored) { }
+        }
+        preparationPercentValue = Math.min(97, Math.max(preparationPercentValue, target));
+        if (preparationBar != null) preparationBar.setProgress(preparationPercentValue);
+        if (preparationPercent != null) preparationPercent.setText(preparationPercentValue + "%");
     }
 
     private void updateFolder(String name, String details) {
