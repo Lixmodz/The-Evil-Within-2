@@ -18,7 +18,10 @@ import java.nio.charset.StandardCharsets;
 public final class WinlatorTew2Shortcut {
     public static final String FILE_NAME = "The Evil Within 2.desktop";
     private static final String RELATIVE_GAME_PATH = "games/TheEvilWithin2";
-    private static final String EXEC_PATH = "Z:\\home\\xuser\\games\\TheEvilWithin2\\TEW2.exe";
+    // Use forward slashes because Winlator's Shortcut parser applies StringUtils.unescape()
+    // to Exec; raw Windows backslashes are treated as escape prefixes and corrupt the Z: path.
+    // XServerDisplayActivity normalizes this path when building the winhandler command.
+    private static final String EXEC_PATH = "Z:/home/xuser/games/TheEvilWithin2/TEW2.exe";
 
     public static final class Result {
         public final boolean valid;
