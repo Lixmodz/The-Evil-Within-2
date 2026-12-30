@@ -30,7 +30,7 @@ import java.util.concurrent.Executors;
 
 public final class ProtonInstaller {
     private static final String VERSION = "11.0-7-arm64ec";
-    private static final String PACKAGE_URL = "https://github.com/Lixmodz/The-Evil-Within-2/releases/download/runtime-v1/proton-11.0-7-arm64ec.wcp";
+    private static final String PACKAGE_URL = "https://github.com/The412Banner/winlator-contents/releases/download/bionic-layers-20260911-xp/GE-proton-11.0-7-arm64ec.wcp";
     private static final String SHA256 = "3c4d2c1f1473570b84f186c17fc1fc8cfb47b9d285ba5b004ee981e09f1b008c";
     private static final long PACKAGE_SIZE = 94590448L;
     private static final long MIN_FREE_BYTES = 1400L * 1024L * 1024L;
