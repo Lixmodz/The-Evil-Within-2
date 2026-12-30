@@ -268,16 +268,25 @@ public class MainActivity extends Activity {
         if (!options.contains(selected)) selected = "System";
         Button value = smallButton(selected);
         final String[] choices = options.toArray(new String[0]);
+        TextView driverDetails = text(describeVulkanDriver(selected), 12, 0xFFAAAAAA, false);
         value.setSingleLine(true);
         value.setEllipsize(TextUtils.TruncateAt.END);
         value.setOnClickListener(v -> new AlertDialog.Builder(this)
                 .setTitle("Seleccionar driver Vulkan")
                 .setItems(choices, (dialog, which) -> {
                     String choice = choices[which];
+                    String details = describeVulkanDriver(choice);
+                    if (!"System".equalsIgnoreCase(choice)
+                            && details.startsWith("No se pudo verificar")) {
+                        new AlertDialog.Builder(this).setMessage(details)
+                                .setPositiveButton("ACEPTAR", null).show();
+                        return;
+                    }
                     getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                             .putString("vulkanDriver", choice).apply();
                     value.setText(choice);
                     value.setSelected(true);
+                    driverDetails.setText(details);
                     try { GameSettingsStore.save(this); }
                     catch (Exception error) {
                         new AlertDialog.Builder(this).setMessage(error.getMessage())
@@ -285,12 +294,40 @@ public class MainActivity extends Activity {
                     }
                 }).setNegativeButton("Cancelar", null).show());
         row.addView(value, new LinearLayout.LayoutParams(-1, dp(46)));
+        LinearLayout.LayoutParams detailLp = new LinearLayout.LayoutParams(-1, -2);
+        detailLp.topMargin = dp(5);
+        row.addView(driverDetails, detailLp);
         Button importButton = smallButton("＋  IMPORTAR DRIVER ZIP");
         importButton.setOnClickListener(v -> chooseDriverZip());
         LinearLayout.LayoutParams importLp = new LinearLayout.LayoutParams(-1, dp(44));
         importLp.topMargin = dp(8);
         row.addView(importButton, importLp);
         content.addView(row, matchWrap());
+    }
+
+    private String describeVulkanDriver(String driverId) {
+        if (driverId == null || driverId.isEmpty() || "System".equalsIgnoreCase(driverId)) {
+            String api = com.winlator.cmod.core.GPUInformation
+                    .getStartupVulkanVersion("System", this, null);
+            return "Driver del sistema · Vulkan " + api;
+        }
+        try {
+            com.winlator.cmod.contents.AdrenotoolsManager manager =
+                    new com.winlator.cmod.contents.AdrenotoolsManager(this);
+            String library = manager.ensureDriverLibrary(driverId);
+            if (library.isEmpty()) return "No se pudo verificar: paquete o biblioteca ausente (" + driverId + ").";
+            java.io.File libraryFile = new java.io.File(manager.getDriverPath(driverId), library);
+            String api = com.winlator.cmod.core.GPUInformation
+                    .getStartupVulkanVersion(driverId, this, libraryFile);
+            String name = manager.getDriverName(driverId);
+            String version = manager.getDriverVersion(driverId);
+            if (api == null || api.isEmpty() || "Unknown".equalsIgnoreCase(api)) {
+                return "No se pudo verificar la versión Vulkan de " + driverId + ".";
+            }
+            return (name.isEmpty() ? driverId : name) + " · " + version + " · Vulkan " + api;
+        } catch (Exception error) {
+            return "No se pudo verificar " + driverId + ": " + error.getMessage();
+        }
     }
 
     private void chooseDriverZip() {
