@@ -62,6 +62,24 @@ public final class Tew2ControlsProfileInstaller {
         JSONArray elements = data.optJSONArray("elements");
         if (elements == null) throw new Exception("El perfil PC Gamepad no contiene controles.");
 
+        // Winlator ControlElement supports customIconPath/customThumbPath.
+        File skinDir = new File(context.getFilesDir(), "tew2-control-skins");
+        if (!skinDir.isDirectory() && !skinDir.mkdirs()) {
+            throw new Exception("No se pudo crear la carpeta privada de imágenes de controles.");
+        }
+        String[] skinNames = {"ic_btn_a.png", "ic_btn_b.png", "ic_btn_x.png",
+                "ic_btn_y.png", "ic_btn_lb.png", "ic_btn_lt.png", "ic_btn_rb.png",
+                "ic_btn_rt.png", "ic_btn_pause.png", "ic_dpad.png", "ic_stick_l3.png"};
+        for (String skinName : skinNames) {
+            File skinFile = new File(skinDir, skinName);
+            if (!skinFile.isFile() || skinFile.length() == 0) {
+                FileUtils.copy(context, "controls/" + skinName, skinFile);
+            }
+            if (!skinFile.isFile() || skinFile.length() == 0) {
+                throw new Exception("No se pudo instalar la imagen táctil " + skinName);
+            }
+        }
+
         boolean leftMovementStick = false;
         for (int i = elements.length() - 1; i >= 0; i--) {
             JSONObject element = elements.optJSONObject(i);
@@ -82,9 +100,27 @@ public final class Tew2ControlsProfileInstaller {
             }
             if (("STICK".equals(type) || "DYNAMIC_STICK".equals(type)) && mouseStick) {
                 elements.remove(i);
+                continue;
             } else if (("STICK".equals(type) || "DYNAMIC_STICK".equals(type))
                     && movementStick) {
                 leftMovementStick = true;
+                element.put("customIconPath", new File(skinDir, "ic_stick_l3.png").getAbsolutePath());
+            } else if ("D_PAD".equals(type)) {
+                element.put("customIconPath", new File(skinDir, "ic_dpad.png").getAbsolutePath());
+            } else if ("BUTTON".equals(type)) {
+                String text = element.optString("text", "").trim().toUpperCase(java.util.Locale.ROOT);
+                String skin = null;
+                if ("A".equals(text)) skin = "ic_btn_a.png";
+                else if ("B".equals(text)) skin = "ic_btn_b.png";
+                else if ("X".equals(text)) skin = "ic_btn_x.png";
+                else if ("Y".equals(text)) skin = "ic_btn_y.png";
+                else if ("L1".equals(text)) skin = "ic_btn_lb.png";
+                else if ("L2".equals(text)) skin = "ic_btn_lt.png";
+                else if ("R1".equals(text)) skin = "ic_btn_rb.png";
+                else if ("R2".equals(text)) skin = "ic_btn_rt.png";
+                else if (bindings != null && bindings.length() > 0
+                        && "KEY_ESC".equals(bindings.optString(0, ""))) skin = "ic_btn_pause.png";
+                if (skin != null) element.put("customIconPath", new File(skinDir, skin).getAbsolutePath());
             }
         }
         if (!leftMovementStick) throw new Exception("El perfil no conserva el stick izquierdo W/A/S/D.");
