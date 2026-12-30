@@ -88,6 +88,16 @@ jobs:
           grep -q 'WinlatorTew2ContainerFactory.createOrActivate(app, container ->' app/src/main/java/app/tew2/android/GameFolderInstaller.java
           grep -q 'WinlatorContainerPreflight.inspect(app)' app/src/main/java/app/tew2/android/GameFolderInstaller.java
           grep -q 'WinlatorTew2Shortcut.create' app/src/main/java/app/tew2/android/GameFolderInstaller.java
+          test -f app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
+          grep -q 'OpenGLDriverManager.ensureZinkFallback' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
+          grep -q 'AdrenotoolsManager' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
+          grep -q 'TarCompressorUtils.extract' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
+          grep -q 'imageFs.createImgVersionFile(26)' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java
+          grep -q 'WinlatorImageFsCompletionInstaller.complete' app/src/main/java/app/tew2/android/MainActivity.java
+          if grep -q 'clearRootDir' app/src/main/java/app/tew2/android/WinlatorImageFsCompletionInstaller.java; then
+            echo "TEW2 ImageFS completion must never clear the staged root."
+            exit 1
+          fi
           test -f app/src/main/java/app/tew2/android/WinlatorTew2Launcher.java
           grep -q 'new Intent(activity, XServerDisplayActivity.class)' app/src/main/java/app/tew2/android/WinlatorTew2Launcher.java
           grep -q 'putExtra("shortcut_path"' app/src/main/java/app/tew2/android/WinlatorTew2Launcher.java
