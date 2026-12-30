@@ -17,6 +17,28 @@ fi
 
 # Git blob SHA-1 and byte length are taken from the pinned upstream tree.
 # This validates the source payloads, not their runtime extraction.
+# Pin the upstream component-tools manifest and build recipe as well. The
+# manifest defines the ARM64 helper .so files used by ImageFS/component managers;
+# the build recipe defines their verified download source and the Freedreno asset.
+verify_source_file() {
+  local path="$1" size="$2" blob="$3"
+  local tree_blob actual_size actual_blob
+  tree_blob="$(git -C "$ENGINE" ls-tree -r HEAD -- "$path" | awk '{print $3}')"
+  if [[ "$tree_blob" != "$blob" ]]; then
+    echo "Pinned Winlator source mismatch: $path (tree_blob=$tree_blob expected=$blob)" >&2
+    exit 1
+  fi
+  actual_size="$(git -C "$ENGINE" cat-file -s "$blob")"
+  actual_blob="$(git -C "$ENGINE" cat-file blob "$blob" | git -C "$ENGINE" hash-object --stdin)"
+  if [[ "$actual_size" != "$size" || "$actual_blob" != "$blob" ]]; then
+    echo "Winlator source object mismatch: $path (size=$actual_size blob=$actual_blob)" >&2
+    exit 1
+  fi
+}
+
+verify_source_file "app/src/main/scripts/component-tools.json" 1262 "e000a9ef116addbb0d1041ca98a6465d3ccb8492"
+verify_source_file "app/build.gradle" 18929 "d628f88ac9a9b363bd3b79002b67c232129baa32"
+
 verify_asset() {
   local path="$1" size="$2" blob="$3"
   local tree_blob actual_size actual_blob
@@ -51,4 +73,4 @@ verify_asset "wincomponents/directshow.tzst" 2209278 "9f6e129ac8d22a1adfcfa5c43e
 verify_asset "wincomponents/xaudio.tzst" 2329991 "7da1a4d4e1efd6fdf5a1709b2f84e4ef51f90a6d"
 verify_asset "wincomponents/vcrun2010.tzst" 1038731 "0c29cb7d9e15da45b521ffe48cd786dd868d3acd"
 
-echo "Pinned Winlator 5.0 asset inventory verified."
+echo "Pinned Winlator 5.0 archive inventory, ARM64 component-tools manifest, and build download recipe verified."
