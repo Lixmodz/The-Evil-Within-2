@@ -211,3 +211,28 @@ The next implementation unit is a reproducible engine-module integration
 branch with a Gradle compile gate. Until that gate builds the actual upstream
 XServer and renderer into the TEW2 APK, the read-only preflight and disabled
 JUGAR behavior remain intentional.
+
+## First container-contract implementation
+
+The TEW2 app now includes a fixed WinlatorTew2ContainerFactory. It uses
+the pinned upstream ContentsManager and ContainerManager, resolves only
+the Proton 11.0-3 ARM64EC profile, and asks the upstream manager to extract
+the verified prefixPack.txz. Container creation is invoked on the main
+looper because the upstream asynchronous API constructs a default Handler.
+The factory reuses only a container whose name and Proton identifier both
+match the TEW2 allow-list, then activates its home/xuser alias through
+ContainerManager.
+
+GameFolderInstaller now waits for that factory, reruns the read-only
+preflight after HOME activation, checks the resolved container path, copies
+the selected folder transactionally into
+home/xuser-<id>/games/TheEvilWithin2, validates the copied game identity,
+and creates the fixed desktop shortcut. The shortcut is not accepted unless
+its container ID, active HOME, executable path, and game identity all match.
+
+WinlatorTew2Launcher now contains the guarded Intent bridge to the upstream
+XServerDisplayActivity, passing the validated container ID and desktop
+shortcut path. The home screen keeps JUGAR disabled until the remaining
+renderer, audio, touch-camera integration, and real gameplay validation are
+complete. A successful APK build or an Intent handoff alone is not a gameplay
+test.
