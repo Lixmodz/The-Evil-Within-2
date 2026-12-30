@@ -26,7 +26,7 @@ old = """        String actualVersion = "";
             }
             actualVersion = GPUInformation.getStartupVulkanVersion("System", this, null);
         }"""
-new = """        String actualVersion = "";
+new = r"""        String actualVersion = "";
         String driverLibrary = drivers.ensureDriverLibrary(adrenoToolsDriverId);
         if (!driverLibrary.isEmpty()) {
             File selectedLibrary = new File(drivers.getDriverPath(adrenoToolsDriverId), driverLibrary);
