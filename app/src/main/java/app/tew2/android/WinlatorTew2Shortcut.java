@@ -92,8 +92,9 @@ public final class WinlatorTew2Shortcut {
             String driverChoice = settings.getString("vulkanDriver", "turnip27.0.0");
             String driverVersion = driverChoice == null || driverChoice.isEmpty()
                     || "System".equalsIgnoreCase(driverChoice) ? "System" : driverChoice;
+            String presentMode = vsync ? "fifo" : "immediate";
             String graphicsConfig = "vulkanVersion=1.3;version=" + driverVersion
-                    + ";blacklistedExtensions=;maxDeviceMemory=0;presentMode=mailbox;syncFrame=0"
+                    + ";blacklistedExtensions=;maxDeviceMemory=0;presentMode=" + presentMode + ";syncFrame=0"
                     + ";disablePresentWait=0;resourceType=auto;bcnEmulation=auto"
                     + ";bcnEmulationType=compute;bcnEmulationCache=0;gpuName=Adreno 830";
             String data = "[Desktop Entry]\n"
