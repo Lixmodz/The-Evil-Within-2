@@ -90,7 +90,8 @@ public final class WinlatorTew2Shortcut {
                     + "StartupNotify=true\n"
                     + "\n[Extra Data]\n"
                     + "container_id=" + containerId + "\n"
-                    + "controlsProfile=" + controlsProfileId + "\n";
+                    + "controlsProfile=" + controlsProfileId + "\n"
+                    + "hideCursor=1\n";
             try (FileOutputStream output = new FileOutputStream(temporary)) {
                 output.write(data.getBytes(StandardCharsets.UTF_8));
                 output.getFD().sync();
