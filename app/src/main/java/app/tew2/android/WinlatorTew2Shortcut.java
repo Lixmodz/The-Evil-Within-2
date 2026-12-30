@@ -132,8 +132,8 @@ public final class WinlatorTew2Shortcut {
                     + "screenSize=" + screenSize + "\n"
                     + "graphicsDriver=wrapper\n"
                     + "graphicsDriverConfig=" + graphicsConfig + "\n"
-                    // Match the Winlator-Ludashi TEW2 reference profile exactly.
-                    + "rendererPresentMode=fifo\n";
+                    // Preserve the existing TEW2 VSync setting.
+                    + "rendererPresentMode=" + (vsync ? "fifo" : "mailbox") + "\n";
             try (FileOutputStream output = new FileOutputStream(temporary)) {
                 output.write(data.getBytes(StandardCharsets.UTF_8));
                 output.getFD().sync();
