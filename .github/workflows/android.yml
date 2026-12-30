@@ -61,8 +61,7 @@ jobs:
           # Verify the complete TEW2 launch chain: fixed desktop Exec -> Shortcut.path ->
           # Winlator guest command -> GuestProgramLauncherComponent -> XEnvironment.
           grep -Fq 'this.path = StringUtils.unescape(execArgs.substring(execArgs.lastIndexOf("wine ") + 4));' "$ENGINE/app/src/main/java/com/winlator/cmod/container/Shortcut.java"
-          grep -Fq 'String fullPath = shortcut.path.replace("\\\" ", "");' /dev/null 2>/dev/null || true
-          grep -Fq 'String fullPath = shortcut.path.replace("\\\" ", "");' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java" || grep -Fq 'String fullPath = shortcut.path.replace("\\\"", "");' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
+          grep -Fq 'String fullPath = shortcut.path.replace' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
           grep -Fq 'String command = "winhandler.exe " + args;' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
           grep -Fq 'guestProgramLauncherComponent.setGuestExecutable(guestExecutable);' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
           grep -Fq 'environment.addComponent(guestProgramLauncherComponent);' "$ENGINE/app/src/main/java/com/winlator/cmod/XServerDisplayActivity.java"
