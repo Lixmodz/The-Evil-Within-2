@@ -321,13 +321,35 @@ public class MainActivity extends Activity {
                     .getStartupVulkanVersion(driverId, this, libraryFile);
             String name = manager.getDriverName(driverId);
             String version = manager.getDriverVersion(driverId);
+            boolean metadataVersion = false;
             if (api == null || api.isEmpty() || "Unknown".equalsIgnoreCase(api)) {
+                api = readDeclaredVulkanVersion(new java.io.File(manager.getDriverPath(driverId), "meta.json"));
+                metadataVersion = api != null && !api.isEmpty();
+            }
+            if (api == null || api.isEmpty()) {
                 return "No se pudo verificar la versión Vulkan de " + driverId + ".";
             }
-            return (name.isEmpty() ? driverId : name) + " · " + version + " · Vulkan " + api;
+            return (name.isEmpty() ? driverId : name) + " · " + version + " · Vulkan " + api
+                    + (metadataVersion ? " (declarado en meta.json)" : " (detectado)");
         } catch (Exception error) {
             return "No se pudo verificar " + driverId + ": " + error.getMessage();
         }
+    }
+
+    private String readDeclaredVulkanVersion(java.io.File metaFile) {
+        try (java.io.FileInputStream in = new java.io.FileInputStream(metaFile)) {
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buffer = new byte[4096];
+            int count;
+            while ((count = in.read(buffer)) != -1) {
+                if (out.size() + count > 65536) return null;
+                out.write(buffer, 0, count);
+            }
+            org.json.JSONObject meta = new org.json.JSONObject(
+                    new String(out.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
+            String value = meta.optString("driverVersion", "").replace("Vulkan", "").trim();
+            return value.matches("[0-9]+.[0-9]+.[0-9]+") ? value : null;
+        } catch (Exception ignored) { return null; }
     }
 
     private void chooseDriverZip() {
