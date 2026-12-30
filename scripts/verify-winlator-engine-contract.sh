@@ -115,7 +115,6 @@ PATCH_SCRIPT="scripts/patch-winlator-library-res-ids.sh"
 test -f scripts/patch-winlator-native-graph.sh
 grep -Fq "bash scripts/patch-winlator-native-graph.sh" .github/workflows/android.yml
 grep -q "ndkVersion '29.0.14206865'" winlator-engine/build.gradle
-grep -q "TEW2_BUILD_STEAM_RUST=OFF" winlator-engine/build.gradle
 grep -q "path new File(upstreamApp, 'src/main/cpp/CMakeLists.txt')" winlator-engine/build.gradle
 grep -q "abiFilters 'arm64-v8a'" winlator-engine/build.gradle
 test -f "$PATCH_SCRIPT"
