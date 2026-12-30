@@ -6,7 +6,7 @@ import android.system.Os;
 
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
-import org.apache.commons.compress.compressors.xz.XZCompressorInputStream;
+import org.apache.commons.compress.compressors.zstandard.ZstdCompressorInputStream;
 
 import java.io.BufferedInputStream;
 import java.io.BufferedOutputStream;
@@ -20,19 +20,19 @@ import java.security.MessageDigest;
 import java.util.Locale;
 
 /**
- * Installs the Winlator/CMOD-compatible Proton 11.0-3 ARM64EC archive.
+ * Installs the Winlator/CMOD-compatible Proton 11.0-7 ARM64EC archive.
  *
  * This is intentionally separate from ProtonInstaller: the .wcp package used
  * by the Bionic staging path is not the .wcp.xz Wine archive consumed by
  * Winlator's ImageFsInstaller and ProtonPackageManager.
  */
 public final class WinlatorProtonInstaller {
-    public static final String IDENTIFIER = "proton-11.0-3-arm64ec";
+    public static final String IDENTIFIER = "proton-11.0-7-arm64ec";
     private static final String DOWNLOAD_URL =
-            "https://github.com/GameNative/proton-wine/releases/download/proton-11.0-3-20261221/proton-wine-11.0-3-arm64ec.wcp.xz";
-    private static final long EXPECTED_SIZE = 107011560L;
+            "https://github.com/GameNative/proton-wine/releases/download/proton-11.0-7-20261221/proton-11.0-7-arm64ec.tar.zst";
+    private static final long EXPECTED_SIZE = 108041859L;
     private static final String EXPECTED_SHA256 =
-            "d272b48f69951fae7d7eaca02606216718ac826f7fcf298391b47aa6ee3f1cbc";
+            "0f53fcbc0517a106b37c243eae68648c292932b5c540611ac02dcc0fff4673fb";
 
     public interface Callback {
         void onProgress(String message);
@@ -92,7 +92,7 @@ public final class WinlatorProtonInstaller {
                             WinlatorProtonProfile.inspect(canonicalImageRoot);
                     if (existingProfile.valid) {
                         finish(callback, new Result(true,
-                                "Proton 11.0-3 ARM64EC y sus DLL comunes ya están verificados en ImageFS.", target));
+                                "Proton 11.0-7 ARM64EC y sus DLL comunes ya están verificados en ImageFS.", target));
                         return;
                     }
                     backup = new File(opt, "." + IDENTIFIER + ".invalid-backup");
@@ -107,7 +107,7 @@ public final class WinlatorProtonInstaller {
                 if (!cache.isDirectory() && !cache.mkdirs()) {
                     throw new Exception("No se pudo crear la carpeta temporal del runtime.");
                 }
-                archive = new File(cache, "proton-wine-11.0-3-arm64ec.wcp.xz.part");
+                archive = new File(cache, "proton-11.0-7-arm64ec.tar.zst.part");
                 staging = new File(opt, "." + IDENTIFIER + ".staging");
                 if (backup == null) {
                     backup = new File(opt, "." + IDENTIFIER + ".backup");
@@ -115,12 +115,12 @@ public final class WinlatorProtonInstaller {
                 }
                 deleteTree(staging);
 
-                progress(callback, "Descargando Proton 11.0-3 compatible con Winlator…");
+                progress(callback, "Descargando Proton 11.0-7 compatible con Winlator…");
                 downloadVerified(archive, callback);
 
                 progress(callback, "Verificando y extrayendo el archivo Proton…");
                 if (!staging.mkdirs()) throw new Exception("No se pudo crear el directorio temporal de Proton.");
-                extractXzTar(archive, staging);
+                extractZstdTar(archive, staging);
 
                 File stagedWine = new File(staging, "bin/wine");
                 if (!stagedWine.isFile()) {
@@ -136,7 +136,7 @@ public final class WinlatorProtonInstaller {
                 }
                 if (!staging.renameTo(target)) {
                     if (backup.exists()) backup.renameTo(target);
-                    throw new Exception("No se pudo activar Proton 11.0-3 dentro de ImageFS.");
+                    throw new Exception("No se pudo activar Proton 11.0-7 dentro de ImageFS.");
                 }
                 WinlatorProtonProfile.Result installedProfile =
                         WinlatorProtonProfile.inspect(canonicalImageRoot);
@@ -148,7 +148,7 @@ public final class WinlatorProtonInstaller {
                 }
                 deleteTree(backup);
                 finish(callback, new Result(true,
-                        "Proton 11.0-3 ARM64EC, prefixPack y DLL comunes verificados en ImageFS.", target));
+                        "Proton 11.0-7 ARM64EC, prefixPack y DLL comunes verificados en ImageFS.", target));
             } catch (Exception error) {
                 deleteTree(staging);
                 if (backup != null && backup.exists()) {
@@ -233,13 +233,13 @@ public final class WinlatorProtonInstaller {
         }
     }
 
-    private static void extractXzTar(File archive, File destination) throws Exception {
+    private static void extractZstdTar(File archive, File destination) throws Exception {
         java.nio.file.Path root = destination.toPath().toAbsolutePath().normalize();
         java.util.List<String[]> symlinks = new java.util.ArrayList<>();
         // Extract regular files and directories first. Creating symlinks during
         // this pass would let a later TAR entry write through a link outside staging.
         try (InputStream raw = new BufferedInputStream(new FileInputStream(archive));
-             XZCompressorInputStream xz = new XZCompressorInputStream(raw);
+             ZstdCompressorInputStream zstd = new ZstdCompressorInputStream(raw);
              TarArchiveInputStream tar = new TarArchiveInputStream(xz)) {
             TarArchiveEntry entry;
             while ((entry = tar.getNextTarEntry()) != null) {
