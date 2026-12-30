@@ -137,8 +137,9 @@ public final class ProtonInstaller {
                 || !new File(staging, prefixPack).isFile()) {
             throw new Exception("Faltan los archivos indicados por profile.json (Wine, bibliotecas o prefix pack).");
         }
-        org.json.JSONArray files = profile.optJSONArray("files");
-        if (files == null || files.length() == 0) throw new Exception("El perfil no contiene la lista de archivos requerida por ContentsManager.");
+        // This package is staged for the isolated Bionic runtime. It is not
+        // registered through Winlator ContentsManager, so profile.files is
+        // neither required nor consumed by BionicProtonLinker/PrefixInstaller.
 
         File parent = sharedProton;
         String installFolder = versionName + "-" + versionCode;
