@@ -34,6 +34,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          trap 'echo "Verify pinned Winlator engine sources failed at line ${LINENO}: ${BASH_COMMAND}" >&2' ERR
           ENGINE="engine/winlator-ludashi"
           test -f docs/WINLATOR-INTEGRATION.md
           grep -q "not yet compiled into the TEW2 APK" docs/WINLATOR-INTEGRATION.md
