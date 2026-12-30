@@ -18,6 +18,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.TextView;
 
 import androidx.documentfile.provider.DocumentFile;
@@ -244,6 +245,7 @@ public class MainActivity extends Activity {
         addSetting("Escalador de resolución", "renderScale", new String[]{"60%", "70%", "80%", "90%", "100%"}, "100%");
         addSetting("Sensibilidad táctil de cámara", "touchCameraSensitivity", new String[]{"50%", "75%", "100%", "125%", "150%", "200%"}, "100%");
         addSetting("Límite de FPS", "fps", new String[]{"30 FPS", "45 FPS", "60 FPS", "Sin límite"}, "30 FPS");
+        addFpsOverlaySetting();
         addSetting("V-Sync", "vsync", new String[]{"Desactivado", "Activado"}, "Desactivado");
         addSetting("Filtrado de texturas", "filter", new String[]{"Bilineal", "Trilineal", "Anisotrópico 4x", "Anisotrópico 8x", "Anisotrópico 16x"}, "Bilineal");
         addVulkanDriverSetting();
@@ -254,6 +256,27 @@ public class MainActivity extends Activity {
     }
 
 
+    private void addFpsOverlaySetting() {
+        LinearLayout row = card();
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout labels = new LinearLayout(this);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        labels.addView(text("VER FPS", 14, Color.WHITE, true), matchWrap());
+        labels.addView(text("Mostrar únicamente los FPS durante el juego", 11, 0xFF9BA9BC, false), matchWrap());
+        row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1f));
+        Switch toggle = new Switch(this);
+        toggle.setChecked(getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("show_fps", false));
+        toggle.setOnCheckedChangeListener((button, enabled) -> {
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putBoolean("show_fps", enabled).apply();
+            try { GameSettingsStore.save(this); } catch (Exception error) {
+                new AlertDialog.Builder(this).setMessage("No se pudo guardar VER FPS: " + error.getMessage())
+                        .setPositiveButton("ACEPTAR", null).show();
+            }
+        });
+        row.addView(toggle);
+        content.addView(row, matchWrap());
+    }
     private void addVulkanDriverSetting() {
         LinearLayout row = card();
         row.setOrientation(LinearLayout.VERTICAL);
@@ -276,12 +299,6 @@ public class MainActivity extends Activity {
                 .setItems(choices, (dialog, which) -> {
                     String choice = choices[which];
                     String details = describeVulkanDriver(choice);
-                    if (!"System".equalsIgnoreCase(choice)
-                            && details.startsWith("No se pudo verificar")) {
-                        new AlertDialog.Builder(this).setMessage(details)
-                                .setPositiveButton("ACEPTAR", null).show();
-                        return;
-                    }
                     getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                             .putString("vulkanDriver", choice).apply();
                     value.setText(choice);
@@ -321,35 +338,14 @@ public class MainActivity extends Activity {
                     .getStartupVulkanVersion(driverId, this, libraryFile);
             String name = manager.getDriverName(driverId);
             String version = manager.getDriverVersion(driverId);
-            boolean metadataVersion = false;
             if (api == null || api.isEmpty() || "Unknown".equalsIgnoreCase(api)) {
-                api = readDeclaredVulkanVersion(new java.io.File(manager.getDriverPath(driverId), "meta.json"));
-                metadataVersion = api != null && !api.isEmpty();
+                return (name.isEmpty() ? driverId : name) + " · " + version
+                        + " · Vulkan pendiente de detección por XServer";
             }
-            if (api == null || api.isEmpty()) {
-                return "No se pudo verificar la versión Vulkan de " + driverId + ".";
-            }
-            return (name.isEmpty() ? driverId : name) + " · " + version + " · Vulkan " + api
-                    + (metadataVersion ? " (declarado en meta.json)" : " (detectado)");
+            return (name.isEmpty() ? driverId : name) + " · " + version + " · Vulkan " + api + " (detectado)";
         } catch (Exception error) {
             return "No se pudo verificar " + driverId + ": " + error.getMessage();
         }
-    }
-
-    private String readDeclaredVulkanVersion(java.io.File metaFile) {
-        try (java.io.FileInputStream in = new java.io.FileInputStream(metaFile)) {
-            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-            byte[] buffer = new byte[4096];
-            int count;
-            while ((count = in.read(buffer)) != -1) {
-                if (out.size() + count > 65536) return null;
-                out.write(buffer, 0, count);
-            }
-            org.json.JSONObject meta = new org.json.JSONObject(
-                    new String(out.toByteArray(), java.nio.charset.StandardCharsets.UTF_8));
-            String value = meta.optString("driverVersion", "").replace("Vulkan", "").trim();
-            return value.matches("[0-9]+.[0-9]+.[0-9]+") ? value : null;
-        } catch (Exception ignored) { return null; }
     }
 
     private void chooseDriverZip() {
@@ -734,8 +730,8 @@ public class MainActivity extends Activity {
                         try { GameSettingsStore.save(MainActivity.this); } catch (Exception ignored) { }
                         showSettings();
                         new AlertDialog.Builder(MainActivity.this)
-                                .setMessage("Driver instalado y validado: " + details
-                                        + ". XServer de Winlator lo aplicará al próximo inicio.")
+                                .setMessage("Paquete AdrenoTools instalado: " + details
+                                        + ". XServer comprobará el driver al iniciar y aplicará el mismo mecanismo de Winlator-Ludashi.")
                                 .setPositiveButton("ACEPTAR", null).show();
                     }
                 });
