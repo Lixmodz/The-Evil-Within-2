@@ -1,12 +1,16 @@
 package app.tew2.android;
 
+import android.app.Application;
 import android.content.Context;
 import android.system.Os;
 import android.system.OsConstants;
 
+import org.json.JSONObject;
+
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -76,12 +80,7 @@ public final class WinlatorContainerPreflight {
             blockers.add(proton.message + " No se permite recurrir al Proton predeterminado 11.0-7.");
         }
 
-        try {
-            Class.forName("com.winlator.cmod.XServerDisplayActivity", false,
-                    context.getClassLoader());
-        } catch (ClassNotFoundException | LinkageError missing) {
-            blockers.add("No está compilada XServerDisplayActivity dentro de esta APK.");
-        }
+        verifyEngineJavaContract(context, blockers);
 
         File nativeDir = new File(context.getApplicationInfo().nativeLibraryDir);
         requireNative(blockers, new File(nativeDir, "libwinlator.so"), "libwinlator.so (XServer)");
@@ -121,9 +120,56 @@ public final class WinlatorContainerPreflight {
         }
 
         return new Result(true,
-                "ImageFS, Proton, XServer, bibliotecas nativas y HOME activo detectados. "
+                "ImageFS, Proton, API Java de Winlator, XServer, bibliotecas nativas y HOME activo detectados. "
                 + "Todavía debe validarse el perfil del contenedor antes de lanzar.",
                 root, activeHome);
+    }
+
+    /**
+     * Confirms that the actual pinned engine classes and callable APIs are in
+     * this APK. Source files in the Git submodule alone are not sufficient.
+     */
+    private static void verifyEngineJavaContract(Context context, List<String> blockers) {
+        try {
+            ClassLoader loader = context.getClassLoader();
+            Class<?> applicationClass = Class.forName(
+                    "com.winlator.cmod.WinlatorApplication", false, loader);
+            if (!Application.class.isAssignableFrom(applicationClass)) {
+                blockers.add("WinlatorApplication no hereda de android.app.Application.");
+            } else if (!applicationClass.isInstance(context.getApplicationContext())) {
+                blockers.add("La aplicación Android todavía no inicializa WinlatorApplication.");
+            }
+
+            Class<?> xServer = Class.forName(
+                    "com.winlator.cmod.XServerDisplayActivity", false, loader);
+            if (!android.app.Activity.class.isAssignableFrom(xServer)) {
+                blockers.add("XServerDisplayActivity no es una Activity Android.");
+            }
+
+            Class<?> containerManager = Class.forName(
+                    "com.winlator.cmod.container.ContainerManager", false, loader);
+            Class<?> contentsManager = Class.forName(
+                    "com.winlator.cmod.contents.ContentsManager", false, loader);
+            Class<?> container = Class.forName(
+                    "com.winlator.cmod.container.Container", false, loader);
+            Class<?> callback = Class.forName(
+                    "com.winlator.cmod.core.Callback", false, loader);
+
+            containerManager.getConstructor(Context.class);
+            contentsManager.getConstructor(Context.class);
+            Method create = containerManager.getMethod(
+                    "createContainerAsync", JSONObject.class, contentsManager, callback);
+            Method activate = containerManager.getMethod("activateContainer", container);
+            Method getById = containerManager.getMethod("getContainerById", int.class);
+            if (create.getReturnType() != Void.TYPE
+                    || activate.getReturnType() != Void.TYPE
+                    || !container.isAssignableFrom(getById.getReturnType())) {
+                blockers.add("La API pública de ContainerManager no coincide con el contrato fijado.");
+            }
+        } catch (ReflectiveOperationException | LinkageError missing) {
+            blockers.add("Falta la API Java real de Winlator (Application, ContainerManager, "
+                    + "ContentsManager o XServer); el submódulo fuente no cuenta como integración.");
+        }
     }
 
     private static void requireNative(List<String> blockers, File library, String label) {
