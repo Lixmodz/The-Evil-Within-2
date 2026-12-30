@@ -18,6 +18,10 @@ jobs:
         shell: bash
         run: bash scripts/patch-winlator-library-res-ids.sh
 
+      - name: Connect TEW2 direct touch camera to XServer
+        shell: bash
+        run: bash scripts/patch-winlator-tew2-camera-touch.sh
+
       - name: Patch TEW2 native graph to skip optional Steam Rust client
         shell: bash
         run: bash scripts/patch-winlator-native-graph.sh
