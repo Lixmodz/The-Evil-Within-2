@@ -109,13 +109,11 @@ public final class WinlatorProtonInstaller {
                 }
                 archive = new File(cache, "proton-wine-11.0-3-arm64ec.wcp.xz.part");
                 staging = new File(opt, "." + IDENTIFIER + ".staging");
-                if (backup == null) backup = new File(opt, "." + IDENTIFIER + ".backup");
-                deleteTree(staging);
-                if (backup.exists() && !target.exists()) {
-                    // Keep an invalid prior profile staged until the replacement passes validation.
-                } else {
+                if (backup == null) {
+                    backup = new File(opt, "." + IDENTIFIER + ".backup");
                     deleteTree(backup);
                 }
+                deleteTree(staging);
 
                 progress(callback, "Descargando Proton 11.0-3 compatible con Winlator…");
                 downloadVerified(archive, callback);
