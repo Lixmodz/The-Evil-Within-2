@@ -15,6 +15,12 @@ import java.util.ArrayList;
 /** Creates a TEW2 touch-control profile with a left movement stick and no right mouse stick. */
 public final class Tew2ControlsProfileInstaller {
     private static final String PROFILE_NAME = "The Evil Within 2";
+    private static void setBindings(JSONObject element, String... values) throws Exception {
+        JSONArray bindings = new JSONArray();
+        for (String value : values) bindings.put(value);
+        element.put("bindings", bindings);
+    }
+
     private Tew2ControlsProfileInstaller() {}
 
     public static int ensureProfile(Context context) throws Exception {
@@ -81,49 +87,79 @@ public final class Tew2ControlsProfileInstaller {
         }
 
         boolean leftMovementStick = false;
+        boolean rightCameraStick = false;
+        boolean nativeGamepadButtons = false;
         for (int i = elements.length() - 1; i >= 0; i--) {
             JSONObject element = elements.optJSONObject(i);
             if (element == null) continue;
             String type = element.optString("type", "");
             JSONArray bindings = element.optJSONArray("bindings");
-            boolean mouseStick = false;
-            boolean movementStick = false;
-            if (bindings != null) {
-                for (int j = 0; j < bindings.length(); j++) {
-                    String binding = bindings.optString(j, "");
-                    if (binding.startsWith("MOUSE_MOVE_")) mouseStick = true;
-                    if ("KEY_W".equals(binding) || "KEY_A".equals(binding)
-                            || "KEY_S".equals(binding) || "KEY_D".equals(binding)) {
-                        movementStick = true;
+            String text = element.optString("text", "").trim().toUpperCase(java.util.Locale.ROOT);
+
+            if ("STICK".equals(type) || "DYNAMIC_STICK".equals(type)) {
+                boolean mouseStick = false;
+                boolean movementStick = false;
+                if (bindings != null) {
+                    for (int j = 0; j < bindings.length(); j++) {
+                        String binding = bindings.optString(j, "");
+                        if (binding.startsWith("MOUSE_MOVE_")) mouseStick = true;
+                        if ("KEY_W".equals(binding) || "KEY_A".equals(binding)
+                                || "KEY_S".equals(binding) || "KEY_D".equals(binding)) {
+                            movementStick = true;
+                        }
                     }
                 }
-            }
-            if (("STICK".equals(type) || "DYNAMIC_STICK".equals(type)) && mouseStick) {
-                elements.remove(i);
-                continue;
-            } else if (("STICK".equals(type) || "DYNAMIC_STICK".equals(type))
-                    && movementStick) {
-                leftMovementStick = true;
-                element.put("customIconPath", new File(skinDir, "ic_stick_l3.png").getAbsolutePath());
+                if (movementStick) {
+                    setBindings(element, "GAMEPAD_LEFT_THUMB_UP", "GAMEPAD_LEFT_THUMB_RIGHT",
+                            "GAMEPAD_LEFT_THUMB_DOWN", "GAMEPAD_LEFT_THUMB_LEFT");
+                    leftMovementStick = true;
+                    element.put("customIconPath", new File(skinDir, "ic_stick_l3.png").getAbsolutePath());
+                } else if (mouseStick) {
+                    setBindings(element, "GAMEPAD_RIGHT_THUMB_UP", "GAMEPAD_RIGHT_THUMB_RIGHT",
+                            "GAMEPAD_RIGHT_THUMB_DOWN", "GAMEPAD_RIGHT_THUMB_LEFT");
+                    rightCameraStick = true;
+                    element.put("customIconPath", new File(skinDir, "ic_stick_l3.png").getAbsolutePath());
+                }
             } else if ("D_PAD".equals(type)) {
+                setBindings(element, "GAMEPAD_DPAD_UP", "GAMEPAD_DPAD_RIGHT",
+                        "GAMEPAD_DPAD_DOWN", "GAMEPAD_DPAD_LEFT");
                 element.put("customIconPath", new File(skinDir, "ic_dpad.png").getAbsolutePath());
             } else if ("BUTTON".equals(type)) {
-                String text = element.optString("text", "").trim().toUpperCase(java.util.Locale.ROOT);
+                String binding = null;
                 String skin = null;
-                if ("A".equals(text)) skin = "ic_btn_a.png";
-                else if ("B".equals(text)) skin = "ic_btn_b.png";
-                else if ("X".equals(text)) skin = "ic_btn_x.png";
-                else if ("Y".equals(text)) skin = "ic_btn_y.png";
-                else if ("L1".equals(text)) skin = "ic_btn_lb.png";
-                else if ("L2".equals(text)) skin = "ic_btn_lt.png";
-                else if ("R1".equals(text)) skin = "ic_btn_rb.png";
-                else if ("R2".equals(text)) skin = "ic_btn_rt.png";
+                if ("A".equals(text)) { binding = "GAMEPAD_BUTTON_A"; skin = "ic_btn_a.png"; }
+                else if ("B".equals(text)) { binding = "GAMEPAD_BUTTON_B"; skin = "ic_btn_b.png"; }
+                else if ("X".equals(text)) { binding = "GAMEPAD_BUTTON_X"; skin = "ic_btn_x.png"; }
+                else if ("Y".equals(text)) { binding = "GAMEPAD_BUTTON_Y"; skin = "ic_btn_y.png"; }
+                else if ("L1".equals(text)) { binding = "GAMEPAD_BUTTON_L1"; skin = "ic_btn_lb.png"; }
+                else if ("R1".equals(text)) { binding = "GAMEPAD_BUTTON_R1"; skin = "ic_btn_rb.png"; }
+                else if ("L2".equals(text)) { binding = "GAMEPAD_BUTTON_L2"; skin = "ic_btn_lt.png"; }
+                else if ("R2".equals(text)) { binding = "GAMEPAD_BUTTON_R2"; skin = "ic_btn_rt.png"; }
                 else if (bindings != null && bindings.length() > 0
-                        && "KEY_ESC".equals(bindings.optString(0, ""))) skin = "ic_btn_pause.png";
+                        && "KEY_ESC".equals(bindings.optString(0, ""))) {
+                    binding = "GAMEPAD_BUTTON_START";
+                    skin = "ic_btn_pause.png";
+                } else if (bindings != null && bindings.length() > 0
+                        && "KEY_V".equals(bindings.optString(0, ""))) {
+                    binding = "GAMEPAD_BUTTON_SELECT";
+                } else if (bindings != null && bindings.length() > 0
+                        && "KEY_SHIFT_L".equals(bindings.optString(0, ""))) {
+                    binding = "GAMEPAD_BUTTON_L3";
+                    skin = "ic_stick_l3.png";
+                } else if (bindings != null && bindings.length() > 0
+                        && "KEY_Y".equals(bindings.optString(0, ""))) {
+                    binding = "GAMEPAD_BUTTON_R3";
+                }
+                if (binding != null) {
+                    setBindings(element, binding);
+                    nativeGamepadButtons = true;
+                }
                 if (skin != null) element.put("customIconPath", new File(skinDir, skin).getAbsolutePath());
             }
         }
-        if (!leftMovementStick) throw new Exception("El perfil no conserva el stick izquierdo W/A/S/D.");
+        if (!leftMovementStick || !rightCameraStick || !nativeGamepadButtons) {
+            throw new Exception("El perfil TEW2 no contiene sticks y botones XInput nativos.");
+        }
         data.put("elements", elements);
         FileUtils.writeString(profileFile, data.toString());
         return target.id;
