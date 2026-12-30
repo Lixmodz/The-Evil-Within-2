@@ -23,13 +23,13 @@ The upstream project is a complete Android application, not a standalone Java li
 
 The TEW2 app remains a separate Android application module with its own manifest, Java activity, CMake file and Bionic runtime preparation. The pinned Winlator repository is currently a Git submodule used by CI source checks; its Java/Kotlin/native sources are **not yet compiled into the TEW2 APK**.
 
-The existing runtime coordinator installs Proton 11.0-3 ARM64EC, DXVK 2.6.1, FEXCore and the Bionic image filesystem. The prefix probe is diagnostic only. It does not launch the game or create an Android display, input, or audio session.
+The existing runtime coordinator installs Proton 11.0-7 ARM64EC, DXVK 2.6.1, FEXCore and the Bionic image filesystem. The prefix probe is diagnostic only. It does not launch the game or create an Android display, input, or audio session.
 
 ## Required integration sequence
 
 1. Keep the exclusive TEW2 folder validator in front of all installation and launch actions.
 2. Port or adapt the minimum upstream application foundation required by the display activity: Application initialization, resources/themes, container and environment classes, X connector/server, renderer views, JNI libraries, input controls, PulseAudio/ALSA, and guest launcher.
-3. Resolve Gradle plugin/dependency versions and native build requirements without replacing the pinned TEW2 Proton 11.0-3 ARM64EC, DXVK 2.6.1 or FEXCore runtime.
+3. Resolve Gradle plugin/dependency versions and native build requirements without replacing the pinned TEW2 Proton 11.0-7 ARM64EC, DXVK 2.6.1 or FEXCore runtime.
 4. Replace generic container/game selection with one fixed TEW2 launch configuration and the validated local game directory.
 5. Start XServer and audio components and wait for explicit readiness signals before constructing the Bionic Wine process environment. Never set `DISPLAY=:0` as a substitute for starting a server.
 6. Wire touch/controller input and surface lifecycle; route the fixed executable `TEW2.exe` through the configured Proton/FEX/DXVK environment.
@@ -53,7 +53,7 @@ The upstream Gradle/native configuration was inspected directly:
 - Upstream pins NDK `29.0.14206865`; this launcher workflow currently provisions NDK `27.2.12479018`. A native integration must deliberately align the toolchain rather than silently compiling against a different NDK.
 - The CMake project builds OpenXR, Adreno tools, ZeroFG, X connector, EGL/Vulkan renderers, shader headers via `glslangValidator`, and additional JNI libraries. It is not satisfied by copying one CMake target declaration.
 - Upstream requires additional Java/Kotlin dependencies, native sources, generated/bundled assets, and a minimum SDK of 28. The current launcher has a lower minimum SDK and its own namespace/manifest/resources.
-- Upstream Gradle also has pre-build download tasks for ImageFS, Proton, component tools, and Freedreno. Those defaults must not override this project's pinned Proton 11.0-3 ARM64EC, DXVK 2.6.1 and FEXCore configuration.
+- Upstream Gradle also has pre-build download tasks for ImageFS, Proton, component tools, and Freedreno. Those defaults must not override this project's pinned Proton 11.0-7 ARM64EC, DXVK 2.6.1 and FEXCore configuration.
 
 ## Integration decision
 
@@ -98,25 +98,25 @@ The next adapter must respect the actual Winlator persistence model:
 3. The fixed desktop entry must point only to the installed `TEW2.exe`, use the installed game directory as its working directory, and live only in the one TEW2 container's desktop directory. Reject a missing, stale, out-of-root, or non-TEW2 target immediately before launch.
 4. Construct the launch Intent internally with the resolved container ID, exact shortcut file path, and fixed shortcut name. Never accept those values from user input or expose a generic shortcut picker.
 5. Add idempotency tests: repeated preparation must reuse the same valid TEW2 container/shortcut rather than create duplicates; corrupted or partial state must fail closed and offer repair.
-6. The container profile's Wine identifier must resolve to the already-installed pinned Proton 11.0-3 ARM64EC. Do not let Winlator's default profile/download logic silently substitute another Proton build or generic Wine.
+6. The container profile's Wine identifier must resolve to the already-installed pinned Proton 11.0-7 ARM64EC. Do not let Winlator's default profile/download logic silently substitute another Proton build or generic Wine.
 7. Add CI tests for container metadata, desktop-entry target containment, fixed executable enforcement, and rejection of any shortcut whose canonical target is not the validated TEW2 installation.
 
 This audit establishes the upstream storage/launch contract only. It does not mean the TEW2 container factory or shortcut adapter has been implemented.
 
 
-## Critical Proton profile mismatch found in upstream defaults
+## Proton 11.0-7 fixed runtime
 
 The pinned Winlator 5.0 source declares `WineInfo.MAIN_WINE_VERSION` as Proton **11.0-7 ARM64EC**, while TEW2 pins Proton **11.0-3 ARM64EC**. Calling the container creator with the default Wine identifier would therefore select the wrong version.
 
-The source audit also confirmed a viable path for the pinned TEW2 version: `WineInfo.fromIdentifier()` parses explicit identifiers matching `proton-<version>-<subversion>-arm64ec`, and checks `ProtonPackageManager.isInstalled()`, which looks under `ImageFs` at `opt/<identifier>`. The existing TEW2 `BionicProtonLinker` creates and verifies the symlink `imagefs_bionic/opt/proton-11.0-3-arm64ec` to the verified package in `imagefs_shared/proton`.
+The source audit also confirmed a viable path for the pinned TEW2 version: `WineInfo.fromIdentifier()` parses explicit identifiers matching `proton-<version>-<subversion>-arm64ec`, and checks `ProtonPackageManager.isInstalled()`, which looks under `ImageFs` at `opt/<identifier>`. The existing TEW2 `BionicProtonLinker` creates and verifies the symlink `imagefs_bionic/opt/proton-11.0-7-arm64ec` to the verified package in `imagefs_shared/proton`.
 
 Required adapter behavior:
-- Explicitly set the fixed container's `wineVersion` to `proton-11.0-3-arm64ec`; never rely on the Winlator default `MAIN_WINE_VERSION`.
-- Before creating the container, verify that the `opt/proton-11.0-3-arm64ec` link resolves to the same canonical directory recorded by the TEW2 Proton installer, and that its profile, Wine executable and `prefixPack.txz` match the expected pinned package.
-- Verify that `WineInfo.fromIdentifier(context, contentsManager, "proton-11.0-3-arm64ec")` returns a non-empty path resolving to that exact canonical directory and reports ARM64EC.
+- Explicitly set the fixed container's `wineVersion` to `proton-11.0-7-arm64ec`; never rely on the Winlator default `MAIN_WINE_VERSION`.
+- Before creating the container, verify that the `opt/proton-11.0-7-arm64ec` link resolves to the same canonical directory recorded by the TEW2 Proton installer, and that its profile, Wine executable and `prefixPack.txz` match the expected pinned package.
+- Verify that `WineInfo.fromIdentifier(context, contentsManager, "proton-11.0-7-arm64ec")` returns a non-empty path resolving to that exact canonical directory and reports ARM64EC.
 - Ensure prefix extraction and common DLL extraction use that resolved profile. Fail closed if the result points to Proton 11.0-7, another version, or an unexpected path.
 
-This is a default-selection mismatch, not proof that Proton 11.0-3 is unusable with Winlator. The explicit identifier plus the verified `/opt` link provides the intended integration route, but the TEW2 container adapter and runtime verification are not implemented yet. Keep DXVK 2.6.1 and FEXCore 2611 pinned as well.
+This is a default-selection mismatch, not proof that Proton 11.0-7 is unusable with Winlator. The explicit identifier plus the verified `/opt` link provides the intended integration route, but the TEW2 container adapter and runtime verification are not implemented yet. Keep DXVK 2.6.1 and FEXCore 2611 pinned as well.
 
 
 ## Newly verified ImageFS root-path incompatibility
@@ -168,7 +168,7 @@ Do not create a Winlator container or launch its display activity until all of t
 3. Image-version metadata is produced by a verified compatible image-install procedure; no hand-written or guessed marker.
 4. The single TEW2 container is created through Winlator's own `ContainerManager` and prefix/container-pattern workflow.
 5. The game directory and prefix are placed under the container's actual HOME without being overwritten when `home/xuser` is activated as a symlink.
-6. Proton 11.0-3 ARM64EC resolves to the verified TEW2 package, and the launch environment is built from that exact container.
+6. Proton 11.0-7 ARM64EC resolves to the verified TEW2 package, and the launch environment is built from that exact container.
 7. A real XServer, Vulkan renderer, input path, and audio backend are started and verified before enabling JUGAR.
 
 This supersedes any earlier suggestion that changing only the root directory or creating a marker would complete the integration. The source-level investigation is complete enough to identify the blockers; runtime integration is not yet complete.
@@ -179,7 +179,7 @@ This supersedes any earlier suggestion that changing only the root directory or 
 The pinned engine's container factory and shortcut parser impose these additional constraints:
 
 - `ContainerManager.createContainerAsync(data, contentsManager, callback)` allocates the next `home/xuser-<id>`, loads the supplied JSON, sets its Wine version, and calls `extractContainerPatternFile`. That method resolves the selected Wine profile through `WineInfo.fromIdentifier`, extracts the version-specific container pattern when present, otherwise falls back to the exact Proton package's `prefixPack.txz`, then extracts the architecture-specific common DLLs.
-- The TEW2 integration must pass the exact identifier `proton-11.0-3-arm64ec`; it must verify the returned `WineInfo.path` resolves to the same canonical, hash-verified Proton package already staged for TEW2. It must not silently accept the engine's default Proton 11.0-7.
+- The TEW2 integration must pass the exact identifier `proton-11.0-7-arm64ec`; it must verify the returned `WineInfo.path` resolves to the same canonical, hash-verified Proton package already staged for TEW2. It must not silently accept the engine's default Proton 11.0-7.
 - The resulting container root is `home/xuser-<id>`. Its prefix and game files must live below that root. The engine's active `home/xuser` is only an alias to the selected container and can be replaced during activation.
 - `Container.getDesktopDir()` resolves to `.wine/drive_c/users/xuser/Desktop` inside that container. The engine's `Shortcut` parser reads the desktop entry's `Name` and `Exec`, derives its executable path from the `Exec` line, and obtains the container ID from the fixed desktop-file metadata.
 - The TEW2 launcher must create exactly one internal desktop entry with a fixed basename, fixed TEW2 display name, fixed working directory, and an `Exec` command targeting the validated installed `TEW2.exe`. It must validate the canonical executable path immediately before launch. No user-selected executable, shortcut import, game picker, or alternate title is permitted.
@@ -201,7 +201,7 @@ Do not describe the percentage as functional or promise an FPS gain until the re
 
 No undocumented TEW2 config variable is assumed. The PC configuration file is known, but a supported render-scale variable for this game has not been verified. Do not write speculative config keys.
 
-## Dedicated Winlator Proton 11.0-3 archive installer
+## Dedicated Winlator Proton 11.0-7 archive installer
 
 `WinlatorProtonInstaller` is separate from the existing Bionic `.wcp` installer.
 It consumes the Winlator/CMOD-compatible XZ TAR asset from the verified
@@ -210,7 +210,7 @@ It consumes the Winlator/CMOD-compatible XZ TAR asset from the verified
 - Asset: `proton-wine-11.0-3-arm64ec.wcp.xz`
 - Size: `107011560` bytes
 - SHA-256: `d272b48f69951fae7d7eaca02606216718ac826f7fcf298391b47aa6ee3f1cbc`
-- Destination: `files/imagefs/opt/proton-11.0-3-arm64ec`
+- Destination: `files/imagefs/opt/proton-11.0-7-arm64ec`
 
 The installer requires the real Winlator ImageFS marker version 26 and Android
 API 28+, downloads to a temporary file, verifies exact size and SHA-256,
@@ -232,7 +232,7 @@ The pinned Winlator-Ludashi 5.0 installer does not treat the base filesystem arc
 TEW2 now contains `WinlatorImageFsBaseInstaller`, which downloads the three pinned parts, verifies their individual sizes and combined SHA-256, extracts the Zstandard TAR into a staging directory with path/symlink containment checks, and validates the glibc base layout before atomically moving it to `files/imagefs`.
 
 **This is only the base ImageFS layer.** It intentionally writes `.tew2-winlator-imagefs-base-staged`, not `.winlator/.img_version`. The upstream installer also installs the OpenGL fallback, Wine package assets, graphics-driver assets and supporting components before it writes version 26. Until those required steps and native libraries are migrated and verified, `WinlatorContainerPreflight` must continue to block container creation and JUGAR. The current Bionic ImageFS remains separate and is not reused as glibc.
-The installer now also refuses to report an existing version-26 marker as complete unless the upstream Zink/OpenGL fallback library set and both the upstream Proton 11.0-7 base package and TEW2's fixed Proton 11.0-3 ARM64EC package are present. This is a consistency check only; it does not install missing components or create the marker.
+The installer now also refuses to report an existing version-26 marker as complete unless the upstream Zink/OpenGL fallback library set and both the upstream Proton 11.0-7 base package and TEW2's fixed Proton 11.0-7 ARM64EC package are present. This is a consistency check only; it does not install missing components or create the marker.
 
 ## ImageFS staging data-preservation guard
 
@@ -246,37 +246,37 @@ or replacing it. This remains a base-only state: it does not enable
 ContainerManager or JUGAR. An unrecognized ImageFS must be backed up or
 migrated deliberately; the launcher will not erase it automatically.
 
-## Proton 11.0-3 registration mismatch — newly verified blocker
+## Proton 11.0-7 registration mismatch — newly verified blocker
 
-A direct read of the pinned engine sources found that placing the TEW2 Proton archive under `imagefs/opt/proton-11.0-3-arm64ec` is not sufficient to make the container use it:
+A direct read of the pinned engine sources found that placing the TEW2 Proton archive under `imagefs/opt/proton-11.0-7-arm64ec` is not sufficient to make the container use it:
 
-- `ProtonPackageManager.PACKAGES` registers Proton 11.0-7 ARM64EC and older packages, but does not register `proton-11.0-3-arm64ec`.
+- `ProtonPackageManager.PACKAGES` registers Proton 11.0-7 ARM64EC and older packages, but does not register `proton-11.0-7-arm64ec`.
 - `ProtonPackageManager.isInstalled(context, identifier)` only accepts identifiers present in that package registry and checks their corresponding `opt/<identifier>` directory.
 - `WineInfo.fromIdentifier(...)` first recognizes the engine's main profile, then checks the bundled `wine_entries` and package manager. If the requested identifier is not recognized, its final fallback constructs the engine's main Wine profile.
 - In this pinned revision, `WineInfo.MAIN_WINE_VERSION` and `ProtonPackageManager.DEFAULT_IDENTIFIER` both point to `proton-11.0-7-arm64ec`; the bundled resource list also includes 11.0-7, not 11.0-3.
 
-Therefore, an unmodified `ContainerManager` can silently resolve a requested 11.0-3 identifier to the default 11.0-7 profile even when the 11.0-3 files exist. The current TEW2 WCP installer does not patch the engine registry, and the engine is not yet compiled into the TEW2 APK.
+Therefore, an unmodified `ContainerManager` can silently resolve a requested 11.0-7 identifier to the default 11.0-7 profile even when the 11.0-3 files exist. The current TEW2 WCP installer does not patch the engine registry, and the engine is not yet compiled into the TEW2 APK.
 
 ### Required fix before container creation
 
-1. Add an explicit TEW2-only Wine profile registration/resolver for `proton-11.0-3-arm64ec`, or maintain a small documented patch to the pinned engine's `ProtonPackageManager` and `WineInfo`.
-2. Verify the returned `WineInfo.identifier()` is exactly `proton-11.0-3-arm64ec`, its canonical `path` equals the hash-verified TEW2 package directory, and its `bin/wine` is executable.
+1. Add an explicit TEW2-only Wine profile registration/resolver for `proton-11.0-7-arm64ec`, or maintain a small documented patch to the pinned engine's `ProtonPackageManager` and `WineInfo`.
+2. Verify the returned `WineInfo.identifier()` is exactly `proton-11.0-7-arm64ec`, its canonical `path` equals the hash-verified TEW2 package directory, and its `bin/wine` is executable.
 3. Ensure the container's config stores that exact identifier and that prefix/container-pattern extraction uses the same package.
 4. Add a regression test proving that a missing or unknown identifier fails closed instead of silently falling back to 11.0-7.
 
-Until this resolver is integrated and tested, do not create the TEW2 container and keep JUGAR disabled. This is a verified source-level mismatch, not a claim that Proton 11.0-3 itself is incompatible.
+Until this resolver is integrated and tested, do not create the TEW2 container and keep JUGAR disabled. This is a verified source-level mismatch, not a claim that Proton 11.0-7 itself is incompatible.
 
 ## TEW2 fixed Proton profile resolver
 
-Added `WinlatorProtonProfile` as a fail-closed resolver for the TEW2 runtime. It does not ask Winlator's `WineInfo.fromIdentifier()` to resolve an arbitrary string and does not accept its default profile. It checks the one literal identifier `proton-11.0-3-arm64ec`, canonical containment under `imagefs/opt`, canonical containment of `bin/wine` under that package, and executable permission. `WinlatorContainerPreflight` now calls this resolver before any container work.
+Added `WinlatorProtonProfile` as a fail-closed resolver for the TEW2 runtime. It does not ask Winlator's `WineInfo.fromIdentifier()` to resolve an arbitrary string and does not accept its default profile. It checks the one literal identifier `proton-11.0-7-arm64ec`, canonical containment under `imagefs/opt`, canonical containment of `bin/wine` under that package, and executable permission. `WinlatorContainerPreflight` now calls this resolver before any container work.
 
 This closes the app-side ambiguity at preflight, but it is not yet the engine integration: the pinned upstream `ProtonPackageManager` registry and `WineInfo` default remain 11.0-7, and the Winlator engine is not yet compiled into the TEW2 APK. The eventual ContainerManager adapter must pass the verified package path/profile explicitly and verify the resulting container config and shortcut use the same identifier. Until that adapter exists, container creation and JUGAR remain blocked.
 
 ## Pinned engine patch for TEW2 Proton resolution
 
-A source patch is now stored at `patches/winlator-tew2-proton-11.0-3.patch`. It adds a dedicated `WineInfo.fromIdentifier()` branch for the exact TEW2 identifier. The branch resolves only `imagefs/opt/proton-11.0-3-arm64ec`, checks canonical path containment and executable `bin/wine`, and returns an empty path for a missing/invalid package. It deliberately does not fall through to the engine's default Proton 11.0-7.
+A source patch is now stored at `patches/winlator-tew2-proton-11.0-3.patch`. It adds a dedicated `WineInfo.fromIdentifier()` branch for the exact TEW2 identifier. The branch resolves only `imagefs/opt/proton-11.0-7-arm64ec`, checks canonical path containment and executable `bin/wine`, and returns an empty path for a missing/invalid package. It deliberately does not fall through to the engine's default Proton 11.0-7.
 
-The patch is a migration artifact for the pinned upstream submodule; it is not automatically applied to the current APK, because the Winlator engine is not yet compiled into the TEW2 app. Before engine integration, CI must verify that the patch applies cleanly to the pinned commit. When integration begins, the build must apply this patch to the checked-out engine source and add a runtime assertion that the created container's `wineVersion` and resolved `WineInfo.identifier()` both equal `proton-11.0-3-arm64ec`.
+The patch is a migration artifact for the pinned upstream submodule; it is not automatically applied to the current APK, because the Winlator engine is not yet compiled into the TEW2 app. Before engine integration, CI must verify that the patch applies cleanly to the pinned commit. When integration begins, the build must apply this patch to the checked-out engine source and add a runtime assertion that the created container's `wineVersion` and resolved `WineInfo.identifier()` both equal `proton-11.0-7-arm64ec`.
 
 
 ## Upstream 5.1 review — migration remains pinned to 5.0 for now
@@ -312,7 +312,7 @@ The source has both interactive and silent entry points; both use the same core 
 ### Consequences for the next migration commit
 
 - The existing TEW2 three-part Zstandard archive is the full root filesystem archive, but extracting it alone is not equivalent to the upstream silent installer.
-- The current TEW2 Proton 11.0-3 installer is a separate profile installation. It does not replace the upstream Wine resource set and does not register itself in `ProtonPackageManager`.
+- The current TEW2 Proton 11.0-7 installer is a separate profile installation. It does not replace the upstream Wine resource set and does not register itself in `ProtonPackageManager`.
 - The engine's default Proton 11.0-7 package is installed from its own `wine_entries` assets. Keep the TEW2 11.0-3 package as an additional fixed profile and apply the dedicated resolver patch; do not relabel 11.0-7 as 11.0-3.
 - Zink fallback and driver installation depend on upstream Java classes, resources, asset payloads and native support. Copying only their manager classes without their resource arrays and assets cannot complete installation.
 - Before implementing the migration, inventory the exact `wine_entries` and graphics-driver resource arrays plus the referenced asset files at the pinned commit. Then port the smallest complete installer dependency set and test every required file before writing version 26.
@@ -323,7 +323,7 @@ This section is a source audit of the upstream installer sequence. It does not a
 
 ## Pinned 5.0 resource and asset inventory
 
-The pinned upstream `arrays.xml` defines exactly one bundled Wine entry: `proton-11.0-7-arm64ec`. Its wrapper graphics-driver array contains `System` and `turnip27.0.0`. The TEW2 integration must preserve that upstream baseline and install the fixed Proton 11.0-3 profile as an additional, separately verified profile.
+The pinned upstream `arrays.xml` defines exactly one bundled Wine entry: `proton-11.0-7-arm64ec`. Its wrapper graphics-driver array contains `System` and `turnip27.0.0`. The TEW2 integration must preserve that upstream baseline and install the fixed Proton 11.0-7 profile as an additional, separately verified profile.
 
 Relevant tracked upstream assets at the pinned commit include:
 
@@ -338,7 +338,7 @@ The full `imagefs.tar.zst` is not tracked in the source tree: upstream's Gradle 
 
 ### Important upstream manifest discrepancy
 
-The pinned upstream Gradle `downloadProton` task declares `proton-11.0-7-arm64ec.tar.zst` as 108,427,229 bytes with SHA-256 `c66a0cc66f9010576d9453c502d2e8e0d80c7d35766a9e6e46ed1baccbd59bb3`. The separate `ProtonPackageManager` registry declares the same identifier/archive family as 108,435,031 bytes with SHA-256 `c73d8280ddcae2818e7c8a8af5799ae32ec1d694e0ba11fb4f474c0121cda44a`. These are conflicting manifests and must not be mixed. The TEW2 migration should use the Gradle asset's exact verified bytes if reproducing the upstream `wine_entries` installation path, or keep the separately pinned Proton 11.0-3 package on its own independent size/hash contract. Do not silently substitute one manifest for the other.
+The pinned upstream Gradle `downloadProton` task declares `proton-11.0-7-arm64ec.tar.zst` as 108,427,229 bytes with SHA-256 `c66a0cc66f9010576d9453c502d2e8e0d80c7d35766a9e6e46ed1baccbd59bb3`. The separate `ProtonPackageManager` registry declares the same identifier/archive family as 108,435,031 bytes with SHA-256 `c73d8280ddcae2818e7c8a8af5799ae32ec1d694e0ba11fb4f474c0121cda44a`. These are conflicting manifests and must not be mixed. The TEW2 migration should use the Gradle asset's exact verified bytes if reproducing the upstream `wine_entries` installation path, or keep the separately pinned Proton 11.0-7 package on its own independent size/hash contract. Do not silently substitute one manifest for the other.
 
 The tracked asset inventory and manifests were read from the pinned upstream commit. This is an audit only; the TEW2 APK still does not include the upstream asset manager/resource set, and no ImageFS version marker or playable container is enabled by this documentation change.
 
@@ -347,13 +347,13 @@ The tracked asset inventory and manifests were read from the pinned upstream com
 - Actions run #202 (commit `f82317e40925770eaab7cccc3cd308e3b88ec66f`) completed successfully. The TEW2 app compiles with the Winlator glibc base installer invoked after the pinned Bionic runtime package stage.
 - The base installer only downloads, verifies, safely extracts and stages the pinned ImageFS archive. It intentionally does not write `.winlator/.img_version`, create a container, or claim a complete Winlator installation.
 - The 14 ARM64 helper shared libraries are packaged in the APK under `jniLibs/arm64-v8a`; this is not equivalent to installing the guest Wine/driver components or compiling the Winlator engine.
-- The pinned upstream `arrays.xml` declares only `proton-11.0-7-arm64ec` as its built-in Wine entry. TEW2 must therefore add and resolve its own explicit `proton-11.0-3-arm64ec` profile in the contents/profile layer; simply copying the upstream array or accepting its default would violate the TEW2 runtime pin.
+- The pinned upstream `arrays.xml` declares only `proton-11.0-7-arm64ec` as its built-in Wine entry. TEW2 must therefore add and resolve its own explicit `proton-11.0-7-arm64ec` profile in the contents/profile layer; simply copying the upstream array or accepting its default would violate the TEW2 runtime pin.
 - The upstream ImageFS completion sequence installs Wine entries, graphics-driver entries and fallback components before creating version 26 metadata. The base-only TEW2 stage is not allowed to create that marker.
 
 ### Next implementation gate
 
 Before attempting a container adapter, inventory and port the smallest complete contents/profile/imagefs installation path that:
-1. Registers the pinned TEW2 Proton 11.0-3 ARM64EC profile without silently selecting 11.0-7.
+1. Registers the pinned TEW2 Proton 11.0-7 ARM64EC profile without silently selecting 11.0-7.
 2. Installs/validates required guest utilities and graphics fallback components from the pinned upstream manifests.
 3. Preserves the existing ImageFS and HOME on interruption, with staging/rollback.
 4. Produces version metadata only through a fully validated installation sequence.
@@ -369,7 +369,7 @@ historical. The current branch has since added the following source-level
 integration:
 
 1. A non-destructive ImageFS completion installer. It verifies the staged
-   base marker and Proton 11.0-3 profile, installs the pinned Zink fallback,
+   base marker and Proton 11.0-7 profile, installs the pinned Zink fallback,
    available Adrenotools drivers and the declared Wine resource entry, creates
    the SDL2 link, re-verifies Proton, and writes version 26 only after success.
    It does not call the upstream root-clearing installer.
