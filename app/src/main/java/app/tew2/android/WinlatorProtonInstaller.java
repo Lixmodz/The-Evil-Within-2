@@ -77,11 +77,15 @@ public final class WinlatorProtonInstaller {
                     throw new Exception("Se requiere el ImageFS glibc completo o la base Winlator 5.0 verificada; no se instalará Proton en una ruta no reconocida.");
                 }
 
-                File opt = new File(imageRoot, "opt");
+                File canonicalImageRoot = imageRoot.getCanonicalFile();
+                File opt = new File(canonicalImageRoot, "opt").getCanonicalFile();
+                if (!opt.toPath().startsWith(canonicalImageRoot.toPath()) || opt.equals(canonicalImageRoot)) {
+                    throw new Exception("La carpeta imagefs/opt sale de la raíz privada de ImageFS.");
+                }
                 if (!opt.isDirectory() && !opt.mkdirs()) {
                     throw new Exception("No se pudo crear imagefs/opt.");
                 }
-                File target = new File(opt, IDENTIFIER);
+                File target = new File(opt, IDENTIFIER).getCanonicalFile();
                 File wine = new File(target, "bin/wine");
                 if (wine.isFile()) {
                     finish(callback, new Result(true, "Proton 11.0-3 ARM64EC ya está instalado en ImageFS.", target));
