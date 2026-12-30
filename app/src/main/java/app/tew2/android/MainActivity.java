@@ -12,6 +12,8 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -58,95 +60,107 @@ public class MainActivity extends Activity {
     private void buildShell() {
         LinearLayout shell = new LinearLayout(this);
         shell.setOrientation(LinearLayout.VERTICAL);
-        shell.setBackgroundColor(background);
-        shell.setPadding(20, 16, 20, 10);
+        shell.setPadding(18, 12, 18, 10);
+        try { shell.setBackgroundResource(R.drawable.launcher_background); }
+        catch (Exception ignored) { shell.setBackgroundColor(background); }
 
-        TextView title = new TextView(this);
-        title.setText("THE EVIL WITHIN 2");
-        title.setTextColor(0xFFE5EDF5);
-        title.setTextSize(24);
-        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        Button settings = navButton("⚙");
+        settings.setTextSize(21);
+        settings.setTextColor(0xFFE6D6B8);
+        settings.setOnClickListener(v -> showSettings());
+        header.addView(settings, new LinearLayout.LayoutParams(52, 48));
+        LinearLayout heading = new LinearLayout(this);
+        heading.setOrientation(LinearLayout.VERTICAL);
+        heading.setGravity(Gravity.CENTER);
+        TextView title = text("THE EVIL WITHIN 2", 21, 0xFFF1F1F4, true);
         title.setGravity(Gravity.CENTER);
-        shell.addView(title, new LinearLayout.LayoutParams(-1, 54));
-
-        TextView subtitle = new TextView(this);
-        subtitle.setText("ANDROID  •  ARM64");
-        subtitle.setTextColor(0xFFAAAAAA);
-        subtitle.setTextSize(11);
+        heading.addView(title, matchWrap());
+        TextView subtitle = text("ANDROID · ARM64", 10, 0xFF9CA8B8, true);
         subtitle.setGravity(Gravity.CENTER);
-        shell.addView(subtitle, new LinearLayout.LayoutParams(-1, 26));
+        heading.addView(subtitle, matchWrap());
+        header.addView(heading, new LinearLayout.LayoutParams(0, -2, 1f));
+        View spacer = new View(this);
+        header.addView(spacer, new LinearLayout.LayoutParams(52, 1));
+        shell.addView(header, new LinearLayout.LayoutParams(-1, 58));
 
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.addView(content);
-        shell.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
-
-        LinearLayout nav = new LinearLayout(this);
-        nav.setOrientation(LinearLayout.HORIZONTAL);
-        nav.setGravity(Gravity.CENTER);
-        nav.setPadding(0, 8, 0, 0);
-        homeTab = navButton("INICIO");
-        settingsTab = navButton("CONFIGURACIÓN");
-        nav.addView(homeTab, new LinearLayout.LayoutParams(0, 54, 1f));
-        nav.addView(settingsTab, new LinearLayout.LayoutParams(0, 54, 1f));
-        homeTab.setOnClickListener(v -> showHome());
-        settingsTab.setOnClickListener(v -> showSettings());
-        shell.addView(nav, new LinearLayout.LayoutParams(-1, 62));
+        content.setGravity(Gravity.CENTER);
+        shell.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
         setContentView(shell);
     }
 
     private void showHome() {
         content.removeAllViews();
-        setTabState(true);
-        addHeading("Biblioteca");
-        LinearLayout gameCard = card();
-        TextView gameTitle = text("THE EVIL WITHIN 2", 18, gold, true);
-        gameCard.addView(gameTitle);
-        folderName = text(gameFolder == null ? "Ninguna carpeta seleccionada" : "Comprobando carpeta…", 14, Color.WHITE, true);
-        folderName.setPadding(0, 12, 0, 5);
-        gameCard.addView(folderName);
-        folderDetails = text("Selecciona la carpeta principal donde está TEW2.exe.", 12, 0xFFB7B7B7, false);
-        gameCard.addView(folderDetails);
-        Button choose = actionButton("SELECCIONAR CARPETA DEL JUEGO");
-        choose.setTextColor(0xFFE5EDF5);
+        LinearLayout layout = new LinearLayout(this);
+        layout.setOrientation(LinearLayout.HORIZONTAL);
+        layout.setGravity(Gravity.CENTER);
+        layout.setPadding(4, 8, 4, 8);
+
+        LinearLayout artwork = card();
+        artwork.setGravity(Gravity.CENTER);
+        ImageView cover = new ImageView(this);
+        cover.setImageResource(R.drawable.tew2_cover);
+        cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        artwork.addView(cover, new LinearLayout.LayoutParams(-1, 0, 1f));
+        TextView platform = text("THE EVIL WITHIN 2  ·  2017", 11, 0xFFE0D3BE, true);
+        platform.setGravity(Gravity.CENTER);
+        platform.setPadding(0, 10, 0, 2);
+        artwork.addView(platform, matchWrap());
+        TextView state = text(validGameFolder ? "JUEGO RECONOCIDO" : "SELECCIONA EL JUEGO", 10,
+                validGameFolder ? 0xFF9ED6B1 : 0xFFC7B4A1, true);
+        state.setGravity(Gravity.CENTER);
+        artwork.addView(state, matchWrap());
+        layout.addView(artwork, new LinearLayout.LayoutParams(0, -1, 0.92f));
+
+        LinearLayout launchPanel = card();
+        launchPanel.setGravity(Gravity.CENTER_VERTICAL);
+        TextView panelTitle = text("Configuración de lanzamiento", 18, 0xFFF1F1F4, true);
+        launchPanel.addView(panelTitle, matchWrap());
+        TextView description = text("Selecciona la carpeta original del juego para preparar el inicio.", 12, 0xFFB7C0CC, false);
+        description.setPadding(0, 6, 0, 12);
+        launchPanel.addView(description, matchWrap());
+
+        folderName = text(gameFolder == null ? "Ninguna carpeta seleccionada" : "Comprobando carpeta…", 13, Color.WHITE, true);
+        folderName.setPadding(0, 6, 0, 4);
+        launchPanel.addView(folderName, matchWrap());
+        folderDetails = text("La carpeta debe contener TEW2.exe y los archivos originales de The Evil Within 2.", 11, 0xFFADB8C6, false);
+        launchPanel.addView(folderDetails, matchWrap());
+
+        Button choose = actionButton("SELECCIONAR CARPETA");
+        choose.setTextColor(0xFFE7EAF0);
         choose.setBackground(folderButtonBackground());
-        choose.setGravity(Gravity.CENTER);
         choose.setOnClickListener(v -> chooseGameFolder());
-        LinearLayout.LayoutParams chooseLp = new LinearLayout.LayoutParams(-2, 52);
-        chooseLp.gravity = Gravity.START;
-        chooseLp.topMargin = 14;
-        gameCard.addView(choose, chooseLp);
-        content.addView(gameCard, matchWrap());
+        LinearLayout.LayoutParams chooseLp = new LinearLayout.LayoutParams(-1, 48);
+        chooseLp.topMargin = 12;
+        launchPanel.addView(choose, chooseLp);
 
-        LinearLayout runtimeCard = card();
-        runtimeDetails = text("Runtime fijo: Proton 11.0-7 ARM64EC · DXVK 2.6.1 · FEXCore\nSe preparará automáticamente al reconocer el juego.", 12, 0xFFB7B7B7, false);
-        runtimeCard.addView(runtimeDetails);
-        content.addView(runtimeCard, matchWrap());
+        runtimeDetails = text("", 1, Color.TRANSPARENT, false);
+        launchPanel.addView(runtimeDetails, new LinearLayout.LayoutParams(1, 1));
 
-        playButton = actionButton("▶  JUGAR");
-        // The first real XServer launch is the test that validates Wine, Vulkan,
-        // audio and controls together. Static preparation must not deadlock it.
+        playButton = actionButton("INICIAR JUEGO");
+        playButton.setTextSize(15);
+        playButton.setTextColor(0xFFFFE9B5);
+        playButton.setBackground(buttonBackground());
         boolean canAttemptLaunch = preparedGameDirectory != null && preparedGameDirectory.isDirectory();
         playButton.setEnabled(canAttemptLaunch);
-        playButton.setAlpha(canAttemptLaunch ? 1.0f : 0.45f);
+        playButton.setAlpha(canAttemptLaunch ? 1.0f : 0.42f);
         playButton.setOnClickListener(v -> {
             WinlatorTew2Launcher.Result launch =
                     WinlatorTew2Launcher.launch(this, preparedGameDirectory);
             if (!launch.started) {
                 new AlertDialog.Builder(this).setMessage(launch.message)
                         .setPositiveButton("ACEPTAR", null).show();
-            } else if (runtimeDetails != null) {
-                runtimeDetails.setText(launch.message
-                        + "\nEl inicio se envió a XServer; todavía falta validar gameplay real.");
             }
         });
-        content.addView(playButton, matchWrap());
-        TextView hint = text("JUGAR se habilita al completar la preparación estática. El primer inicio comprobará XServer, Wine, Vulkan, audio y controles en el dispositivo.", 11, 0xFF888888, false);
-        hint.setGravity(Gravity.CENTER);
-        hint.setPadding(8, 10, 8, 10);
-        content.addView(hint, matchWrap());
+        LinearLayout.LayoutParams playLp = new LinearLayout.LayoutParams(-1, 58);
+        playLp.topMargin = 16;
+        launchPanel.addView(playButton, playLp);
+        layout.addView(launchPanel, new LinearLayout.LayoutParams(0, -1, 1.08f));
+        content.addView(layout, new LinearLayout.LayoutParams(-1, -1));
     }
 
     private void showSettings() {
@@ -521,9 +535,9 @@ public class MainActivity extends Activity {
 
     private GradientDrawable buttonBackground() {
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.rgb(48, 42, 28));
+        bg.setColor(Color.rgb(88, 62, 25));
         bg.setCornerRadius(13);
-        bg.setStroke(2, Color.rgb(190, 145, 48));
+        bg.setStroke(2, Color.rgb(225, 180, 82));
         return bg;
     }
 
