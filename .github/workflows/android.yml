@@ -18,6 +18,10 @@ jobs:
         shell: bash
         run: bash scripts/patch-winlator-library-res-ids.sh
 
+      - name: Patch TEW2 native graph to skip optional Steam Rust client
+        shell: bash
+        run: bash scripts/patch-winlator-native-graph.sh
+
       - name: Verify pinned Winlator runtime asset inventory
         shell: bash
         run: bash scripts/verify-winlator-assets.sh
