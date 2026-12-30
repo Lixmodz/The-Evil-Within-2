@@ -36,7 +36,7 @@ verify_asset() {
 verify_asset "alsa.tzst" 733182 "a26694b5fa88339be3b19e9ac0dce30a55e82f49"
 verify_asset "container_pattern_common.tzst" 40450609 "2286052b730ba47ab5849d40c23d195a3e4d78b4"
 verify_asset "input_dlls.tzst" 514355 "f550769c736233995ed876192707544eca9b5ef7"
-verify_asset "layers.tzst" 4447187 "9d57736d798be5acbd8f9c88f37615281805269"
+verify_asset "layers.tzst" 4447187 "9d57736d798be5acbd8f9c88f37615281805269f"
 verify_asset "pulseaudio.tzst" 1453965 "32f5052017a4d9a50cbd8769dfded80985d60a9f"
 verify_asset "graphics_driver/opengl_zink.tzst" 17499538 "613eef5e5aeafb98033e91e0c5c0227f51b73e01"
 verify_asset "graphics_driver/adrenotools-turnip27.0.0.tzst" 2638783 "ec1c276fbed3c947d99593252a584a9256404d7a"
