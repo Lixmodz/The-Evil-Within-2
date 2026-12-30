@@ -82,9 +82,18 @@ public final class WinlatorTew2ContainerFactory {
             }
         }
 
-        // Do not run GPUInformation here. Ludashi probes inside XServer at
-        // launch and does not block container creation when that probe is Unknown.
-        return "vulkanVersion=1.3;version=" + configDriverId
+        // Preserve the selected package's Vulkan API major/minor. XServer performs
+        // the real runtime probe and applies the same AdrenoTools package at launch.
+        String vulkanVersion = "1.3";
+        if (!"System".equalsIgnoreCase(driverId)) {
+            AdrenotoolsManager manager = new AdrenotoolsManager(context);
+            String packageVersion = manager.getDriverVersion(driverId);
+            if (packageVersion != null && packageVersion.matches("[0-9]+\\.[0-9]+\\.[0-9]+")) {
+                String[] parts = packageVersion.split("\\.");
+                vulkanVersion = parts[0] + "." + parts[1];
+            }
+        }
+        return "vulkanVersion=" + vulkanVersion + ";version=" + configDriverId
                 + ";blacklistedExtensions=;maxDeviceMemory=0;presentMode=mailbox;syncFrame=0"
                 + ";disablePresentWait=0;resourceType=auto;bcnEmulation=auto"
                 + ";bcnEmulationType=compute;bcnEmulationCache=0;gpuName=Device";
