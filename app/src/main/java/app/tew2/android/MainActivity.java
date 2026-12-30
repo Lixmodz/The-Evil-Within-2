@@ -119,8 +119,11 @@ public class MainActivity extends Activity {
         content.addView(runtimeCard, matchWrap());
 
         playButton = actionButton("▶  JUGAR");
-        playButton.setEnabled(false);
-        playButton.setAlpha(0.45f);
+        // The first real XServer launch is the test that validates Wine, Vulkan,
+        // audio and controls together. Static preparation must not deadlock it.
+        boolean canAttemptLaunch = preparedGameDirectory != null && preparedGameDirectory.isDirectory();
+        playButton.setEnabled(canAttemptLaunch);
+        playButton.setAlpha(canAttemptLaunch ? 1.0f : 0.45f);
         playButton.setOnClickListener(v -> {
             WinlatorTew2Launcher.Result launch =
                     WinlatorTew2Launcher.launch(this, preparedGameDirectory);
@@ -133,7 +136,7 @@ public class MainActivity extends Activity {
             }
         });
         content.addView(playButton, matchWrap());
-        TextView hint = text("JUGAR seguirá bloqueado hasta validar XServer, renderer Vulkan, audio, controles táctiles y arranque real.", 11, 0xFF888888, false);
+        TextView hint = text("JUGAR se habilita al completar la preparación estática. El primer inicio comprobará XServer, Wine, Vulkan, audio y controles en el dispositivo.", 11, 0xFF888888, false);
         hint.setGravity(Gravity.CENTER);
         hint.setPadding(8, 10, 8, 10);
         content.addView(hint, matchWrap());
@@ -359,10 +362,10 @@ public class MainActivity extends Activity {
                                             if (ready) {
                                                 preparedGameDirectory = gameDirectory;
                                                 if (playButton != null) {
-                                                    // Keep JUGAR locked until XServer, renderer,
-                                                    // audio and controls pass on-device validation.
-                                                    playButton.setEnabled(false);
-                                                    playButton.setAlpha(0.45f);
+                                                    // Allow the first real launch attempt after all static
+                                                    // preparation checks pass; gameplay validation follows.
+                                                    playButton.setEnabled(true);
+                                                    playButton.setAlpha(1.0f);
                                                 }
                                             }
                                             if (runtimeDetails != null) {
