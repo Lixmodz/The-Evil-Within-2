@@ -84,6 +84,10 @@ public final class DxvkInstaller {
         if (!x64.mkdirs() && !x64.isDirectory()) throw new Exception("No se pudo crear la carpeta x64.");
         Set<String> extracted = new HashSet<>();
         long extractedBytes = 0;
+        int archiveEntries = 0;
+        int architectureEntries = 0;
+        int dllEntries = 0;
+        StringBuilder diagnosticPaths = new StringBuilder();
         report(callback, "Descarga DXVK recibida. Extrayendo bibliotecas x64…");
         try (InputStream raw = new BufferedInputStream(new FileInputStream(archive));
              InputStream gzip = new ZstdCompressorInputStream(raw);
@@ -91,8 +95,15 @@ public final class DxvkInstaller {
             TarArchiveEntry entry;
             byte[] buffer = new byte[32768];
             while ((entry = tar.getNextTarEntry()) != null) {
+                archiveEntries++;
                 if (!tar.canReadEntryData(entry) || !entry.isFile()) continue;
                 String path = entry.getName().replace('\\', '/');
+                String lowerPath = path.toLowerCase(Locale.US);
+                if ((lowerPath.endsWith("d3d11.dll") || lowerPath.endsWith("dxgi.dll")
+                        || lowerPath.contains("x64") || lowerPath.contains("x86_64"))
+                        && diagnosticPaths.length() < 1800) {
+                    diagnosticPaths.append(path).append(" [").append(entry.getSize()).append(" bytes]; ");
+                }
                 String[] parts = path.split("/");
                 int archIndex = -1;
                 for (int i = 0; i < parts.length - 1; i++) {
@@ -107,8 +118,10 @@ public final class DxvkInstaller {
                 // folder (for example x64/dlls/). Match the architecture segment anywhere
                 // in the path and identify DLLs by their final path component.
                 if (archIndex < 0) continue;
+                architectureEntries++;
                 String originalName = parts[parts.length - 1];
                 if (!originalName.toLowerCase(Locale.US).endsWith(".dll")) continue;
+                dllEntries++;
                 String lowerName = originalName.toLowerCase(Locale.US);
                 // Keep required DLL names canonical regardless of archive path/case.
                 String filename = (lowerName.equals("d3d11.dll") || lowerName.equals("dxgi.dll"))
@@ -126,7 +139,9 @@ public final class DxvkInstaller {
             }
         }
         if (!new File(x64, "d3d11.dll").isFile() || !new File(x64, "dxgi.dll").isFile()) {
-            throw new Exception("El archivo no contiene las bibliotecas x64 d3d11.dll y dxgi.dll requeridas.");
+            throw new Exception("DXVK diagnóstico: entradas=" + archiveEntries
+                    + ", rutasArquitectura=" + architectureEntries + ", DLLx64=" + dllEntries
+                    + ", nombresDetectados=[" + extracted + "], rutas=[" + diagnosticPaths + "]");
         }
 
         JSONObject profile = new JSONObject();
