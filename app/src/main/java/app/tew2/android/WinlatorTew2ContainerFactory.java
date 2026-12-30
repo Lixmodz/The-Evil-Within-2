@@ -70,7 +70,7 @@ public final class WinlatorTew2ContainerFactory {
                 WineInfo wineInfo = WineInfo.fromIdentifier(app, contents, identifier);
                 if (wineInfo.path == null || wineInfo.path.isEmpty()
                         || !new File(wineInfo.path).getCanonicalFile().equals(proton.packageDirectory)) {
-                    throw new Exception("Winlator no reconoce Proton 11.0-3 ARM64EC como runtime instalado.");
+                    throw new Exception("Winlator no reconoce Proton 11.0-7 ARM64EC como runtime instalado.");
                 }
 
                 ContainerManager manager = new ContainerManager(app);
@@ -138,7 +138,7 @@ public final class WinlatorTew2ContainerFactory {
         File home = new File(imageRoot, "home");
         File root = new File(home, "xuser-" + container.id);
         return new Result(true,
-                "Contenedor TEW2 creado y activado con Proton 11.0-3 ARM64EC.",
+                "Contenedor TEW2 creado y activado con Proton 11.0-7 ARM64EC.",
                 container.id, root, new File(home, "xuser"));
     }
 
