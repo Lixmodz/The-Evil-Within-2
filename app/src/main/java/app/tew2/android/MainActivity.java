@@ -306,13 +306,14 @@ public class MainActivity extends Activity {
                                 .setPositiveButton("ACEPTAR", null).show();
                         return;
                     }
+
                     if (runtimeDetails != null) {
                         runtimeDetails.setText(runtimeStatusMessage + "\n" + imageStatus
                                 + "\n" + proton.message
-                                + "\nComprobando los requisitos del contenedor Winlator…");
+                                + "\nCompletando ImageFS sin borrar HOME ni Proton TEW2…");
                     }
-                    GameFolderInstaller.install(MainActivity.this, gameFolder,
-                            new GameFolderInstaller.Callback() {
+                    WinlatorImageFsCompletionInstaller.complete(MainActivity.this,
+                            new WinlatorImageFsCompletionInstaller.Callback() {
                         @Override public void onProgress(String progress) {
                             runOnUiThread(() -> {
                                 if (runtimeDetails != null) {
@@ -323,31 +324,63 @@ public class MainActivity extends Activity {
                             });
                         }
 
-                        @Override public void onComplete(boolean ready, String copyMessage,
-                                                          java.io.File gameDirectory) {
+                        @Override public void onComplete(WinlatorImageFsCompletionInstaller.Result imageFs) {
                             runOnUiThread(() -> {
-                                if (ready) {
-                                    preparedGameDirectory = gameDirectory;
-                                    if (playButton != null) {
-                                        // Keep JUGAR locked until XServer rendering,
-                                        // audio and TEW2 touch-camera input are validated.
-                                        playButton.setEnabled(false);
-                                        playButton.setAlpha(0.45f);
-                                    }
-                                }
-                                if (runtimeDetails != null) {
-                                    runtimeDetails.setText((ready ? "ARCHIVOS DEL JUEGO COPIADOS\n"
-                                            : "COPIA DEL JUEGO INCOMPLETA\n")
-                                            + runtimeStatusMessage + "\n" + imageStatus
-                                            + "\n" + proton.message + "\n" + copyMessage
-                                            + "\nContenedor Proton y copia del juego preparados. JUGAR sigue bloqueado "
-                                            + "hasta validar XServer, renderer Vulkan, audio, controles y gameplay en el dispositivo.");
-                                }
-                                if (!ready) {
+                                if (!imageFs.complete) {
                                     runtimePreparationStarted = false;
-                                    new AlertDialog.Builder(MainActivity.this).setMessage(copyMessage)
+                                    String message = imageFs.message
+                                            + "\nNo se creará el contenedor ni se copiará el juego.";
+                                    if (runtimeDetails != null) runtimeDetails.setText(message);
+                                    new AlertDialog.Builder(MainActivity.this).setMessage(message)
                                             .setPositiveButton("ACEPTAR", null).show();
+                                    return;
                                 }
+
+                                if (runtimeDetails != null) {
+                                    runtimeDetails.setText(runtimeStatusMessage + "\n" + imageStatus
+                                            + "\n" + proton.message + "\n" + imageFs.message
+                                            + "\nCreando el contenedor fijo y preparando The Evil Within 2…");
+                                }
+                                GameFolderInstaller.install(MainActivity.this, gameFolder,
+                                        new GameFolderInstaller.Callback() {
+                                    @Override public void onProgress(String progress) {
+                                        runOnUiThread(() -> {
+                                            if (runtimeDetails != null) {
+                                                runtimeDetails.setText(runtimeStatusMessage + "\n"
+                                                        + imageStatus + "\n" + proton.message
+                                                        + "\n" + imageFs.message + "\n" + progress);
+                                            }
+                                        });
+                                    }
+
+                                    @Override public void onComplete(boolean ready, String copyMessage,
+                                                                      java.io.File gameDirectory) {
+                                        runOnUiThread(() -> {
+                                            if (ready) {
+                                                preparedGameDirectory = gameDirectory;
+                                                if (playButton != null) {
+                                                    // Keep JUGAR locked until XServer, renderer,
+                                                    // audio and controls pass on-device validation.
+                                                    playButton.setEnabled(false);
+                                                    playButton.setAlpha(0.45f);
+                                                }
+                                            }
+                                            if (runtimeDetails != null) {
+                                                runtimeDetails.setText((ready ? "ARCHIVOS DEL JUEGO COPIADOS\n"
+                                                        : "COPIA DEL JUEGO INCOMPLETA\n")
+                                                        + runtimeStatusMessage + "\n" + imageStatus
+                                                        + "\n" + proton.message + "\n" + imageFs.message
+                                                        + "\n" + copyMessage
+                                                        + "\nJUGAR sigue bloqueado hasta validar el arranque y gameplay en el dispositivo.");
+                                            }
+                                            if (!ready) {
+                                                runtimePreparationStarted = false;
+                                                new AlertDialog.Builder(MainActivity.this).setMessage(copyMessage)
+                                                        .setPositiveButton("ACEPTAR", null).show();
+                                            }
+                                        });
+                                    }
+                                });
                             });
                         }
                     });
