@@ -1,6 +1,10 @@
 package app.tew2.android;
 
 import android.content.Context;
+import android.net.Uri;
+
+import com.winlator.cmod.contents.ContentProfile;
+import com.winlator.cmod.contents.ContentsManager;
 
 import org.apache.commons.compress.archivers.tar.TarArchiveEntry;
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
@@ -65,8 +69,9 @@ public final class DxvkInstaller {
         File d3d11 = new File(destination, "x64/d3d11.dll");
         File dxgi = new File(destination, "x64/dxgi.dll");
         File marker = new File(destination, ".tew2-dxvk-staged");
-        if (d3d11.isFile() && dxgi.isFile() && marker.isFile()) {
-            return new Result(true, "DXVK " + VERSION + " ya está preparado y verificado. Falta conectarlo al prefijo Wine.");
+        if (d3d11.isFile() && dxgi.isFile() && marker.isFile()
+                && isInstalledInWinlator(context)) {
+            return new Result(true, "DXVK " + VERSION + " está instalado como contenido Winlator y listo para activarse en el contenedor.");
         }
 
         File work = new File(context.getCacheDir(), "dxvk-" + VERSION);
@@ -170,9 +175,11 @@ public final class DxvkInstaller {
         try (FileOutputStream out = new FileOutputStream(new File(destination, ".tew2-dxvk-staged"))) {
             out.write((VERSION + "\nsha256=" + actual + "\n").getBytes(StandardCharsets.UTF_8));
         }
+        report(callback, "Registrando DXVK como contenido oficial del motor Winlator…");
+        installIntoWinlator(context, archive);
         deleteTree(backup);
         deleteTree(work);
-        return new Result(true, "DXVK " + VERSION + " preparado (" + extracted.size() + " DLL x64). Aún falta instalarlo en el prefijo Bionic/Wine.");
+        return new Result(true, "DXVK " + VERSION + " validado e instalado en el gestor de contenidos Winlator (" + extracted.size() + " DLL x64).");
     }
 
     private static void download(File destination, Callback callback) throws Exception {
@@ -233,6 +240,75 @@ public final class DxvkInstaller {
         }
         throw new Exception("No se pudo descargar DXVK desde los dos accesos del mismo repositorio: "
                 + (lastError == null ? "error desconocido" : lastError.getMessage()));
+    }
+
+    private static boolean isInstalledInWinlator(Context context) {
+        try {
+            ContentsManager manager = new ContentsManager(context);
+            manager.syncContents();
+            ContentProfile profile = manager.getProfileByEntryName("dxvk-" + VERSION);
+            return profile != null && profile.remoteUrl == null
+                    && profile.type == ContentProfile.ContentType.CONTENT_TYPE_DXVK;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    /**
+     * Imports the original WCP through Winlator's own trust/profile validation.
+     * This registers the component under files/contents/DXVK so XServer can
+     * apply its declared system32/syswow64 targets at game launch.
+     */
+    private static void installIntoWinlator(Context context, File archive) throws Exception {
+        ContentsManager manager = new ContentsManager(context);
+        manager.syncContents();
+
+        ContentProfile installed = manager.getProfileByEntryName("dxvk-" + VERSION);
+        if (installed != null && installed.remoteUrl == null
+                && installed.type == ContentProfile.ContentType.CONTENT_TYPE_DXVK) {
+            return;
+        }
+
+        final ContentProfile[] imported = new ContentProfile[1];
+        final Exception[] importFailure = new Exception[1];
+        manager.extraContentFile(Uri.fromFile(archive), null,
+                new ContentsManager.OnInstallFinishedCallback() {
+                    @Override public void onFailed(ContentsManager.InstallFailedReason reason, Exception error) {
+                        importFailure[0] = new Exception("Winlator rechazó el paquete DXVK (" + reason + ").",
+                                error);
+                    }
+
+                    @Override public void onSucceed(ContentProfile profile) {
+                        imported[0] = profile;
+                    }
+                });
+
+        if (importFailure[0] != null) throw importFailure[0];
+        if (imported[0] == null
+                || imported[0].type != ContentProfile.ContentType.CONTENT_TYPE_DXVK
+                || !VERSION.equals(imported[0].verName)) {
+            throw new Exception("El WCP no declara el perfil DXVK " + VERSION + " esperado.");
+        }
+
+        final boolean[] saved = new boolean[1];
+        final Exception[] saveFailure = new Exception[1];
+        manager.finishInstallContent(imported[0], new ContentsManager.OnInstallFinishedCallback() {
+            @Override public void onFailed(ContentsManager.InstallFailedReason reason, Exception error) {
+                saveFailure[0] = new Exception("No se pudo registrar DXVK en Winlator (" + reason + ").",
+                        error);
+            }
+
+            @Override public void onSucceed(ContentProfile profile) {
+                saved[0] = true;
+            }
+        });
+        if (saveFailure[0] != null) throw saveFailure[0];
+        manager.syncContents();
+        ContentProfile verified = manager.getProfileByEntryName("dxvk-" + VERSION);
+        if (!saved[0] || verified == null || verified.remoteUrl != null
+                || verified.type != ContentProfile.ContentType.CONTENT_TYPE_DXVK) {
+            throw new Exception("DXVK no aparece como contenido local instalado en Winlator.");
+        }
     }
 
     private static String sha256(File file) throws Exception {
