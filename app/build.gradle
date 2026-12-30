@@ -51,7 +51,7 @@ tasks.register("downloadWinlatorComponentTools") {
             File partial = new File(outputDir, name + ".part")
             Exception lastFailure = null
             boolean downloaded = false
-            for (int attempt = 1; attempt <= 3 && !downloaded; attempt++) {
+            for (int attempt = 1; attempt <= 5 && !downloaded; attempt++) {
                 try {
                     partial.delete()
                     URL source = new URL("https://raw.githubusercontent.com/Other-backup/winlator-imagefs-v2/ludashi-components/component-tools/arm64-v8a/" + name)
@@ -72,9 +72,9 @@ tasks.register("downloadWinlatorComponentTools") {
                 } finally {
                     partial.delete()
                 }
-                if (!downloaded && attempt < 3) Thread.sleep(3000L * attempt)
+                if (!downloaded && attempt < 5) Thread.sleep(5000L * attempt)
             }
-            if (!downloaded) throw new GradleException("Could not obtain verified Winlator component: " + name, lastFailure)
+            if (!downloaded) throw new GradleException("Could not obtain verified Winlator component: " + name + "; last error: " + (lastFailure == null ? "unknown" : lastFailure.getClass().getSimpleName() + ": " + lastFailure.getMessage()), lastFailure)
         }
     }
 }
