@@ -272,15 +272,15 @@ public class MainActivity extends Activity {
 
     private void installWinlatorProtonThenCheckGame(String imageStatus) {
         if (runtimeDetails != null) {
-            runtimeDetails.setText(runtimeStatusMessage + "\\n" + imageStatus
-                    + "\\nInstalando Proton 11.0-3 ARM64EC en imagefs/opt…");
+            runtimeDetails.setText(runtimeStatusMessage + "\n" + imageStatus
+                    + "\nInstalando Proton 11.0-3 ARM64EC en imagefs/opt…");
         }
         WinlatorProtonInstaller.install(this, new WinlatorProtonInstaller.Callback() {
             @Override public void onProgress(String message) {
                 runOnUiThread(() -> {
                     if (runtimeDetails != null) {
-                        runtimeDetails.setText(runtimeStatusMessage + "\\n"
-                                + imageStatus + "\\n" + message);
+                        runtimeDetails.setText(runtimeStatusMessage + "\n"
+                                + imageStatus + "\n" + message);
                     }
                 });
             }
@@ -290,25 +290,25 @@ public class MainActivity extends Activity {
                     if (!proton.installed) {
                         runtimePreparationStarted = false;
                         String message = "No se pudo instalar el perfil Proton de Winlator. "
-                                + proton.message + "\\nNo se creó un contenedor y JUGAR sigue bloqueado.";
+                                + proton.message + "\nNo se creó un contenedor y JUGAR sigue bloqueado.";
                         if (runtimeDetails != null) runtimeDetails.setText(message);
                         new AlertDialog.Builder(MainActivity.this).setMessage(message)
                                 .setPositiveButton("ACEPTAR", null).show();
                         return;
                     }
                     if (runtimeDetails != null) {
-                        runtimeDetails.setText(runtimeStatusMessage + "\\n" + imageStatus
-                                + "\\n" + proton.message
-                                + "\\nComprobando los requisitos del contenedor Winlator…");
+                        runtimeDetails.setText(runtimeStatusMessage + "\n" + imageStatus
+                                + "\n" + proton.message
+                                + "\nComprobando los requisitos del contenedor Winlator…");
                     }
                     GameFolderInstaller.install(MainActivity.this, gameFolder,
                             new GameFolderInstaller.Callback() {
                         @Override public void onProgress(String progress) {
                             runOnUiThread(() -> {
                                 if (runtimeDetails != null) {
-                                    runtimeDetails.setText(runtimeStatusMessage + "\\n"
-                                            + imageStatus + "\\n" + proton.message
-                                            + "\\n" + progress);
+                                    runtimeDetails.setText(runtimeStatusMessage + "\n"
+                                            + imageStatus + "\n" + proton.message
+                                            + "\n" + progress);
                                 }
                             });
                         }
@@ -317,11 +317,11 @@ public class MainActivity extends Activity {
                                                           java.io.File gameDirectory) {
                             runOnUiThread(() -> {
                                 if (runtimeDetails != null) {
-                                    runtimeDetails.setText((ready ? "ARCHIVOS DEL JUEGO COPIADOS\\n"
-                                            : "COPIA DEL JUEGO INCOMPLETA\\n")
-                                            + runtimeStatusMessage + "\\n" + imageStatus
-                                            + "\\n" + proton.message + "\\n" + copyMessage
-                                            + "\\nJUGAR sigue bloqueado hasta integrar ContainerManager, "
+                                    runtimeDetails.setText((ready ? "ARCHIVOS DEL JUEGO COPIADOS\n"
+                                            : "COPIA DEL JUEGO INCOMPLETA\n")
+                                            + runtimeStatusMessage + "\n" + imageStatus
+                                            + "\n" + proton.message + "\n" + copyMessage
+                                            + "\nJUGAR sigue bloqueado hasta integrar ContainerManager, "
                                             + "XServer, Vulkan, audio y controles.");
                                 }
                                 if (!ready) {
